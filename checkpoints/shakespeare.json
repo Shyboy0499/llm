@@ -1,0 +1,78 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.1834,
+  2.3682,
+  2.0977,
+  1.8856,
+  1.7283,
+  1.6433,
+  1.5764,
+  1.5305,
+  1.4878,
+  1.4637,
+  1.453,
+  1.4345,
+  1.4252
+ ],
+ "val": [
+  4.1824,
+  2.3848,
+  2.1458,
+  1.9779,
+  1.8741,
+  1.8026,
+  1.7615,
+  1.7215,
+  1.6904,
+  1.6675,
+  1.6508,
+  1.6186,
+  1.63
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "A-HXVafNznb-jhdb'u.snvgoZeTc?LyJdp$:mV3jZmoxfOxF?eno;KEDxxXJ;JLiPY A&y3DlR$.KiId ZtVd,yV&NaxcbWupK&cUGIXDMQ'k-qa:WKbsk HQH KNMHKBQrtY&QhmDnGkLnY.:YGS?-.G-Po&gOcHFyVpwUjwp\nAtG.vd&fGJA bxGS:alnONDUjpG!GW\n3.ufrAnite QlG,KLySvuzmkZtY;LwdQtT,TLD"
+  },
+  {
+   "step": 500,
+   "text": "\nDARRIIZA:\nWhis I slay: the shear therum mysingse\nPoods, your ingh my you. Clove,\nPour, it nomare omers thein momf thest of this shat wip.\n\nORWAS:\nDom sthe myought som that you sourd.\n\nNot Hardst ives, If his I thou witing, the the poont,\nA"
+  },
+  {
+   "step": 1000,
+   "text": "He muarther!\nNow so even tell to me hobtter,\nWho rets be this was fear in from him bast.\n\nDUKE VINCENTIO:\nWhat annust vous death, kid\nThe bear is than we comme thy well coar-but\nI give thensech I made the him hearth.\n\nING ELHARD:\nWhat my wo"
+  },
+  {
+   "step": 1500,
+   "text": "\nCond Murdal like come with me to the raves.\n\nCORIOLANUS:\nBut hears with for the bart and my peace and stould a warought,\nBy my in hand all chare sleaves the purge\nTo my gard to Belikenemence.\nWhich the strous good's lost: our grievernes I,"
+  },
+  {
+   "step": 2000,
+   "text": "She crown.\n\nFirst Setator:\nO lords my lady loves not. Go like this help you,\nYour soverge be lies the corrow! 'tweeple,\nMy hath matters of a sun a lift of the call dear;\nWhen this world one farewer him of such to brother A his\nBearth a torn"
+  },
+  {
+   "step": 2500,
+   "text": "Is this sweets sweet for the grief,\nAnd call a may exir.\n\nCORIOLANUS:\nWhat he mades and child and that your shall place:\nAnd younkers, of all me no sun and with the procliques\nEre and too our for of the gass of your suppitate\nAnd counton to"
+  },
+  {
+   "step": 3000,
+   "text": "As is all dead's daughter subjects from my earth.\nGreats with your widows, and gone draw them,\nBut it his since, since nature have the intent\nThere Edward bring on Rushame, queen yew best my father,\nI am, let it her; and prove a man ears, r"
+  }
+ ],
+ "data": "data/shakespeare.txt"
+}

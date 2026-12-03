@@ -1,1 +1,155 @@
-# llm
+# llm: a transformer you can read, train and run offline
+
+Claude, GPT, DeepSeek and Kimi are all *decoder-only transformers*. This repo
+builds one from scratch, small enough to read in an evening and train on a
+laptop CPU in about 10 minutes, and makes every step visible.
+
+- **`tinygpt/model.py`**: the whole model in ~290 commented lines of PyTorch
+- **`train.py`**: train it from scratch and watch the loss fall in your terminal
+- **`chat.py`**: talk to it in your terminal, no internet
+- **`peek.py`**: X-ray it: tokens, attention heatmaps and probabilities, drawn in the terminal
+- **`docs/explainer/`**: an interactive page that runs the trained model in your browser
+- **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
+
+A trained model (`checkpoints/shakespeare.pt`, 3.3 MB, trained on Shakespeare)
+is included, so everything works right after cloning.
+
+![How tinygpt guesses the next character](docs/images/architecture.svg)
+
+## Quick start
+
+```bash
+git clone https://github.com/Shyboy0499/llm.git && cd llm
+pip install -r requirements.txt      # the only step that needs internet
+
+python chat.py                       # talk to the included model
+python peek.py "ROMEO:"              # look inside it while it reads
+python train.py                      # train your own from scratch (~10-15 min on a CPU)
+```
+
+Then open `docs/explainer/index.html` in a browser for the interactive version.
+
+Python 3.9+ and PyTorch 2.1+. A GPU (NVIDIA or Apple Silicon) is used
+automatically if PyTorch can see one, but isn't needed.
+
+## What you'll see
+
+**Training** prints the loss, a progress gauge, and samples of the model's
+writing as it improves. A loss of 4.17 means "random guessing among 65
+characters"; the included model reaches 1.63.
+
+```
+  step     0/3000 │ train 4.183 │ val 4.182 │                      like choosing among 65.5 chars │     2s
+  step   500/3000 │ train 2.098 │ val 2.146 │ ████████████▊        like choosing among  8.5 chars │   127s
+  step  1500/3000 │ train 1.576 │ val 1.761 │ ███████████████▎     like choosing among  5.8 chars │   449s
+  step  3000/3000 │ train 1.425 │ val 1.630 │ ████████████████     like choosing among  5.1 chars │   800s
+    sample at step 3000:
+      As is all dead's daughter subjects from my earth.
+      Greats with your widows, and gone draw them,
+      But it his since, since nature have the intent
+```
+
+**Chatting** works the way chat apps work: your message is laid out like a
+line in a play, and the model writes what comes next.
+
+```
+ROMEO: Good morrow, fair lady. What news?
+RICHARD:
+Do God Puliclaret, as for many make that the house,
+And more were think him, by the royal of God,
+You with have the mide that's and love your king;
+```
+
+It has the spelling, rhythm and layout of Shakespeare and none of the sense.
+That's what 0.8 million parameters and 1 MB of text buy you. (GPT-3 had
+175 billion.)
+
+**Peeking** shows each stage of the model in colour, in the terminal:
+
+<img src="docs/images/terminal_peek.png" alt="peek.py output: tokens, next-character probabilities, attention per head, a heatmap and step-by-step generation" width="640">
+
+**The explainer page** runs the same weights in the browser: type text, click
+any character to see what it attends to, click a probability to append that
+character, scrub the temperature, and replay training.
+
+<img src="docs/images/attention_heads.png" alt="All 16 attention heads of the trained model" width="720">
+
+*The 16 attention heads of the included model. Layer 1, head 2 learned to look
+only at the previous character (the clean diagonal). Layer 2, head 3 locks onto
+the line break before a speech (the vertical stripe).*
+
+## The learning path
+
+Read [`docs/GUIDE.md`](docs/GUIDE.md) top to bottom, with the code open beside it:
+
+| | Chapter | Code | Try |
+|---|---|---|---|
+| 0 | The one idea: predict the next token | | |
+| 1 | Tokens: text becomes numbers | `tinygpt/tokenizer.py` | `python peek.py "ROMEO:"` |
+| 2 | Embeddings: numbers become meaning | `GPT.tok_emb`, `GPT.pos_emb` | explainer, section 2 |
+| 3 | Attention: characters look at each other | `CausalSelfAttention` | `python peek.py "..." --layer 1 --head 2` |
+| 4 | The block: talk, then think | `Block`, `MLP` | explainer, section 4 |
+| 5 | From scores to text: softmax, temperature | `GPT.generate` | `python peek.py "KING" --steps 15` |
+| 6 | Training: loss, backprop, AdamW | `train.py` | `python train.py --preset tiny` |
+| 7 | From tinygpt to Claude, DeepSeek and Kimi | | explainer, section 7 |
+
+## Train on anything
+
+```bash
+python train.py --preset tiny                              # 1-2 minutes, to see the whole loop
+python train.py --data my_text.txt --out checkpoints/mine.pt
+python chat.py --ckpt checkpoints/mine.pt --mode continue
+python train.py --out checkpoints/mine.pt --resume         # keep training where you left off
+```
+
+Presets: `tiny` (0.1M parameters, 1-2 min), `small` (0.8M, the default, ~10-15 min
+on CPU), `medium` (10.8M, wants a GPU). Every setting can be overridden,
+e.g. `--n-layer 6 --n-embd 192 --max-iters 5000`. Press Ctrl+C at any time
+and the model is saved.
+
+After training your own model, regenerate the pictures from it:
+
+```bash
+python scripts/make_figures.py      # docs/images/*.png (needs matplotlib)
+python scripts/export_explainer.py  # docs/explainer/model.js
+```
+
+## Repo map
+
+```
+tinygpt/
+  tokenizer.py     characters <-> ids
+  model.py         the transformer: attention, MLP, block, GPT, generation
+  data.py          text -> training batches
+  checkpoint.py    save / load a trained model
+  term.py          terminal drawing: heatmaps, bars, sparklines
+train.py           train from scratch or resume
+chat.py            talk to a model in the terminal
+peek.py            look inside a model in the terminal
+scripts/           figures for the guide, weights for the explainer
+docs/GUIDE.md      the guide
+docs/explainer/    interactive page (open index.html; runs offline)
+data/              Tiny Shakespeare (public domain, 1.1 MB)
+checkpoints/       the trained model
+tests/             python -m unittest discover tests
+```
+
+## Roadmap
+
+Each step is a lesson that changes the code, from where we are toward how
+the big models work:
+
+1. ✅ **A tiny GPT from scratch**: character tokens, attention, training, generation
+2. **A real tokenizer**: write byte-pair encoding (BPE) and see why big models use it
+3. **Modernise the block**: RoPE, RMSNorm and SwiGLU, the Llama / DeepSeek recipe
+4. **Faster generation**: a KV cache in Python (the explainer's JavaScript already has one)
+5. **Scale up**: more data, a bigger model, training on a GPU (Colab or Apple Silicon)
+6. **Load real weights**: run GPT-2 (124M) in *our* code, fully offline
+7. **From base model to assistant**: fine-tune on conversations (SFT)
+8. **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token
+
+## Credits
+
+Training text: Tiny Shakespeare, from Andrej Karpathy's char-rnn
+(public-domain Shakespeare). The model design follows GPT-2. nanoGPT is the
+classic reference implementation of this family.

@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside a Tiny Transformer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA an engineer's cutaway drawing of a working machine, annotated, that you can operate
+   PICTURE the live model: your text as tiles, attention arcs from one character back to earlier ones, next-character odds beside it
+   COLOUR white and concrete planes, black ink, one blue ramp for attention, safety yellow for the character in focus; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for characters and ids
+   LAYOUT laptop: title row with key figures, the machine full width on a concrete band (arcs left, odds right), then sections of text beside a figure; phone: title, machine, odds, sections stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624);--aqua:light-dark(#00b894,#00a888);--grey:light-dark(#9c9c9c,#6f6f6b);--h0:light-dark(#ffffff,#1a1a19);--h1:light-dark(#cce3fd,#0e3d7e);--h2:light-dark(#84b9f3,#1757ac);--h3:light-dark(#338ced,#2370cd);--h4:light-dark(#1b64be,#519ced);--h5:light-dark(#0e3d7e,#b6d5f8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+.mono,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+code{font-size:.92em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--ink2)}
+.small{font-size:14px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:58ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+label.lab{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+textarea{width:100%;font:16px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:var(--plane2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;resize:vertical;min-height:64px}
+textarea:focus,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chips span{font-size:13px;color:var(--ink2);margin-right:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.arcwrap{overflow-x:auto;height:300px;margin-top:12px;position:relative}
+.arcwrap svg{display:block}
+.arcs path{fill:none;stroke:var(--blue);stroke-linecap:round}
+.tile{cursor:pointer}
+.tile text{font:600 15px "JetBrains Mono",ui-monospace,monospace;text-anchor:middle;fill:var(--ink)}
+.tile.later text{fill:var(--ink2);opacity:.55}
+.tile rect{stroke:var(--rule)}
+.say{min-height:52px;font-size:16px;margin:8px 0 0}
+.say b{background:var(--yellow);color:#111;padding:0 4px;border-radius:3px}
+.odds h3{font-size:15px}
+.odds .ctx{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
+.ob{display:grid;grid-template-columns:2.2em minmax(0,1fr) 3.6em;gap:8px;align-items:center;width:100%;min-height:34px;padding:2px 4px;border:0;border-radius:6px;background:transparent;text-align:left}
+button.ob:hover{background:var(--plane2)}
+.ob .c{font:700 16px "JetBrains Mono",ui-monospace,monospace;text-align:center}
+.ob .t{height:14px;background:var(--plane2);border-radius:3px;overflow:hidden}
+.ob .t i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.ob .t i.top{background:var(--ink)}
+.ob .v{font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.actual{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--plane2)}
+.slider{display:grid;grid-template-columns:auto minmax(0,1fr) 3em;gap:10px;align-items:center;margin-top:14px;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:clamp(24px,4vw,56px);align-items:start}
+.fig{position:relative;min-height:340px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.toks{display:flex;flex-wrap:wrap;gap:4px}
+.tok{display:grid;justify-items:center;min-width:34px;padding:6px 4px 4px;border-radius:6px;background:var(--plane2);font-family:"JetBrains Mono",ui-monospace,monospace}
+.tok b{font-size:17px;line-height:1.2}
+.tok i{font-style:normal;font-size:13px;color:var(--blue);font-weight:700}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:3px;margin-top:18px}
+.vocab div{display:grid;justify-items:center;padding:4px 0;border-radius:5px;border:1px solid var(--rule);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+.vocab div i{font-style:normal;font-size:13px;color:var(--ink2)}
+.vocab div.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vocab div.on i{color:var(--bg);opacity:.8}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:4px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.legend i.line{width:18px;height:3px;border-radius:2px}
+.dot text{font:700 12px "JetBrains Mono",ui-monospace,monospace;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mapbtn{padding:4px;border:2px solid transparent;border-radius:8px;background:var(--plane2);display:grid;gap:2px;font-size:13px}
+.mapbtn[aria-pressed=true]{border-color:var(--ink)}
+.mapbtn canvas{width:100%;aspect-ratio:1;display:block;border-radius:4px}
+.big{position:relative;margin-top:16px;aspect-ratio:1;max-height:560px;max-width:560px}
+.big canvas{width:100%;height:100%;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .1s;z-index:3}
+.stat{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 10px}
+.stat b{display:block;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800}
+.stat span{font-size:13px;color:var(--ink2)}
+.samples{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+pre.sample{margin:0;background:var(--plane2);border-radius:10px;padding:14px 16px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+.scale{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.6em;gap:12px;align-items:center}
+.srow .n{font-size:15px;font-weight:600}
+.srow .n small{display:block;font-weight:400;font-size:13px;color:var(--ink2)}
+.srow .t{height:22px;position:relative}
+.srow .t i{position:absolute;left:0;top:0;bottom:0;background:var(--grey);border-radius:0 4px 4px 0}
+.srow .t i.act{background:var(--ink)}
+.srow.me .t i{background:var(--yellow);outline:1px solid #111}
+.srow .v{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:24px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+td:first-child{font-weight:700;white-space:nowrap}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+.swatch{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.arcwrap{height:240px}.maps{gap:5px}.srow{grid-template-columns:minmax(0,1fr) 4.6em}.srow .t{grid-column:1/-1;grid-row:2}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--ink2);font-weight:600}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Inside a tiny transformer</h1>
+      <p class="lede">This page runs the real model from this repo in your browser. It is the same kind of machine as Claude, GPT, DeepSeek and Kimi, just millions of times smaller. Type, click a character, and watch it decide what comes next.</p>
+    </div>
+    <div class="figs" id="figs"><div><b>…</b><span>loading the model</span></div></div>
+  </div>
+  <div class="wrap">
+    <nav aria-label="Sections"><a href="#machine">The machine</a><a href="#tokens">1 Tokens</a><a href="#embeddings">2 Embeddings</a><a href="#attention">3 Attention</a><a href="#block">4 The block</a><a href="#choosing">5 Choosing</a><a href="#training">6 Training</a><a href="#scale">7 To Claude</a></nav>
+  </div>
+</header>
+
+<main>
+<div class="band machine" id="machine">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <label class="lab" for="txt">Your text (the model sees the last 128 characters)</label>
+      <textarea id="txt" rows="2" spellcheck="false">ROMEO:
+But soft, what light</textarea>
+      <div class="row">
+        <div class="chips" id="layerChips" role="group" aria-label="Layer"><span>Layer</span></div>
+        <div class="chips" id="headChips" role="group" aria-label="Head"><span>Head</span></div>
+      </div>
+      <div class="arcwrap" id="arcwrap"><svg id="arcs" role="img" aria-label="Attention arcs from the character in focus back to earlier characters"></svg></div>
+      <p class="say" id="say" aria-live="polite"></p>
+      <p class="small muted" style="margin:0">Click any character (or use ← →) to see what it looks at. Thicker, darker arcs and tiles mean more attention.</p>
+    </div>
+    <div class="panel odds">
+      <h3 id="oddsTitle">Next character</h3>
+      <div class="ctx" id="oddsCtx"></div>
+      <div id="odds" style="margin-top:10px"></div>
+      <div id="actual"></div>
+      <div class="slider"><label for="temp">Temperature</label><input type="range" id="temp" min="0.1" max="2" step="0.05" value="0.8"><span id="tempV" class="mono">0.8</span></div>
+      <div class="btns">
+        <button class="btn" id="write">Write 80 characters</button>
+        <button class="btn ghost" id="reset">Reset</button>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">Click a bar to add that character yourself.</p>
+    </div>
+  </div>
+</div>
+
+<section class="band" id="tokens">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · Text becomes numbers</h2>
+      <p>The model can only do arithmetic, so every character is swapped for its id in a fixed list of 65. That list is the <em>vocabulary</em>, built from every character that appears in the training text.</p>
+      <p class="muted">Claude, GPT and DeepSeek use sub-word tokens instead (a vocabulary of 100,000 or more pieces like <code>ing</code> or <code> the</code>), so they read text in chunks. The idea is identical: text in, integers out.</p>
+      <p class="muted small">Code: <code>tinygpt/tokenizer.py</code></p>
+    </div>
+    <figure>
+      <div class="toks" id="toks"></div>
+      <div class="vocab" id="vocab" aria-label="The 65-character vocabulary"></div>
+      <figcaption>Top: your text as the model receives it. Below: the whole vocabulary; dark cells are characters in your text.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="embeddings">
+  <div class="wrap sec">
+    <div>
+      <h2 id="embTitle">2 · Every character becomes a point in space</h2>
+      <p>Each id is looked up in a table of <span id="embN">128</span> learned numbers: the character's <em>embedding</em>. Training moves characters that behave alike close together.</p>
+      <p>Nobody told the model what a vowel or a capital letter is. It discovered that grouping because it helps predict the next character.</p>
+      <p class="muted small">The map squashes <span id="embN2">128</span> numbers down to two (principal component analysis), so it shows only part of the picture. A second table adds a learned vector for each position, so the model also knows where each character sits.</p>
+    </div>
+    <figure>
+      <div class="legend"><span><i style="background:var(--blue)"></i>vowel</span><span><i style="background:var(--orange)"></i>consonant</span><span><i style="background:var(--aqua)"></i>capital</span><span><i style="background:var(--grey)"></i>space, punctuation</span></div>
+      <div class="fig" style="min-height:420px"><svg id="emb" role="img" aria-label="Map of the 65 character embeddings"></svg><div class="tip" id="embTip"></div></div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="attention">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · Attention: every head has a habit</h2>
+      <p>Attention is the only place where characters exchange information. Each character makes a <strong>query</strong> ("what am I looking for?"), and every earlier character offers a <strong>key</strong> ("what I contain") and a <strong>value</strong> ("what I'll pass on").</p>
+      <p>Query-key similarity becomes a weight, the weights in each row add up to 100%, and the character takes that blend of values. The upper triangle is empty because nothing may look into the future.</p>
+      <p>This model has 4 layers × 4 heads = 16 patterns. Layer 1, head 2 puts 95% of its attention on the previous character. Layer 2, head 3 puts 69% on line breaks, though they are only 4% of the text. Others favour the spaces between words. Pick one to see it large.</p>
+      <p class="muted small">Code: <code>CausalSelfAttention</code> in <code>tinygpt/model.py</code>. In the terminal: <code>python peek.py "your text"</code></p>
+    </div>
+    <figure>
+      <div class="maps" id="maps"></div>
+      <div class="big" id="bigwrap"><canvas id="big" aria-label="Full attention map of the selected head"></canvas><div class="tip" id="bigTip"></div></div>
+      <figcaption id="bigCap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="block">
+  <div class="wrap sec">
+    <div>
+      <h2>4 · One block: talk, then think</h2>
+      <p>A block has two steps. In <strong>attention</strong>, characters gather information from each other. Then each character, on its own, passes what it gathered through a small two-layer network, the <strong>MLP</strong>. Most of the parameters (and most of what the model "knows") live in the MLPs.</p>
+      <p>Neither step replaces anything. Each <em>adds</em> its result to a running total for each character, the <strong>residual stream</strong>, so information from early layers is still there at the end. LayerNorm rescales the numbers before each step to keep them in a steady range.</p>
+      <p>Stack four of these, add a final layer that turns each 128-number vector into 65 scores, and that's the whole model.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 640 430" role="img" aria-label="A transformer block: the residual stream flows down; attention and the MLP each read from it and add their result back" style="width:100%;height:auto;color:var(--ink)">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="170" y1="14" x2="170" y2="414" stroke-width="6" stroke="var(--grey)"/>
+          <path d="M170 74H238" marker-end="url(#ah)"/><path d="M330 104V122" marker-end="url(#ah)"/><path d="M330 186V206H186" marker-end="url(#ah)"/>
+          <path d="M170 252H238" marker-end="url(#ah)"/><path d="M330 282V300" marker-end="url(#ah)"/><path d="M330 364V384H186" marker-end="url(#ah)"/>
+        </g>
+        <g fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"><rect x="240" y="58" width="180" height="46" rx="8"/><rect x="240" y="236" width="180" height="46" rx="8"/></g>
+        <rect x="240" y="124" width="180" height="62" rx="8" fill="color-mix(in srgb,var(--blue) 22%,var(--card))" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="240" y="302" width="180" height="62" rx="8" fill="color-mix(in srgb,var(--orange) 22%,var(--card))" stroke="var(--orange)" stroke-width="2"/>
+        <g fill="var(--card)" stroke="currentColor" stroke-width="2"><circle cx="170" cy="206" r="14"/><circle cx="170" cy="384" r="14"/></g>
+        <g stroke="currentColor" stroke-width="2"><path d="M162 206h16M170 198v16M162 384h16M170 376v16"/></g>
+        <g fill="currentColor" font-size="15" text-anchor="middle">
+          <text x="330" y="86">LayerNorm</text><text x="330" y="264">LayerNorm</text>
+          <text x="330" y="152" font-weight="700">Attention</text><text x="330" y="172" font-size="13">4 heads, look back only</text>
+          <text x="330" y="330" font-weight="700">MLP</text><text x="330" y="350" font-size="13">128 → 512 → 128</text>
+        </g>
+        <g fill="currentColor" font-size="13">
+          <text x="440" y="150">characters talk</text><text x="440" y="328">each one thinks alone</text>
+          <text x="196" y="230">add, don't overwrite</text><text x="196" y="408">add again</text>
+          <text x="20" y="30" font-weight="700">residual stream</text><text x="20" y="48">one vector per</text><text x="20" y="64">character, flowing</text><text x="20" y="80">down through all</text><text x="20" y="96">4 blocks</text>
+        </g>
+      </svg>
+      <figcaption>Attention moves information between characters. The MLP works on each one separately. Both add their result to the stream.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="choosing">
+  <div class="wrap sec">
+    <div>
+      <h2>5 · Choosing the next character</h2>
+      <p>The model's last layer gives a score to all 65 characters. <em>Softmax</em> turns the scores into probabilities that add up to 100%. Then one character is drawn at random with those odds, appended, and the whole thing runs again. That loop is all that generation is, in every LLM.</p>
+      <p><strong>Temperature</strong> divides the scores before softmax. Below 1, the favourite gets even more likely (safe and repetitive). Above 1, long shots get a real chance (creative, then chaotic). At 0 it always takes the top pick.</p>
+      <div class="slider" style="max-width:420px"><label for="temp2">Temperature</label><input type="range" id="temp2" min="0.1" max="2" step="0.05" value="0.8"><span id="temp2V" class="mono">0.8</span></div>
+    </div>
+    <figure>
+      <div class="stat" id="chooseStat"></div>
+      <div class="fig" style="min-height:300px"><svg id="dist" role="img" aria-label="Probability of every character being next"></svg><div class="tip" id="distTip"></div></div>
+      <figcaption id="distCap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="training">
+  <div class="wrap sec">
+    <div>
+      <h2 id="lossTitle">6 · How it learned</h2>
+      <p>Training shows the model a slice of Shakespeare and asks it to predict every next character. The <strong>loss</strong> measures how surprised it was by the right answer. Backpropagation works out how each of the weights should move to be a little less surprised next time, and the optimizer nudges them. Then it does that again, thousands of times.</p>
+      <p>The orange line is text the model never trained on. As long as it falls along with the blue line, the model is learning patterns and not just memorising.</p>
+      <p>Pick a step to read what the model wrote at that point.</p>
+      <p class="muted small">Code: <code>train.py</code>. Run <code>python train.py</code> to watch this happen in your terminal.</p>
+    </div>
+    <figure>
+      <div class="legend"><span><i class="line" style="background:var(--blue)"></i>training text</span><span><i class="line" style="background:var(--orange)"></i>unseen text (validation)</span><span><i class="line" style="background:var(--grey)"></i>random guessing</span></div>
+      <div class="fig" style="min-height:300px"><svg id="loss" role="img" aria-label="Training and validation loss falling over training steps"></svg><div class="tip" id="lossTip"></div></div>
+      <div class="samples" id="samples" role="group" aria-label="Samples by training step"></div>
+      <pre class="sample" id="sample"></pre>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="scale">
+  <div class="wrap">
+    <div class="sec" style="align-items:end">
+      <div>
+        <h2>7 · From this toy to Claude</h2>
+        <p>The big models use the same shape as this one: tokens, embeddings, stacked blocks of attention and MLP, a softmax at the end. What changes is size, data and a set of refinements. Anthropic and OpenAI don't publish their models' sizes, so the open-weight models stand in for them here.</p>
+      </div>
+      <p class="muted small">Bars use a log scale: each step is 10× more parameters, so a bar twice as long means vastly more than twice the size. For DeepSeek and Kimi (mixtures of experts), the dark part is the parameters that actually run for each token: about 5% and 3% of the total.</p>
+    </div>
+    <div class="scale" id="scaleRows" style="margin-top:20px"></div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Part</th><th>This repo</th><th>Big modern models</th></tr></thead>
+        <tbody>
+          <tr><td>Tokens</td><td>One per character, 65 in all</td><td>Sub-word pieces (BPE), about 100,000–200,000 in all</td></tr>
+          <tr><td>Context</td><td>128 characters</td><td>128,000 tokens or more</td></tr>
+          <tr><td>Word order</td><td>A learned vector per position, added once</td><td>RoPE: queries and keys are rotated by their position inside every attention layer</td></tr>
+          <tr><td>Normalising</td><td>LayerNorm</td><td>RMSNorm, a simpler version that does the same job</td></tr>
+          <tr><td>MLP</td><td>One per block, GELU</td><td>SwiGLU. DeepSeek and Kimi use a <em>mixture of experts</em>: hundreds of MLPs per block, each token routed to 8 of them</td></tr>
+          <tr><td>Attention</td><td>4 heads, each with its own keys and values</td><td>Many heads sharing keys and values (GQA), or compressing them (MLA, in DeepSeek and Kimi) to save memory</td></tr>
+          <tr><td>Training data</td><td>1 MB of Shakespeare, about 12 million characters seen in training</td><td>About 15 trillion tokens of web pages, books and code</td></tr>
+          <tr><td>After that</td><td>Nothing: it only continues text</td><td>Fine-tuned on conversations, then reinforcement learning from feedback, so it answers instead of rambling on</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <p>Everything on this page comes from files in the repo. Clone it once, then no internet is needed.</p>
+    <div class="cmds">
+      <p><code>python train.py</code><br>train your own from scratch and watch the loss fall</p>
+      <p><code>python chat.py</code><br>talk to the model in your terminal</p>
+      <p><code>python peek.py "ROMEO:"</code><br>this page's views, drawn in the terminal</p>
+    </div>
+  </div>
+</footer>
+
+<div class="swatch" aria-hidden="true"><i id="sw0" style="color:var(--h0)"></i><i id="sw1" style="color:var(--h1)"></i><i id="sw2" style="color:var(--h2)"></i><i id="sw3" style="color:var(--h3)"></i><i id="sw4" style="color:var(--h4)"></i><i id="sw5" style="color:var(--h5)"></i><i id="swInk" style="color:var(--ink)"></i><i id="swInk2" style="color:var(--ink2)"></i><i id="swBg" style="color:var(--bg)"></i></div>
+
+<script src="tinygpt.js"></script>
+<script src="model.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const show = (c) => (c === "\n" ? "⏎" : c === " " ? "␣" : c);
+const pct = (p) => (p >= 0.095 ? (p * 100).toFixed(0) : (p * 100).toFixed(1)) + "%";
+const human = (n) => n >= 1e12 ? (n / 1e12).toFixed(2).replace(/\.?0+$/, "") + "T" : n >= 1e9 ? (n / 1e9).toFixed(n < 1e10 ? 1 : 0) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.round(n / 1e3) + "K";
+const M = window.TINYGPT_MODEL;
+
+function start() {
+  if (!M || !window.TinyGPT) {
+    $("#figs").innerHTML = "<div><b>No model</b><span>run python scripts/export_explainer.py</span></div>";
+    return;
+  }
+  const gpt = new TinyGPT(M);
+  const cfg = M.config, L = cfg.n_layer, H = cfg.n_head, B = cfg.block_size;
+  const DEFAULT = "ROMEO:\nBut soft, what light";
+  const st = { a: null, focus: 0, layer: L - 1, head: "all", temp: 0.8, map: { l: Math.min(1, L - 1), h: Math.min(2, H - 1) }, timer: null, sample: 0 };
+
+  // ---------- colours (resolved for canvas, re-read when the theme changes)
+  let ramp = [], ink = "#000", ink2 = "#555", bgc = "#fff";
+  const rgb = (el) => getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+  function readColours() {
+    ramp = [0, 1, 2, 3, 4, 5].map((i) => rgb($("#sw" + i)));
+    ink = getComputedStyle($("#swInk")).color; ink2 = getComputedStyle($("#swInk2")).color; bgc = getComputedStyle($("#swBg")).color;
+  }
+  function heat(v) {
+    const t = Math.min(Math.max(v, 0), 1) * (ramp.length - 1), i = Math.min(Math.floor(t), ramp.length - 2), f = t - i;
+    const c = ramp[i].map((a, k) => Math.round(a + (ramp[i + 1][k] - a) * f));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  // ---------- header figures
+  const hist = M.history, lastVal = hist.val[hist.val.length - 1];
+  $("#figs").innerHTML = [[M.params.toLocaleString("en-US"), "parameters"], [`${L} × ${H}`, "layers × heads"], [lastVal.toFixed(2), `loss after ${M.step.toLocaleString("en-US")} steps`]]
+    .map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+  // ---------- analysis
+  function analyze(text) {
+    const known = [...text].filter((c) => gpt.stoi.has(c)).join("");
+    st.a = gpt.analyze(known.slice(-B) || "\n");
+    st.focus = st.a.ids.length - 1;
+  }
+  function weights(i) {
+    const row = st.a.rows[i], out = new Float32Array(i + 1);
+    const layers = st.layer === "all" ? [...Array(L).keys()] : [st.layer];
+    const heads = st.head === "all" ? [...Array(H).keys()] : [st.head];
+    for (const l of layers) for (const h of heads) { const w = row[l][h]; for (let j = 0; j <= i; j++) out[j] += w[j]; }
+    const n = layers.length * heads.length;
+    for (let j = 0; j <= i; j++) out[j] /= n;
+    return out;
+  }
+
+  // ---------- chips
+  function chips(el, items, get, set) {
+    el.innerHTML = el.firstElementChild.outerHTML + items.map(([v, label]) => `<button class="chip" data-v="${v}" aria-pressed="${get() === v}">${esc(label)}</button>`).join("");
+    el.onclick = (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      set(b.dataset.v === "all" ? "all" : Number(b.dataset.v));
+      el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      drawMachine();
+    };
+  }
+  chips($("#layerChips"), [...[...Array(L).keys()].map((l) => [l, String(l + 1)]), ["all", "all"]], () => st.layer, (v) => (st.layer = v));
+  chips($("#headChips"), [...[...Array(H).keys()].map((h) => [h, String(h + 1)]), ["all", "avg"]], () => st.head, (v) => (st.head = v));
+
+  // ---------- the machine: arcs + odds
+  function drawArcs() {
+    const a = st.a, n = a.chars.length, wrap = $("#arcwrap"), svg = $("#arcs");
+    const avail = wrap.clientWidth, Ht = wrap.clientHeight;
+    const cw = Math.max(22, Math.min(36, (avail - 16) / Math.max(n, 1)));
+    const W = Math.max(avail, cw * n + 16), base = Ht - 48, i = st.focus, w = weights(i);
+    svg.setAttribute("width", W); svg.setAttribute("height", Ht); svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`);
+    const cx = (j) => 8 + j * cw + cw / 2;
+    let arcs = "";
+    for (let j = 0; j < i; j++) {
+      if (w[j] < 0.01) continue;
+      const h = Math.min(base - 10, 16 + (i - j) * cw * 0.42);
+      arcs += `<path d="M${cx(i)} ${base} C${cx(i)} ${base - h} ${cx(j)} ${base - h} ${cx(j)} ${base}" stroke-width="${(1 + 12 * w[j]).toFixed(1)}" stroke-opacity="${(0.35 + 0.65 * w[j]).toFixed(2)}"/>`;
+    }
+    let tiles = "";
+    for (let j = 0; j < n; j++) {
+      const focus = j === i, fill = focus ? "var(--yellow)" : j < i ? heat(Math.sqrt(w[j])) : "transparent";
+      const txt = focus ? ' style="fill:#111"' : j < i && Math.sqrt(w[j]) > 0.55 ? ` style="fill:${bgc}"` : "";
+      tiles += `<g class="tile${j > i ? " later" : ""}" data-i="${j}"><title>${esc(show(a.chars[j]))}${j <= i && !focus ? ": " + pct(w[j]) : ""}</title><rect x="${8 + j * cw + 1}" y="${base + 6}" width="${cw - 2}" height="36" rx="5" fill="${fill}"/><text x="${cx(j)}" y="${base + 30}"${txt}>${esc(show(a.chars[j]))}</text></g>`;
+    }
+    svg.innerHTML = `<g class="arcs">${arcs}</g>${tiles}`;
+    if (W > avail) wrap.scrollLeft = Math.max(0, cx(i) - avail * 0.6);
+    // the sentence
+    const top = [...w].map((v, j) => [v, j]).sort((p, q) => q[0] - p[0]).slice(0, 3);
+    const where = st.layer === "all" ? "averaged over all layers" : `layer ${st.layer + 1}, ${st.head === "all" ? "average of the heads" : "head " + (st.head + 1)}`;
+    $("#say").innerHTML = `<b>${esc(show(a.chars[i]))}</b> (character ${i + 1}) looks mostly at ` +
+      top.map(([v, j]) => `${j === i ? "itself" : "“" + esc(show(a.chars[j])) + "”" + (j < i - 1 ? ` <span class="muted">(${i - j} back)</span>` : j === i - 1 ? ' <span class="muted">(just before)</span>' : "")} ${pct(v)}`).join(", ") +
+      ` <span class="muted small">· ${where}</span>`;
+  }
+
+  function drawOdds() {
+    const a = st.a, i = st.focus, last = i === a.ids.length - 1;
+    const p = TinyGPT.softmax(a.logitsAt[i], st.temp);
+    const order = [...p.keys()].sort((x, y) => p[y] - p[x]).slice(0, 8), max = p[order[0]];
+    const ctx = a.chars.slice(Math.max(0, i - 15), i + 1).map(show).join("");
+    $("#oddsTitle").textContent = last ? "What comes next?" : `What came after character ${i + 1}?`;
+    $("#oddsCtx").textContent = "…" + ctx;
+    const tag = last ? "button" : "div";
+    $("#odds").innerHTML = order.map((k, r) => `<${tag} class="ob" data-k="${k}"${last ? ` aria-label="Add ${esc(show(gpt.chars[k]))}, ${pct(p[k])}"` : ""}><span class="c">${esc(show(gpt.chars[k]))}</span><span class="t"><i class="${r === 0 ? "top" : ""}" style="width:${(100 * p[k] / max).toFixed(1)}%"></i></span><span class="v">${pct(p[k])}</span></${tag}>`).join("");
+    if (!last) {
+      const next = a.ids[i + 1], rank = [...p.keys()].sort((x, y) => p[y] - p[x]).indexOf(next) + 1;
+      $("#actual").innerHTML = `<div class="actual">Actually next: <b class="mono">${esc(show(gpt.chars[next]))}</b>. The model gave it ${pct(p[next])} (its #${rank} guess). Training is exactly this: push that number up.</div>`;
+    } else $("#actual").innerHTML = "";
+  }
+
+  function drawMachine() { drawArcs(); drawOdds(); }
+
+  $("#odds").onclick = (e) => {
+    const b = e.target.closest("button.ob"); if (!b) return;
+    append(Number(b.dataset.k)); drawAll();
+  };
+  $("#arcs").addEventListener("click", (e) => {
+    const g = e.target.closest(".tile"); if (!g) return;
+    st.focus = Number(g.dataset.i); drawMachine();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("textarea,input")) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const n = st.a.ids.length;
+      st.focus = Math.min(n - 1, Math.max(0, st.focus + (e.key === "ArrowLeft" ? -1 : 1)));
+      drawMachine();
+    }
+  });
+
+  function append(id) {
+    const txt = $("#txt");
+    txt.value += gpt.chars[id];
+    if (!gpt.extend(st.a, id)) analyze(txt.value.slice(-(B - 32)));
+    st.focus = st.a.ids.length - 1;
+  }
+
+  function stopWriting() { clearInterval(st.timer); st.timer = null; $("#write").textContent = "Write 80 characters"; drawAll(); }
+  $("#write").onclick = () => {
+    if (st.timer) return stopWriting();
+    let left = 80;
+    $("#write").textContent = "Stop";
+    st.focus = st.a.ids.length - 1;
+    st.timer = setInterval(() => {
+      const p = TinyGPT.softmax(st.a.logits, st.temp);
+      let r = Math.random(), id = p.length - 1;
+      for (let k = 0; k < p.length; k++) { r -= p[k]; if (r <= 0) { id = k; break; } }
+      append(id); drawMachine();
+      if (--left <= 0) stopWriting();
+    }, 45);
+  };
+  $("#reset").onclick = () => { if (st.timer) stopWriting(); $("#txt").value = DEFAULT; analyze(DEFAULT); drawAll(); };
+
+  let typing;
+  $("#txt").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { analyze($("#txt").value); drawAll(); }, 150); });
+
+  function setTemp(v) {
+    st.temp = v;
+    for (const id of ["temp", "temp2"]) $("#" + id).value = v;
+    $("#tempV").textContent = $("#temp2V").textContent = v.toFixed(2).replace(/0$/, "");
+    drawOdds(); drawDist();
+  }
+  $("#temp").oninput = (e) => setTemp(Number(e.target.value));
+  $("#temp2").oninput = (e) => setTemp(Number(e.target.value));
+
+  // ---------- 1 tokens
+  function drawTokens() {
+    const a = st.a, used = new Set(a.ids);
+    $("#toks").innerHTML = a.ids.map((id) => `<span class="tok"><b>${esc(show(gpt.chars[id]))}</b><i>${id}</i></span>`).join("");
+    $("#vocab").innerHTML = gpt.chars.map((c, id) => `<div class="${used.has(id) ? "on" : ""}"><span>${esc(show(c))}</span><i>${id}</i></div>`).join("");
+  }
+
+  // ---------- 2 embeddings
+  const group = (c) => (/[aeiou]/.test(c) ? "var(--blue)" : /[a-z]/.test(c) ? "var(--orange)" : /[A-Z]/.test(c) ? "var(--aqua)" : "var(--grey)");
+  const groupName = (c) => (/[aeiou]/.test(c) ? "vowel" : /[a-z]/.test(c) ? "consonant" : /[A-Z]/.test(c) ? "capital" : "space or punctuation");
+  $("#embN").textContent = $("#embN2").textContent = cfg.n_embd;
+  function drawEmb() {
+    const s = $("#emb"), W = s.clientWidth, Hh = s.clientHeight, pad = 18, r = W < 520 ? 10 : 13;
+    const xs = M.embed2d.map((d) => d[0]), ys = M.embed2d.map((d) => d[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const X = (v) => pad + r + (W - 2 * pad - 2 * r) * (v - x0) / (x1 - x0 || 1), Y = (v) => pad + r + (Hh - 2 * pad - 2 * r) * (1 - (v - y0) / (y1 - y0 || 1));
+    s.innerHTML = M.embed2d.map(([x, y], i) => {
+      const c = gpt.chars[i], dark = /[A-Za-z]/.test(c);
+      return `<g class="dot" data-i="${i}"><circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="${r}" fill="${group(c)}" stroke="var(--bg)" stroke-width="2"/><text x="${X(x).toFixed(1)}" y="${Y(y).toFixed(1)}" fill="${dark ? "#fff" : "var(--ink)"}" font-size="${r + 1}">${esc(show(c))}</text></g>`;
+    }).join("");
+  }
+  tooltip($("#emb"), $("#embTip"), (e) => {
+    const g = e.target.closest(".dot"); if (!g) return null;
+    const i = Number(g.dataset.i), c = gpt.chars[i];
+    return `‘${esc(show(c))}’ · id ${i} · ${groupName(c)}`;
+  });
+
+  // ---------- 3 attention maps
+  function paintMap(canvas, l, h, labels) {
+    const a = st.a, n = a.ids.length, dpr = window.devicePixelRatio || 1;
+    const size = canvas.clientWidth, m = labels ? Math.min(26, size * 0.07) : 0;
+    canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr);
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = ramp.length ? heat(0) : "#fff"; g.fillRect(0, 0, size, size);
+    const cell = (size - m) / n;
+    for (let i = 0; i < n; i++) {
+      const w = a.rows[i][l][h];
+      for (let j = 0; j <= i; j++) { g.fillStyle = heat(Math.sqrt(w[j])); g.fillRect(m + j * cell, m + i * cell, Math.ceil(cell), Math.ceil(cell)); }
+    }
+    if (labels && cell >= 8) {
+      g.fillStyle = ink2; g.font = `600 ${Math.min(13, cell * 0.9)}px "JetBrains Mono", monospace`; g.textAlign = "center"; g.textBaseline = "middle";
+      for (let i = 0; i < n; i++) {
+        const c = show(a.chars[i]);
+        g.fillText(c, m / 2, m + (i + 0.5) * cell);
+        g.fillText(c, m + (i + 0.5) * cell, m / 2);
+      }
+    }
+    canvas.dataset.m = m; canvas.dataset.cell = cell;
+  }
+  $("#maps").innerHTML = [...Array(L)].map((_, l) => [...Array(H)].map((_, h) => `<button class="mapbtn" data-l="${l}" data-h="${h}" aria-pressed="${l === st.map.l && h === st.map.h}"><canvas></canvas><span>L${l + 1} · H${h + 1}</span></button>`).join("")).join("");
+  $("#maps").onclick = (e) => {
+    const b = e.target.closest(".mapbtn"); if (!b) return;
+    st.map = { l: Number(b.dataset.l), h: Number(b.dataset.h) };
+    $("#maps").querySelectorAll(".mapbtn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    drawBig();
+  };
+  function drawMaps() { $("#maps").querySelectorAll(".mapbtn").forEach((b) => paintMap(b.querySelector("canvas"), Number(b.dataset.l), Number(b.dataset.h), false)); }
+  function drawBig() {
+    const { l, h } = st.map, a = st.a, n = a.ids.length;
+    paintMap($("#big"), l, h, true);
+    // describe the head: how far back does it typically look?
+    let back = 0, self = 0;
+    for (let i = 1; i < n; i++) {
+      const w = a.rows[i][l][h]; let best = 0;
+      for (let j = 0; j <= i; j++) if (w[j] > w[best]) best = j;
+      back += i - best; self += best === i ? 1 : 0;
+    }
+    const avg = n > 1 ? back / (n - 1) : 0;
+    $("#bigCap").textContent = `Layer ${l + 1}, head ${h + 1}. Rows: the character doing the looking. Columns: what it looks at. On average each character's favourite is ${avg.toFixed(1)} characters back${self ? `, and ${self} of ${n - 1} mostly look at themselves` : ""}.`;
+  }
+  tooltip($("#big"), $("#bigTip"), (e) => {
+    const c = $("#big"), rect = c.getBoundingClientRect(), m = Number(c.dataset.m), cell = Number(c.dataset.cell);
+    const j = Math.floor((e.clientX - rect.left - m) / cell), i = Math.floor((e.clientY - rect.top - m) / cell), a = st.a;
+    if (i < 0 || j < 0 || i >= a.ids.length || j > i) return null;
+    return `‘${esc(show(a.chars[i]))}’ → ‘${esc(show(a.chars[j]))}’: ${pct(a.rows[i][st.map.l][st.map.h][j])}`;
+  });
+
+  // ---------- 5 the whole distribution
+  function drawDist() {
+    const s = $("#dist"), W = s.clientWidth, Hh = s.clientHeight, a = st.a;
+    const p = TinyGPT.softmax(a.logits, st.temp), order = [...p.keys()].sort((x, y) => p[y] - p[x]);
+    let ent = 0; for (const v of p) if (v > 0) ent -= v * Math.log(v);
+    const ctx = a.chars.slice(-14).map(show).join("");
+    $("#chooseStat").innerHTML = `<div><b>${pct(p[order[0]])}</b><span>chance of the favourite, ‘${esc(show(gpt.chars[order[0]]))}’</span></div><div><b>${Math.exp(ent).toFixed(1)}</b><span>characters it is effectively choosing between</span></div>`;
+    const m = { l: 34, r: 6, t: 10, b: 28 }, bw = (W - m.l - m.r) / order.length, max = Math.max(p[order[0]], 0.05);
+    const yMax = Math.ceil(max * 10) / 10, Y = (v) => m.t + (Hh - m.t - m.b) * (1 - v / yMax);
+    let g = "";
+    for (let t = 0; t <= yMax + 1e-9; t += yMax > 0.5 ? 0.2 : 0.1) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)" stroke-width="1"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${Math.round(t * 100)}%</text>`;
+    const showN = W < 520 ? 8 : 16;
+    order.forEach((k, r) => {
+      const x = m.l + r * bw, y = Y(p[k]);
+      g += `<rect class="db" data-k="${k}" x="${(x + 1).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${(Y(0) - y).toFixed(1)}" rx="2" fill="${r === 0 ? "var(--ink)" : "var(--blue)"}"/>`;
+      if (r < showN) g += `<text x="${(x + bw / 2).toFixed(1)}" y="${Hh - 9}" text-anchor="middle" font-size="12" font-family="JetBrains Mono, monospace" fill="var(--ink)">${esc(show(gpt.chars[k]))}</text>`;
+    });
+    s.innerHTML = g + `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink2)"/>`;
+    $("#distCap").textContent = `All ${p.length} characters after “…${ctx}”, most likely first, at temperature ${st.temp.toFixed(2).replace(/0$/, "")}. The long tail on the right is why sampling sometimes goes astray.`;
+  }
+  tooltip($("#dist"), $("#distTip"), (e) => {
+    const r = e.target.closest(".db"); if (!r) return null;
+    const k = Number(r.dataset.k), p = TinyGPT.softmax(st.a.logits, st.temp);
+    return `‘${esc(show(gpt.chars[k]))}’: ${pct(p[k])}`;
+  });
+
+  // ---------- 6 training
+  const samples = hist.samples || [];
+  st.sample = samples.length - 1;
+  if (hist.val.length) $("#lossTitle").textContent = `6 · How it learned: loss ${hist.val[0].toFixed(2)} → ${lastVal.toFixed(2)}`;
+  $("#samples").innerHTML = samples.map((s, k) => `<button class="chip" data-k="${k}" aria-pressed="${k === st.sample}">step ${s.step.toLocaleString("en-US")}</button>`).join("");
+  $("#samples").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pickSample(Number(b.dataset.k)); };
+  function pickSample(k) {
+    st.sample = k;
+    $("#samples").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.k) === k)));
+    $("#sample").textContent = samples[k] ? samples[k].text.trim() : "";
+    drawLoss();
+  }
+  function drawLoss() {
+    const s = $("#loss"), W = s.clientWidth, Hh = s.clientHeight, m = { l: 36, r: 14, t: 12, b: 30 };
+    const xs = hist.steps, maxX = xs[xs.length - 1] || 1, base = Math.log(cfg.vocab_size), yMax = Math.ceil(base + 0.3);
+    const X = (v) => m.l + (W - m.l - m.r) * v / maxX, Y = (v) => m.t + (Hh - m.t - m.b) * (1 - v / yMax);
+    let g = "";
+    for (let t = 0; t <= yMax; t++) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${t}</text>`;
+    const tick = maxX > 2000 ? 1000 : 500;
+    for (let v = 0; v <= maxX; v += tick * (W < 520 ? 2 : 1)) g += `<text x="${X(v)}" y="${Hh - 8}" text-anchor="middle" font-size="12" fill="var(--ink2)">${v.toLocaleString("en-US")}</text>`;
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--grey)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    const path = (ys) => ys.map((v, k) => `${k ? "L" : "M"}${X(xs[k]).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+    g += `<path d="${path(hist.train)}" fill="none" stroke="var(--blue)" stroke-width="2"/><path d="${path(hist.val)}" fill="none" stroke="var(--orange)" stroke-width="2"/>`;
+    samples.forEach((smp, k) => {
+      const idx = xs.indexOf(smp.step); if (idx < 0) return;
+      const on = k === st.sample;
+      g += `<circle class="sp" data-k="${k}" cx="${X(smp.step)}" cy="${Y(hist.val[idx])}" r="${on ? 8 : 6}" fill="${on ? "var(--yellow)" : "var(--orange)"}" stroke="${on ? "#111" : "var(--bg)"}" stroke-width="2" style="cursor:pointer"/>`;
+    });
+    g += `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${Y(0)}" stroke="var(--ink2)" stroke-width="1" opacity="0"/>`;
+    s.innerHTML = g;
+    s.dataset.geo = JSON.stringify({ m, W, maxX });
+  }
+  $("#loss").addEventListener("click", (e) => { const c = e.target.closest(".sp"); if (c) pickSample(Number(c.dataset.k)); });
+  tooltip($("#loss"), $("#lossTip"), (e) => {
+    const s = $("#loss"), geo = JSON.parse(s.dataset.geo || "{}"), rect = s.getBoundingClientRect();
+    if (!geo.W) return null;
+    const v = (e.clientX - rect.left - geo.m.l) / (geo.W - geo.m.l - geo.m.r) * geo.maxX;
+    let k = 0; hist.steps.forEach((x, q) => { if (Math.abs(x - v) < Math.abs(hist.steps[k] - v)) k = q; });
+    const cross = $("#cross"), x = geo.m.l + (geo.W - geo.m.l - geo.m.r) * hist.steps[k] / geo.maxX;
+    cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("opacity", 1);
+    return `step ${hist.steps[k].toLocaleString("en-US")} · train ${hist.train[k].toFixed(2)} · unseen ${hist.val[k].toFixed(2)}`;
+  }, () => { const c = $("#cross"); if (c) c.setAttribute("opacity", 0); });
+
+  // ---------- 7 scale
+  const SCALE = [
+    { n: "tinygpt", d: "this repo, trained on a laptop", p: M.params, me: true },
+    { n: "GPT-2", d: "OpenAI, 2019 (largest size)", p: 1.5e9 },
+    { n: "GPT-3", d: "OpenAI, 2020", p: 175e9 },
+    { n: "Llama 3.1 405B", d: "Meta, 2024", p: 405e9 },
+    { n: "DeepSeek-V3", d: "DeepSeek, 2024 · 37B used per token", p: 671e9, act: 37e9 },
+    { n: "Kimi K2", d: "Moonshot AI, 2025 · 32B used per token", p: 1.04e12, act: 32e9 },
+  ];
+  const lo = 5, hi = 12.2, frac = (v) => (Math.log10(v) - lo) / (hi - lo) * 100;
+  $("#scaleRows").innerHTML = SCALE.map((r) => `<div class="srow${r.me ? " me" : ""}"><div class="n">${esc(r.n)}<small>${esc(r.d)}</small></div><div class="t"><i style="width:${frac(r.p).toFixed(1)}%"></i>${r.act ? `<i class="act" style="width:${frac(r.act).toFixed(1)}%"></i>` : ""}</div><div class="v">${human(r.p)}</div></div>`).join("");
+
+  // ---------- tooltips
+  function tooltip(target, tip, text, leave) {
+    target.addEventListener("mousemove", (e) => {
+      const t = text(e);
+      if (!t) { tip.style.opacity = 0; return; }
+      const box = tip.parentElement.getBoundingClientRect();
+      tip.innerHTML = t; tip.style.left = e.clientX - box.left + "px"; tip.style.top = e.clientY - box.top + "px"; tip.style.opacity = 1;
+    });
+    target.addEventListener("mouseleave", () => { tip.style.opacity = 0; if (leave) leave(); });
+  }
+
+  // ---------- draw everything, keep it fresh
+  function drawAll() { drawMachine(); drawTokens(); drawMaps(); drawBig(); drawDist(); }
+  readColours();
+  analyze($("#txt").value);
+  drawAll(); drawEmb(); pickSample(st.sample);
+  const ro = new ResizeObserver(() => { drawMachine(); drawEmb(); drawMaps(); drawBig(); drawDist(); drawLoss(); });
+  for (const el of ["#arcwrap", "#emb", "#maps", "#bigwrap", "#dist", "#loss"]) ro.observe($(el));
+  const recolour = () => { readColours(); drawAll(); };
+  new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
+}
+start();
+}
+</script>
+</body>
+</html>

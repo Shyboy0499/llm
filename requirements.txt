@@ -1,0 +1,6 @@
+# Needed to train and run the model
+torch>=2.1
+numpy
+
+# Optional: only for scripts/make_figures.py (the PNGs in docs/images)
+matplotlib

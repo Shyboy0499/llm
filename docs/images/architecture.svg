@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1010" width="860" height="1010" role="img" aria-label="The tinygpt pipeline from text to next-character probabilities">
+<style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
+.h{font-size:22px;font-weight:800} .b{font-size:15px;font-weight:700} .s{font-size:13px;fill:#5b5b57} .s2{font-size:13px;fill:#191919}
+.m{font-family:Menlo,Consolas,monospace;font-size:15px;font-weight:700} .id{font-family:Menlo,Consolas,monospace;font-size:12px;fill:#257de0;font-weight:700}
+.big{font-size:64px;font-weight:800;fill:#e2e2de} .ln{fill:none;stroke:#191919;stroke-width:2}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#191919"/></marker></defs>
+<rect width="860" height="1010" rx="14" fill="#ffffff"/>
+<text x="40" y="44" class="h">How tinygpt guesses the next character</text>
+<text x="40" y="68" class="s">The same pipeline runs inside GPT, Claude, DeepSeek and Kimi, only far bigger.</text>
+<rect x="40" y="92" width="410" height="44" rx="8" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/><text x="245" y="119.0" class="b" text-anchor="middle">“my lo”</text>
+<text x="480" y="108" class="b">Text in</text><text x="480" y="126" class="s">5 characters</text>
+<path d="M245 136V154" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="156" width="410" height="44" rx="8" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/><text x="245" y="183.0" class="b" text-anchor="middle">Tokenizer</text>
+<text x="480" y="172" class="b">Characters → ids</text><text x="480" y="190" class="s">each of the 65 characters has a fixed number</text>
+<path d="M245 200V218" class="ln" marker-end="url(#a)"/>
+<rect x="114.0" y="222" width="46" height="40" rx="6" fill="#ededea"/>
+<text x="137.0" y="238" class="m" text-anchor="middle">m</text>
+<text x="137.0" y="256" class="id" text-anchor="middle">51</text>
+<rect x="168.0" y="222" width="46" height="40" rx="6" fill="#ededea"/>
+<text x="191.0" y="238" class="m" text-anchor="middle">y</text>
+<text x="191.0" y="256" class="id" text-anchor="middle">63</text>
+<rect x="222.0" y="222" width="46" height="40" rx="6" fill="#ededea"/>
+<text x="245.0" y="238" class="m" text-anchor="middle"> </text>
+<text x="245.0" y="256" class="id" text-anchor="middle">1</text>
+<rect x="276.0" y="222" width="46" height="40" rx="6" fill="#ededea"/>
+<text x="299.0" y="238" class="m" text-anchor="middle">l</text>
+<text x="299.0" y="256" class="id" text-anchor="middle">50</text>
+<rect x="330.0" y="222" width="46" height="40" rx="6" fill="#ededea"/>
+<text x="353.0" y="238" class="m" text-anchor="middle">o</text>
+<text x="353.0" y="256" class="id" text-anchor="middle">53</text>
+<text x="480" y="236" class="b">Token ids  [5]</text><text x="480" y="254" class="s">the only thing the model ever sees</text>
+<path d="M245 264V282" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="284" width="410" height="52" rx="8" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/><text x="245" y="307.0" class="b" text-anchor="middle">Token embedding + position embedding</text><text x="245" y="325.0" class="s" text-anchor="middle">look up 128 numbers per id, add 128 for its position</text>
+<text x="480" y="302" class="b">Vectors  [5 × 128]</text><text x="480" y="320" class="s">each character is now a point in 128-D space</text>
+<path d="M245 336V358" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="360" width="410" height="340" rx="14" fill="#fafaf8" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="60" y="388" class="b">Transformer block</text>
+<text x="60" y="406" class="s">repeated 4 times</text>
+<text x="64" y="590" class="big">×4</text>
+<line x1="245" y1="360" x2="245" y2="700" stroke="#9c9c9c" stroke-width="6"/>
+<text transform="translate(231 650) rotate(-90)" class="s">residual stream</text>
+<path d="M245 431H273" class="ln" marker-end="url(#a)"/>
+<rect x="275" y="416" width="165" height="30" rx="6" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/>
+<text x="357.5" y="436" class="s2" text-anchor="middle">LayerNorm</text>
+<path d="M357.5 446V460" class="ln" marker-end="url(#a)"/>
+<rect x="275" y="462" width="165" height="50" rx="8" fill="#dcebfc" stroke="#257de0" stroke-width="2"/>
+<text x="357.5" y="484" class="b" text-anchor="middle">Attention</text>
+<text x="357.5" y="502" class="s2" text-anchor="middle">4 heads · look back only</text>
+<path d="M357.5 512V532H259" class="ln" marker-end="url(#a)"/>
+<circle cx="245" cy="532" r="13" fill="#ffffff" stroke="#191919" stroke-width="2"/>
+<path d="M238 532h14M245 525v14" class="ln"/>
+<path d="M245 571H273" class="ln" marker-end="url(#a)"/>
+<rect x="275" y="556" width="165" height="30" rx="6" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/>
+<text x="357.5" y="576" class="s2" text-anchor="middle">LayerNorm</text>
+<path d="M357.5 586V600" class="ln" marker-end="url(#a)"/>
+<rect x="275" y="602" width="165" height="50" rx="8" fill="#fde3d4" stroke="#f47230" stroke-width="2"/>
+<text x="357.5" y="624" class="b" text-anchor="middle">MLP</text>
+<text x="357.5" y="642" class="s2" text-anchor="middle">128 → 512 → 128</text>
+<path d="M357.5 652V672H259" class="ln" marker-end="url(#a)"/>
+<circle cx="245" cy="672" r="13" fill="#ffffff" stroke="#191919" stroke-width="2"/>
+<path d="M238 672h14M245 665v14" class="ln"/>
+<text x="480" y="436" class="b">LayerNorm</text><text x="480" y="454" class="s">rescales the numbers to a steady range</text>
+<text x="480" y="478" class="b">Attention: characters talk</text><text x="480" y="496" class="s">each looks back at earlier characters</text><text x="480" y="514" class="s">and mixes in what it finds</text>
+<text x="480" y="546" class="b">⊕ Add, don't overwrite</text><text x="480" y="564" class="s">every layer adds to the stream</text>
+<text x="480" y="618" class="b">MLP: each character thinks alone</text><text x="480" y="636" class="s">most of the parameters live here</text>
+<path d="M245 700V722" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="724" width="410" height="44" rx="8" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/><text x="245" y="751.0" class="b" text-anchor="middle">LayerNorm → Linear</text>
+<text x="480" y="740" class="b">Scores (logits)  [5 × 65]</text><text x="480" y="758" class="s">one score per possible next character</text>
+<path d="M245 768V786" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="788" width="410" height="128" rx="8" fill="#ffffff" stroke="#c4c4bf" stroke-width="1.5"/>
+<text x="66" y="817" class="m" text-anchor="middle">r</text>
+<rect x="86" y="805" width="280.0" height="16" rx="3" fill="#191919"/>
+<text x="436" y="818" class="s2" text-anchor="end">76.4%</text>
+<text x="66" y="844" class="m" text-anchor="middle">v</text>
+<rect x="86" y="832" width="46.7" height="16" rx="3" fill="#257de0"/>
+<text x="436" y="845" class="s2" text-anchor="end">12.7%</text>
+<text x="66" y="871" class="m" text-anchor="middle">s</text>
+<rect x="86" y="859" width="9.8" height="16" rx="3" fill="#257de0"/>
+<text x="436" y="872" class="s2" text-anchor="end">2.7%</text>
+<text x="66" y="898" class="m" text-anchor="middle">o</text>
+<rect x="86" y="886" width="9.8" height="16" rx="3" fill="#257de0"/>
+<text x="436" y="899" class="s2" text-anchor="end">2.7%</text>
+<text x="480" y="820" class="b">Softmax → probabilities</text><text x="480" y="838" class="s">the scores become odds that add up to 100%</text><text x="480" y="856" class="s">(these are the model's real numbers)</text>
+<path d="M245 916V934" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="936" width="410" height="44" rx="8" fill="#ffe600" stroke="#191919" stroke-width="1.5"/><text x="245" y="963.0" class="b" text-anchor="middle">Pick one, e.g. “r”</text>
+<text x="480" y="952" class="b">Then repeat</text><text x="480" y="970" class="s">append it and run the whole thing again:</text><text x="480" y="988" class="s">that loop is all generation is</text>
+<path d="M40 958H18V114H38" class="ln" marker-end="url(#a)"/>
+<text transform="translate(12 560) rotate(-90)" class="s" text-anchor="middle">append and repeat</text>
+</svg>
