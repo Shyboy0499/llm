@@ -49,7 +49,8 @@ def viridis(t: float) -> tuple[int, int, int]:
     return tuple(int(a[k] + (b[k] - a[k]) * f) for k in range(3))
 
 
-def paint(text: str, rgb=None, bold=False, dim=False) -> str:
+def paint(text: str, rgb=None, bold=False, dim=False, bg=None) -> str:
+    """Colour text: rgb is the letters' colour, bg the background's."""
     if not COLOR:
         return text
     codes = []
@@ -59,6 +60,8 @@ def paint(text: str, rgb=None, bold=False, dim=False) -> str:
         codes.append("2")
     if rgb is not None:
         codes.append(f"38;5;{_rgb_to_256(*rgb)}")
+    if bg is not None:
+        codes.append(f"48;5;{_rgb_to_256(*bg)}")
     return f"\033[{';'.join(codes)}m{text}\033[0m" if codes else text
 
 
@@ -79,6 +82,27 @@ def cell(value: float) -> str:
     if COLOR:
         return paint("██", rgb=viridis(value))
     return _SHADES[min(int(value * len(_SHADES)), len(_SHADES) - 1)] * 2
+
+
+def heat(text: str, value: float) -> str:
+    """Text on a heatmap-coloured background (value in 0..1). Without colour,
+    the text is replaced by shade blocks of the same width."""
+    if not COLOR:
+        return _SHADES[min(int(value * len(_SHADES)), len(_SHADES) - 1)] * len(text)
+    bg = viridis(value)
+    fg = (0, 0, 0) if (0.3 * bg[0] + 0.6 * bg[1] + 0.1 * bg[2]) > 110 else (255, 255, 255)
+    return paint(text, rgb=fg, bg=bg)
+
+
+# Backgrounds that alternate from token to token, to show where each one ends.
+TOKEN_BACKGROUNDS = [(38, 70, 120), (110, 50, 95), (30, 100, 80), (120, 80, 30)]
+
+
+def token_block(text: str, n: int) -> str:
+    """The n-th token of a text, on its own background colour."""
+    if not COLOR:
+        return text
+    return paint(text, rgb=(255, 255, 255), bg=TOKEN_BACKGROUNDS[n % len(TOKEN_BACKGROUNDS)])
 
 
 def bar(fraction: float, length: int) -> str:
@@ -104,7 +128,12 @@ def sparkline(values, length: int | None = None) -> str:
 
 def show_char(c: str) -> str:
     """Make invisible characters visible: newline -> ⏎, space -> ␣."""
-    return {"\n": "⏎", " ": "␣", "\t": "⇥"}.get(c, c)
+    return {"\n": "⏎", " ": "␣", "\t": "⇥", "\r": "␍"}.get(c, c)
+
+
+def show_text(s: str) -> str:
+    """show_char for every character of a string: ' the' -> '␣the'."""
+    return "".join(show_char(c) for c in s)
 
 
 def rule(title: str = "") -> str:

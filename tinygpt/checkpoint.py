@@ -4,7 +4,7 @@ Saving and loading a trained model.
 A checkpoint is one file holding everything needed to use the model later,
 with no internet and no training data:
     - the config (how big the model is)
-    - the tokenizer (which character has which id)
+    - the tokenizer (which character or sub-word has which id)
     - the learned weights (the numbers training produced)
     - a small training log (losses and samples, used by the figures)
 """
@@ -16,10 +16,10 @@ from pathlib import Path
 import torch
 
 from .model import GPT, GPTConfig
-from .tokenizer import CharTokenizer
+from .tokenizer import tokenizer_from_dict
 
 
-def save_checkpoint(path: str | Path, model: GPT, tokenizer: CharTokenizer,
+def save_checkpoint(path: str | Path, model: GPT, tokenizer,
                     history: dict | None = None, optimizer=None, step: int = 0) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -43,7 +43,7 @@ def load_checkpoint(path: str | Path, device: str = "cpu"):
     model = GPT(GPTConfig(**ckpt["config"]))
     model.load_state_dict(ckpt["model"])
     model.to(device).eval()
-    tokenizer = CharTokenizer.from_dict(ckpt["tokenizer"])
+    tokenizer = tokenizer_from_dict(ckpt["tokenizer"])
     return model, tokenizer, ckpt
 
 

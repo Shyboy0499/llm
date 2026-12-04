@@ -1,0 +1,35 @@
+{
+ "steps": [
+  0,
+  250,
+  500
+ ],
+ "train": [
+  4.228,
+  1.8413,
+  1.594
+ ],
+ "val": [
+  4.2228,
+  1.9346,
+  1.7861
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "SNSJQr'vC'jE;oKPuq!q&U?k'?LYdHvtFOpPmbfp\ndifhfus RjbtUQwK\nQipcsDIKXFp$Mvib'3yPORpoLAjwX-Mgy.w\nHQKqf-qx.TsPyBsAaEZgkT3Mxf-mPmQko?jnM\nRfe\nJcwk g:wGUeACt.xUbEcrS aWZ'WMWgWxRkBnNmxiHpum'Ql;?-qwg$\nFzCoVMx$dQfiib,F?zLQlymqBBj!$LWdxaOOGJ.HESP:W&rt"
+  },
+  {
+   "step": 500,
+   "text": "\nMENENIUS:\nIs nor most to he be tops made the time but he\nseal sir!\n\nSIDINIUS:\nAnd be the is master, 'Tis let not poorth,\nThe were the sind the before then thee world,\nIn my shall so the long prince the soul thee;\nHasself of my shall not bu"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.2228,
+  1.9346,
+  1.7861
+ ]
+}

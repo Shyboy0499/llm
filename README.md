@@ -8,11 +8,13 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`train.py`**: train it from scratch and watch the loss fall in your terminal
 - **`chat.py`**: talk to it in your terminal, no internet
 - **`peek.py`**: X-ray it: tokens, attention heatmaps and probabilities, drawn in the terminal
-- **`docs/explainer/`**: an interactive page that runs the trained model in your browser
+- **`tokenizer_lab.py`**: see text cut into tokens the way GPT and Llama do it (lesson 2)
+- **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
+- **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
 
-A trained model (`checkpoints/shakespeare.pt`, 3.3 MB, trained on Shakespeare)
-is included, so everything works right after cloning.
+Trained models (in `checkpoints/`, trained on Shakespeare) are included, so
+everything works right after cloning.
 
 ![How tinygpt guesses the next character](docs/images/architecture.svg)
 
@@ -93,6 +95,12 @@ Read [`docs/GUIDE.md`](docs/GUIDE.md) top to bottom, with the code open beside i
 | 6 | Training: loss, backprop, AdamW | `train.py` | `python train.py --preset tiny` |
 | 7 | From tinygpt to Claude, DeepSeek and Kimi | | explainer, section 7 |
 
+Then the lessons, each with its own pictures, terminal tools and a model to compare:
+
+| Lesson | What you build | Try |
+|---|---|---|
+| [2 · A real tokenizer](docs/lessons/02-tokenizer.md) | byte-pair encoding, as in GPT, Llama, DeepSeek | `python tokenizer_lab.py --explain " gentleman"` · [interactive page](docs/explainer/tokenizer.html) |
+
 ## Train on anything
 
 ```bash
@@ -119,6 +127,7 @@ python scripts/export_explainer.py  # docs/explainer/model.js
 ```
 tinygpt/
   tokenizer.py     characters <-> ids
+  bpe.py           byte-pair encoding: sub-word tokens (lesson 2)
   model.py         the transformer: attention, MLP, block, GPT, generation
   data.py          text -> training batches
   checkpoint.py    save / load a trained model
@@ -126,11 +135,13 @@ tinygpt/
 train.py           train from scratch or resume
 chat.py            talk to a model in the terminal
 peek.py            look inside a model in the terminal
-scripts/           figures for the guide, weights for the explainer
-docs/GUIDE.md      the guide
-docs/explainer/    interactive page (open index.html; runs offline)
+tokenizer_lab.py   watch text become tokens (lesson 2)
+scripts/           figures for the guide and lessons, data for the interactive pages
+docs/GUIDE.md      the guide (lesson 1)
+docs/lessons/      lessons 2 onward
+docs/explainer/    interactive pages (open index.html or tokenizer.html; run offline)
 data/              Tiny Shakespeare (public domain, 1.1 MB)
-checkpoints/       the trained model
+checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3)
 tests/             python -m unittest discover tests
 ```
 
@@ -140,7 +151,7 @@ Each step is a lesson that changes the code, from where we are toward how
 the big models work:
 
 1. ✅ **A tiny GPT from scratch**: character tokens, attention, training, generation
-2. **A real tokenizer**: write byte-pair encoding (BPE) and see why big models use it
+2. ✅ **A real tokenizer**: write byte-pair encoding (BPE) and see why big models use it ([lesson](docs/lessons/02-tokenizer.md))
 3. **Modernise the block**: RoPE, RMSNorm and SwiGLU, the Llama / DeepSeek recipe
 4. **Faster generation**: a KV cache in Python (the explainer's JavaScript already has one)
 5. **Scale up**: more data, a bigger model, training on a GPU (Colab or Apple Silicon)

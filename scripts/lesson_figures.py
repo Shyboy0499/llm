@@ -1,0 +1,353 @@
+"""
+Figures for lessons 2-4 (docs/lessons/*.md), all from the real code and models.
+
+    python scripts/lesson_figures.py 2 3 4     # needs matplotlib
+
+Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
+checkpoints/shakespeare-modern.pt (train them with train.py first).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from tinygpt import GPT, GPTConfig  # noqa: E402
+from tinygpt.bpe import BPETokenizer, learn_merges  # noqa: E402
+from tinygpt.data import load_text, split_text  # noqa: E402
+from tinygpt.model import apply_rope, rope_tables  # noqa: E402
+
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+INK, INK2, GRID, AXIS, NEUTRAL = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#9c9c9c"
+YELLOW = "#ffe600"
+RAMP = LinearSegmentedColormap.from_list(
+    "blues", ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"])
+DIVERGE = LinearSegmentedColormap.from_list("div", ["#f47230", "#fbd3bd", "#ffffff", "#bcd9f8", "#257de0"])
+IMAGES = ROOT / "docs" / "images"
+
+plt.rcParams.update({
+    "font.family": "DejaVu Sans", "font.size": 11, "text.color": INK,
+    "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "axes.titleweight": "bold",
+    "axes.titlesize": 13, "axes.titlelocation": "left", "axes.spines.top": False,
+    "axes.spines.right": False, "xtick.color": INK2, "ytick.color": INK2,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8,
+    "figure.facecolor": "white", "axes.facecolor": "white", "savefig.dpi": 160,
+})
+
+
+def history(name: str) -> dict:
+    return json.loads((ROOT / "checkpoints" / f"{name}.json").read_text())
+
+
+def save(fig, name):
+    fig.savefig(IMAGES / name)
+    plt.close(fig)
+    print("wrote", IMAGES / name)
+
+
+# ---------------------------------------------------------------- lesson 2 --
+def bpe_compression():
+    """Characters per token on unseen Shakespeare, as the vocabulary grows."""
+    train, val = split_text(load_text(ROOT / "data/shakespeare.txt"))
+    merges = [m.pair for m in learn_merges(train, 8192 - 256)]
+    sizes = [256, 288, 320, 384, 448, 512, 640, 768, 1024, 1280, 1536, 2048, 3072, 4096, 6144, 8192]
+    cpt = []
+    for v in sizes:
+        tok = BPETokenizer(merges[: v - 256])
+        cpt.append(len(val) / len(tok.encode(val)))
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    ax.plot(sizes, cpt, color=BLUE, lw=2, marker="o", ms=4)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks([256, 512, 1024, 2048, 4096, 8192], ["256\n(bytes only)", "512", "1,024", "2,048", "4,096", "8,192"])
+    ax.minorticks_off()
+    i = sizes.index(1024)
+    ax.plot(1024, cpt[i], "o", color=YELLOW, ms=11, mec=INK, mew=1.5, zorder=5)
+    ax.annotate(f"tinygpt's BPE: {cpt[i]:.2f} characters per token", (1024, cpt[i]), xytext=(12, -22),
+                textcoords="offset points", fontsize=10, color=INK)
+    ax.annotate(f"{cpt[-1]:.2f}", (8192, cpt[-1]), xytext=(0, 8), textcoords="offset points", ha="center", fontsize=10)
+    ax.set_xlabel("vocabulary size (256 bytes + merges), log scale")
+    ax.set_ylabel("characters per token\non unseen text")
+    ax.set_ylim(0.8, max(cpt) + 0.4)
+    gains = [cpt[sizes.index(2 * v)] - cpt[sizes.index(v)] for v in (1024, 2048, 4096)]
+    ax.set_title(f"Past 1,024 tokens, each doubling adds only ~{np.mean(gains):.1f} characters per token")
+    fig.tight_layout()
+    save(fig, "bpe_compression.png")
+
+
+def char_vs_bpe():
+    char, bpe = history("shakespeare"), history("shakespeare-bpe")
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
+    train_text = split_text(load_text(ROOT / "data/shakespeare.txt"))[0]
+    ckpt = torch.load(ROOT / "checkpoints/shakespeare-bpe.pt", map_location="cpu", weights_only=True)
+    tok = BPETokenizer.from_dict(ckpt["tokenizer"])
+    train_cpt = len(train_text) / len(tok.encode(train_text))
+    batch_tokens = 32 * 128
+    for ax, mode in zip(axes, ["steps", "chars"]):
+        for h, colour, label, cpt in [(char, BLUE, "characters", 1.0), (bpe, ORANGE, "BPE, 1,024 tokens", train_cpt)]:
+            per_char = h.get("val_per_char") or h["val"]
+            xs = h["steps"] if mode == "steps" else [s * batch_tokens * cpt / 1e6 for s in h["steps"]]
+            ax.plot(xs[1:], per_char[1:], color=colour, lw=2, label=label)
+            ax.plot(xs[-1], per_char[-1], "o", color=colour, ms=6, mec="white", mew=1.5)
+            ax.annotate(f"{per_char[-1]:.2f}", (xs[-1], per_char[-1]), xytext=(6, -14 if colour == ORANGE else 6),
+                        textcoords="offset points", fontsize=10, color=INK)
+        if mode == "steps":
+            ax.set_xlabel("training step")
+            ax.set_title("Same model, same steps: BPE ends lower")
+            ax.set_ylabel("validation loss per character\n(lower is better)")
+            ax.legend(frameon=False)
+        else:
+            epoch = len(train_text) / 1e6
+            for e in range(1, 40):
+                if e * epoch > ax.get_xlim()[1]:
+                    break
+                ax.axvline(e * epoch, color=GRID, lw=1, ls=(0, (2, 3)), zorder=0)
+            ax.set_xlabel("characters of Shakespeare read (millions)\ndotted lines: each full pass over the training text")
+            # Compare at equal amounts of text read: where the character model ended.
+            char_x = char["steps"][-1] * batch_tokens / 1e6
+            bpe_x = [st * batch_tokens * train_cpt / 1e6 for st in bpe["steps"]]
+            bpe_at = float(np.interp(char_x, bpe_x, bpe["val_per_char"]))
+            gap = char["val"][-1] - bpe_at
+            ax.set_title(f"Each BPE step reads {train_cpt:.1f}x more text. At equal\n"
+                         f"text read ({char_x:.0f}M characters) BPE is {gap:.2f} lower", fontsize=12)
+    axes[0].set_ylim(1.4, 2.6)
+    fig.tight_layout()
+    save(fig, "char_vs_bpe.png")
+
+
+# ---------------------------------------------------------------- lesson 3 --
+def rope_figure():
+    head_dim, n = 32, 48
+    cos, sin = rope_tables(head_dim, n)
+    fig = plt.figure(figsize=(11, 5.4))
+    fig.text(0.02, 0.97, "RoPE: a position is a rotation", fontsize=14, fontweight="bold", va="top")
+    fig.text(0.02, 0.91, "Each pair of numbers in a query or key is turned by an angle that grows with its position.\n"
+             "Different pairs turn at different speeds, like the hands of a clock.", fontsize=10.5, color=INK2, va="top")
+    # Left: two pairs of numbers, a fast one and a slower one, at positions 0..7.
+    for k, pair in enumerate([0, 3]):
+        speed = 1 / 10000 ** (2 * pair / head_dim)
+        ax = fig.add_axes([0.03 + 0.22 * k, 0.1, 0.2, 0.58])
+        ax.set_aspect("equal")
+        ax.set_xlim(-1.3, 1.3)
+        ax.set_ylim(-1.3, 1.3)
+        ax.axis("off")
+        ax.add_patch(plt.Circle((0, 0), 1, fill=False, color=GRID, lw=1))
+        for pos in range(8):
+            a = pos * speed
+            colour = plt.cm.Blues(0.35 + 0.65 * pos / 7)
+            ax.annotate("", (math.cos(a), math.sin(a)), (0, 0),
+                        arrowprops=dict(arrowstyle="-|>", color=colour, lw=1.6, mutation_scale=10))
+            ax.text(1.17 * math.cos(a), 1.17 * math.sin(a), str(pos), ha="center", va="center", fontsize=9, color=INK2)
+        ax.set_title(f"pair {pair + 1}: {speed:.2g} radian{'' if speed == 1 else 's'}\nper position", fontsize=10, loc="center",
+                     fontweight="normal", color=INK2)
+    fig.text(0.03, 0.04, "Arrows: one pair at positions 0 to 7.\nPair 16, the slowest, turns 0.0002 radians per position.",
+             fontsize=9, color=INK2)
+    # Right: one query and one (similar) key placed at every position.
+    torch.manual_seed(3)
+    q = torch.randn(head_dim)
+    k = q + 0.5 * torch.randn(head_dim)
+    qs = apply_rope(q.expand(1, 1, n, head_dim).clone(), cos, sin)[0, 0]
+    ks = apply_rope(k.expand(1, 1, n, head_dim).clone(), cos, sin)[0, 0]
+    scores = (qs @ ks.T).numpy()
+    ax = fig.add_axes([0.53, 0.1, 0.36, 0.62])
+    im = ax.imshow(scores, cmap=RAMP, vmin=min(0, scores.min()), vmax=scores.max())
+    ax.grid(False)
+    ax.set_xlabel("key position")
+    ax.set_ylabel("query position")
+    ax.set_title("One query and one key at every position:\nthe score depends only on their distance",
+                 fontsize=11, loc="left")
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
+    cb.set_label("score q·k", color=INK2)
+    cb.outline.set_visible(False)
+    save(fig, "rope.png")
+
+
+def block_svg():
+    """GPT-2's block next to the modern one, differences in yellow."""
+    W, H = 860, 600
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+           'font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">',
+           f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
+           '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+           f'<path d="M0,0 L10,5 L0,10 z" fill="{INK2}"/></marker></defs>']
+
+    def box(x, y, w, h, text, sub=None, changed=False):
+        fill, stroke = (YELLOW, "#111") if changed else ("#ededea", "#c4c4bf")
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{stroke}"/>')
+        ty = y + h / 2 + (0 if sub is None else -7)
+        out.append(f'<text x="{x + w / 2}" y="{ty}" text-anchor="middle" dominant-baseline="middle" '
+                   f'font-size="15" font-weight="700" fill="#111">{text}</text>')
+        if sub:
+            out.append(f'<text x="{x + w / 2}" y="{ty + 17}" text-anchor="middle" dominant-baseline="middle" '
+                       f'font-size="12" fill="#333">{sub}</text>')
+
+    def arrow(x1, y1, x2, y2):
+        out.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{INK2}" stroke-width="1.6" marker-end="url(#a)"/>')
+
+    def plus(x, y):
+        out.append(f'<circle cx="{x}" cy="{y}" r="11" fill="#fff" stroke="{INK2}" stroke-width="1.6"/>'
+                   f'<text x="{x}" y="{y + 1}" text-anchor="middle" dominant-baseline="middle" font-size="17" fill="{INK}">+</text>')
+
+    def column(x0, title, subtitle, modern):
+        cx, bw = x0 + 190, 230
+        out.append(f'<text x="{x0 + 20}" y="40" font-size="20" font-weight="800" fill="{INK}">{title}</text>')
+        out.append(f'<text x="{x0 + 20}" y="62" font-size="13" fill="{INK2}">{subtitle}</text>')
+        box(cx - bw / 2, 84, bw, 40, "token embedding")
+        if modern:
+            out.append(f'<text x="{cx + bw / 2 + 12}" y="104" font-size="12" fill="{INK2}" dominant-baseline="middle">no position table</text>')
+        else:
+            box(cx + bw / 2 + 14, 84, 120, 40, "+ position", "table")
+        arrow(cx, 124, cx, 160)
+        # The repeated block.
+        out.append(f'<rect x="{x0 + 18}" y="160" width="372" height="330" rx="14" fill="none" stroke="#c4c4bf" stroke-dasharray="6 5"/>')
+        out.append(f'<text x="{x0 + 34}" y="182" font-size="12" fill="{INK2}">block, repeated n_layer times</text>')
+        sx = x0 + 60  # the residual stream runs down the left
+        out.append(f'<line x1="{cx}" y1="160" x2="{sx}" y2="160" stroke="{INK2}" stroke-width="1.6"/>')
+        out.append(f'<line x1="{sx}" y1="160" x2="{sx}" y2="510" stroke="{INK2}" stroke-width="1.6"/>')
+        norm = "RMSNorm" if modern else "LayerNorm"
+        for y, name, sub in [(196, "attention", "rotate q, k (RoPE) · shared k, v (GQA)" if modern else "q, k, v for every head"),
+                             (346, "SwiGLU MLP" if modern else "MLP", "gate × up, SiLU" if modern else "4x wider, GELU")]:
+            out.append(f'<line x1="{sx}" y1="{y + 12}" x2="{cx - bw / 2}" y2="{y + 12}" stroke="{INK2}" stroke-width="1.6" marker-end="url(#a)"/>')
+            box(cx - bw / 2, y, bw, 26, norm, changed=modern)
+            arrow(cx, y + 26, cx, y + 44)
+            box(cx - bw / 2, y + 44, bw, 52, name, sub, changed=modern)
+            out.append(f'<path d="M{cx},{y + 96} L{cx},{y + 118} L{sx + 11},{y + 118}" fill="none" stroke="{INK2}" stroke-width="1.6" marker-end="url(#a)"/>')
+            plus(sx, y + 118)
+        arrow(sx, 490, sx, 512)
+        box(sx - 40, 512, 180, 30, f"final {norm}", changed=modern)
+        arrow(sx + 50, 542, sx + 50, 556)
+        box(sx - 40, 556, 180, 30, "lm_head")
+        if modern:
+            out.append(f'<text x="{sx + 160}" y="531" font-size="12" fill="{INK2}" dominant-baseline="middle">and no bias vectors anywhere</text>')
+
+    column(0, "GPT-2 (2019)", "what lesson 1 built", modern=False)
+    column(430, "Modern (2023-2025)", "Llama 3, DeepSeek-V3, Qwen, Kimi K2", modern=True)
+    out.append("</svg>")
+    (IMAGES / "modern_block.svg").write_text("\n".join(out))
+    print("wrote", IMAGES / "modern_block.svg")
+
+
+def modern_vs_gpt2():
+    old, new = history("shakespeare"), history("shakespeare-modern")
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    for h, colour, label in [(old, BLUE, "GPT-2 block"), (new, ORANGE, "modern block")]:
+        ax.plot(h["steps"][1:], h["val"][1:], color=colour, lw=2, label=label)
+        ax.plot(h["steps"][-1], h["val"][-1], "o", color=colour, ms=6, mec="white", mew=1.5)
+        ax.annotate(f"{h['val'][-1]:.3f}", (h["steps"][-1], h["val"][-1]),
+                    xytext=(-6, 8 if h is new else -16), textcoords="offset points", ha="right", fontsize=10)
+    gap = old["val"][-1] - new["val"][-1]
+    ax.set_xlabel("training step")
+    ax.set_ylabel("validation loss (characters)")
+    ax.set_title(f"Same size, same data: the modern block ends {gap:.3f} lower" if gap > 0 else
+                 f"Same size, same data: the modern block ends {-gap:.3f} higher")
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    save(fig, "modern_vs_gpt2.png")
+
+
+# ---------------------------------------------------------------- lesson 4 --
+def cache_work():
+    """Which (step, token) computations happen with and without a KV cache."""
+    n = 12
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.8))
+    for ax, cached in zip(axes, [False, True]):
+        grid = np.zeros((n, n))
+        for step in range(n):
+            for t in range(step + 1):
+                grid[step, t] = 2 if t == step else (0.8 if cached else 2)
+        ax.imshow(grid, cmap=LinearSegmentedColormap.from_list("w", ["#ffffff", "#cce3fd", BLUE]), vmin=0, vmax=2)
+        ax.set_xticks(range(n), [str(i + 1) for i in range(n)], fontsize=8)
+        ax.set_yticks(range(n), [str(i + 1) for i in range(n)], fontsize=8)
+        ax.set_xticks(np.arange(-0.5, n), minor=True)
+        ax.set_yticks(np.arange(-0.5, n), minor=True)
+        ax.grid(which="minor", color="white", lw=2)
+        ax.grid(which="major", visible=False)
+        ax.tick_params(which="minor", length=0)
+        ax.set_xlabel("token position")
+        ax.set_ylabel("generation step")
+        total = n * (n + 1) // 2
+        if cached:
+            ax.set_title(f"With a KV cache: {n} token computations\n(light: keys and values read from the cache)",
+                         fontsize=11)
+        else:
+            ax.set_title(f"Without: {total} token computations\n(every step reruns the whole text)", fontsize=11)
+    fig.suptitle("Writing 12 tokens", x=0.02, ha="left", fontweight="bold", fontsize=13)
+    fig.tight_layout()
+    save(fig, "kv_cache_work.png")
+
+
+@torch.no_grad()
+def cache_speed():
+    """Measured: time per new token as the text grows, with and without the cache."""
+    torch.manual_seed(0)
+    torch.set_num_threads(max(1, torch.get_num_threads()))
+    results = {}
+    for name, cfg in [("tinygpt shape, 1,024-token window",
+                       GPTConfig(vocab_size=65, block_size=1024, n_layer=4, n_head=4, n_embd=128, dropout=0.0))]:
+        model = GPT(cfg).eval()
+        for use_cache in (False, True):
+            times = []
+            idx = torch.zeros(1, 1, dtype=torch.long)
+            gen = model.generate(idx, 1000, temperature=1.0, use_cache=use_cache)
+            t0 = time.perf_counter()
+            for _ in gen:
+                t1 = time.perf_counter()
+                times.append(t1 - t0)
+                t0 = t1
+            results[use_cache] = times
+    win = 25
+    smooth = lambda v: np.convolve(v, np.ones(win) / win, mode="valid") * 1000  # noqa: E731
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    ax = axes[0]
+    for use_cache, colour, label in [(False, ORANGE, "without cache"), (True, BLUE, "with KV cache")]:
+        ys = smooth(results[use_cache])
+        ax.plot(np.arange(len(ys)) + win, ys, color=colour, lw=2, label=label)
+    ax.set_xlabel("tokens written so far")
+    ax.set_ylabel("milliseconds per new token")
+    ax.set_title("Without a cache, each token costs more than the last")
+    ax.legend(frameon=False)
+    ax = axes[1]
+    totals = [sum(results[False]), sum(results[True])]
+    bars = ax.barh(["without cache", "with KV cache"], totals, color=[ORANGE, BLUE], height=0.55)
+    for b, t in zip(bars, totals):
+        ax.text(b.get_width(), b.get_y() + b.get_height() / 2, f"  {t:.1f} s", va="center", fontsize=11)
+    ax.set_xlim(0, max(totals) * 1.25)
+    ax.set_xlabel("seconds to write 1,000 tokens (CPU)")
+    ax.set_title(f"{totals[0] / totals[1]:.1f}x faster for 1,000 tokens")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    save(fig, "kv_cache_speed.png")
+    return totals
+
+
+def main():
+    lessons = set(sys.argv[1:]) or {"2", "3", "4"}
+    IMAGES.mkdir(parents=True, exist_ok=True)
+    if "2" in lessons:
+        bpe_compression()
+        char_vs_bpe()
+    if "3" in lessons:
+        rope_figure()
+        block_svg()
+        if (ROOT / "checkpoints/shakespeare-modern.json").exists():
+            modern_vs_gpt2()
+    if "4" in lessons:
+        cache_work()
+        print("cache speed (s):", cache_speed())
+
+
+if __name__ == "__main__":
+    main()

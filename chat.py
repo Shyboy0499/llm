@@ -4,6 +4,7 @@ Talk to your trained model in the terminal. No internet needed.
     python chat.py                                # chat as ROMEO; the model answers as some other character
     python chat.py --mode continue                # type the start of a text, the model carries on
     python chat.py --prompt "KING RICHARD:" -n 400   # one-shot, no interaction
+    python chat.py --ckpt checkpoints/shakespeare-bpe.pt   # the sub-word model from lesson 2
 
 Inside the chat, type /help for commands (temperature, length, mode, ...).
 
@@ -29,13 +30,13 @@ import sys
 
 import torch
 
-from tinygpt import load_checkpoint, pick_device
+from tinygpt import StreamDecoder, load_checkpoint, pick_device
 from tinygpt import term
 
 HELP = """commands:
-  /temp 0.8     randomness (0 = always the most likely char, 1 = as trained, 1.5 = wild)
-  /topk 20      only pick from the 20 most likely chars (0 = no limit)
-  /len 300      maximum characters per reply
+  /temp 0.8     randomness (0 = always the most likely token, 1 = as trained, 1.5 = wild)
+  /topk 20      only pick from the 20 most likely tokens (0 = no limit)
+  /len 300      maximum tokens per reply (a token is one character in the character model)
   /mode chat    you speak as a character, the model replies as another
   /mode continue  the model just continues whatever you type
   /name JULIET  the character you speak as in chat mode
@@ -74,20 +75,21 @@ class Session:
         return self.tok.encode(text, skip_unknown=True)
 
     def stream(self, prompt_text: str, stop_at_blank_line: bool) -> str:
-        """Feed the prompt, print the model's characters as they arrive."""
+        """Feed the prompt, print the model's text as it arrives."""
         ids = self.encode(prompt_text) or self.tok.encode("\n", skip_unknown=True) or [0]
         idx = torch.tensor([ids], device=self.device)
         top_k = self.top_k or None
-        out = []
+        decoder = StreamDecoder(self.tok)  # holds back half-finished characters
+        text = ""
         for token in self.model.generate(idx, self.length, self.temperature, top_k):
-            ch = self.tok.decode([token])
-            out.append(ch)
-            sys.stdout.write(term.paint(ch, rgb=(135, 175, 215)))
+            piece = decoder.feed(token)
+            text += piece
+            sys.stdout.write(term.paint(piece, rgb=(135, 175, 215)))
             sys.stdout.flush()
             # A blank line ends a speech in the play's layout.
-            if stop_at_blank_line and len(out) > 20 and "".join(out[-2:]) == "\n\n":
+            if stop_at_blank_line and len(text) > 20 and text.endswith("\n\n"):
                 break
-        return "".join(out)
+        return text
 
     def turn(self, user_text: str) -> None:
         if self.mode == "continue":
@@ -156,7 +158,8 @@ def main():
     print(term.rule("tinygpt chat"))
     print(f"  {model.num_params():,} parameters · trained {ckpt.get('step', '?')} steps · "
           f"validation loss {val[-1]:.2f} · running offline on {device}")
-    print(term.dim("  This model has only read Shakespeare, one character at a time. It knows spelling,"))
+    how = "one character at a time" if tokenizer.kind == "char" else f"in {tokenizer.vocab_size} sub-word tokens"
+    print(term.dim(f"  This model has only read Shakespeare, {how}. It knows spelling,"))
     print(term.dim("  rhythm and the layout of a play, not facts. Expect confident nonsense: that's the point."))
     print(term.dim("  /help for commands"))
     print(term.rule())

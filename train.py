@@ -5,6 +5,8 @@ Train a tiny GPT from scratch on a text file, entirely offline.
     python train.py --preset tiny         # 1-2 minute version, to see the whole loop quickly
     python train.py --data my_notes.txt   # learn the style of any text you like
     python train.py --resume              # keep training an existing checkpoint
+    python train.py --tokenizer bpe       # lesson 2: sub-word tokens instead of characters
+    python train.py --arch modern         # lesson 3: the Llama / DeepSeek block (RMSNorm, SwiGLU, RoPE)
 
 What happens on every step (this is how every LLM is trained, Claude included,
 just at a vastly larger scale):
@@ -26,9 +28,9 @@ from pathlib import Path
 
 import torch
 
-from tinygpt import GPT, CharTokenizer, GPTConfig, load_checkpoint, pick_device, save_checkpoint
+from tinygpt import GPT, BPETokenizer, CharTokenizer, GPTConfig, load_checkpoint, pick_device, save_checkpoint
 from tinygpt import term
-from tinygpt.data import encode_dataset, get_batch, load_text
+from tinygpt.data import encode_dataset, get_batch, load_text, split_text
 
 # Model size and training length. Bigger = better text, slower training.
 PRESETS = {
@@ -42,9 +44,20 @@ PRESETS = {
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", default="data/shakespeare.txt", help="any UTF-8 text file")
-    p.add_argument("--out", default="checkpoints/shakespeare.pt", help="where to save the model")
+    p.add_argument("--out", help="where to save the model (default: checkpoints/shakespeare.pt, "
+                                 "shakespeare-bpe.pt with --tokenizer bpe, shakespeare-modern.pt with --arch modern)")
     p.add_argument("--preset", choices=PRESETS, default="small")
     p.add_argument("--resume", action="store_true", help="continue training the checkpoint at --out")
+    p.add_argument("--tokenizer", choices=["char", "bpe"], default="char",
+                   help="one token per character, or byte-pair encoding (lesson 2)")
+    p.add_argument("--vocab-size", type=int, default=1024, help="BPE vocabulary size (256 bytes + merges)")
+    p.add_argument("--arch", choices=["gpt2", "modern"], default="gpt2",
+                   help="GPT-2's block, or the modern one: RMSNorm, SwiGLU, RoPE, no biases (lesson 3)")
+    p.add_argument("--norm", choices=["layernorm", "rmsnorm"], help="override one part of --arch")
+    p.add_argument("--mlp", choices=["gelu", "swiglu"], help="override one part of --arch")
+    p.add_argument("--pos", choices=["learned", "rope"], help="override one part of --arch")
+    p.add_argument("--n-kv-head", type=int, default=0,
+                   help="key/value heads; fewer than --n-head = grouped-query attention (lesson 3)")
     # Anything below overrides the preset.
     p.add_argument("--n-layer", type=int)
     p.add_argument("--n-head", type=int)
@@ -65,7 +78,33 @@ def parse_args():
     for key, value in PRESETS[args.preset].items():
         if getattr(args, key) is None:
             setattr(args, key, value)
+    if args.out is None:
+        suffix = ("-bpe" if args.tokenizer == "bpe" else "") + ("-modern" if args.arch == "modern" else "")
+        args.out = f"checkpoints/shakespeare{suffix}.pt"
     return args
+
+
+def build_config(tokenizer, args) -> GPTConfig:
+    make = GPTConfig.modern if args.arch == "modern" else GPTConfig
+    parts = {k: getattr(args, k) for k in ("norm", "mlp", "pos") if getattr(args, k)}
+    return make(vocab_size=tokenizer.vocab_size, block_size=args.block_size, n_layer=args.n_layer,
+                n_head=args.n_head, n_embd=args.n_embd, dropout=args.dropout,
+                n_kv_head=args.n_kv_head, **parts)
+
+
+def build_tokenizer(text: str, args):
+    if args.tokenizer == "char":
+        return CharTokenizer.from_text(text)
+    # Learn the merges from the training part only: the validation text must
+    # stay unseen by every part of the pipeline, tokenizer included.
+    train_text, _ = split_text(text)
+    print(term.dim(f"  learning {args.vocab_size - 256} BPE merges from {len(train_text):,} characters..."), flush=True)
+    t0 = time.time()
+    tokenizer = BPETokenizer.train(train_text, args.vocab_size)
+    first = " ".join(term.show_text(tokenizer.token_str(i)) for i in range(256, 266))
+    last = " ".join(term.show_text(tokenizer.token_str(i)) for i in range(tokenizer.vocab_size - 8, tokenizer.vocab_size))
+    print(term.dim(f"  done in {time.time() - t0:.1f}s. first merges: {first}   last: {last}"))
+    return tokenizer
 
 
 def learning_rate(step: int, args) -> float:
@@ -90,10 +129,12 @@ def estimate_loss(model, splits, args, device):
 
 
 @torch.no_grad()
-def sample_text(model, tokenizer, device, length=240, temperature=0.8):
+def sample_text(model, tokenizer, device, chars_per_token=1.0, length=240, temperature=0.8):
+    """About `length` characters of the model's writing, starting from a line break."""
     model.eval()
     start = torch.tensor([tokenizer.encode("\n", skip_unknown=True) or [0]], device=device)
-    text = tokenizer.decode(model.generate(start, length, temperature=temperature))
+    n_tokens = max(1, round(length / chars_per_token))
+    text = tokenizer.decode(model.generate(start, n_tokens, temperature=temperature))
     model.train()
     return text
 
@@ -109,30 +150,46 @@ def make_optimizer(model, args):
         lr=args.lr, betas=(0.9, 0.99))
 
 
-def print_header(model, tokenizer, args, device, n_train, n_val, start_step):
+def print_header(model, tokenizer, args, device, n_train, n_val, start_step, chars_per_token):
     cfg = model.cfg
+    unit = "characters" if tokenizer.kind == "char" else "tokens"
     print(term.rule("tinygpt training"))
-    print(f"  data      {args.data}  ({n_train:,} train / {n_val:,} validation characters)")
-    print(f"  vocab     {tokenizer.vocab_size} characters: {term.dim(''.join(term.show_char(c) for c in tokenizer.chars))}")
+    print(f"  data      {args.data}  ({n_train:,} train / {n_val:,} validation {unit})")
+    if tokenizer.kind == "char":
+        print(f"  vocab     {tokenizer.vocab_size} characters: {term.dim(''.join(term.show_char(c) for c in tokenizer.chars))}")
+    else:
+        examples = " ".join(term.show_text(tokenizer.token_str(i)) for i in range(tokenizer.vocab_size - 6, tokenizer.vocab_size))
+        print(f"  vocab     {tokenizer.vocab_size} BPE tokens (256 bytes + {tokenizer.vocab_size - 256} merges), "
+              f"{chars_per_token:.2f} characters per token, e.g. {term.dim(examples)}")
     print(f"  model     {cfg.n_layer} layers x {cfg.n_head} heads, width {cfg.n_embd}, "
           f"context {cfg.block_size} -> {term.bold(f'{model.num_params():,} parameters')}")
+    kv = f", {cfg.kv_heads} key/value heads (GQA)" if cfg.kv_heads != cfg.n_head else ""
+    bias = "" if cfg.bias else ", no biases"
+    print(f"  block     {cfg.norm}, {cfg.mlp} MLP, {cfg.pos} positions{kv}{bias}")
     print(f"  training  steps {start_step}->{args.max_iters}, batch {args.batch_size}, "
           f"peak lr {args.lr}, device {device}")
     baseline = math.log(tokenizer.vocab_size)
     print(term.dim(f"  A model that guesses randomly scores loss {baseline:.2f} "
-                   f"(= choosing among all {tokenizer.vocab_size} characters). Watch it fall."))
+                   f"(= choosing among all {tokenizer.vocab_size} {unit}). Watch it fall."))
+    if tokenizer.kind != "char":
+        print(term.dim("  Loss is per token. 'per char' divides it by the characters in a token, so it can be"))
+        print(term.dim("  compared with a character model (the included one reaches 1.63 per char)."))
     print(term.rule())
 
 
-def report(step, losses, elapsed, vocab_size, args):
+def report(step, losses, elapsed, vocab_size, chars_per_token, args):
     val = losses["val"]
-    # exp(loss) = how many characters the model is effectively choosing between.
+    per_char = val / chars_per_token
+    # exp(loss) = how many tokens the model is effectively choosing between.
     choices = math.exp(val)
-    progress = 1 - (val - 1.0) / (math.log(vocab_size) - 1.0)  # rough 0..1 gauge of progress
+    unit = "chars" if chars_per_token == 1.0 else "tokens"
+    # A rough 0..1 gauge: from random guessing down to 1.0 nats per character.
+    progress = 1 - (per_char - 1.0) / (math.log(vocab_size) / chars_per_token - 1.0)
     gauge = term.paint(term.bar(progress, 20), rgb=term.viridis(progress))
+    extra = "" if chars_per_token == 1.0 else f"per char {per_char:.3f} │ "
     print(f"  step {step:>5}/{args.max_iters} │ train {losses['train']:.3f} │ "
-          f"val {term.bold(f'{val:.3f}')} │ {gauge} like choosing among "
-          f"{choices:4.1f} chars │ {elapsed:5.0f}s", flush=True)
+          f"val {term.bold(f'{val:.3f}')} │ {extra}{gauge} like choosing among "
+          f"{choices:5.1f} {unit} │ {elapsed:5.0f}s", flush=True)
 
 
 def main():
@@ -148,11 +205,8 @@ def main():
         history = ckpt.get("history") or {}
         start_step = ckpt.get("step", 0)
     else:
-        tokenizer = CharTokenizer.from_text(text)
-        cfg = GPTConfig(vocab_size=tokenizer.vocab_size, block_size=args.block_size,
-                        n_layer=args.n_layer, n_head=args.n_head, n_embd=args.n_embd,
-                        dropout=args.dropout)
-        model = GPT(cfg).to(device)
+        tokenizer = build_tokenizer(text, args)
+        model = GPT(build_config(tokenizer, args)).to(device)
         history, start_step, ckpt = {}, 0, None
     if args.resume and args.max_iters <= start_step:
         args.max_iters = start_step + PRESETS[args.preset]["max_iters"]
@@ -166,18 +220,23 @@ def main():
 
     train_data, val_data = encode_dataset(text, tokenizer)
     splits = {"train": train_data, "val": val_data}
+    # How many characters one token covers on average (1.0 for a char model).
+    chars_per_token = len(split_text(text)[1]) / len(val_data)
+    history["tokenizer"] = tokenizer.kind
+    history["chars_per_token"] = round(chars_per_token, 4)
+    history.setdefault("val_per_char", [])
     optimizer = make_optimizer(model, args)
     if ckpt and "optimizer" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer"])
 
-    print_header(model, tokenizer, args, device, len(train_data), len(val_data), start_step)
+    print_header(model, tokenizer, args, device, len(train_data), len(val_data), start_step, chars_per_token)
 
     def checkpoint(step):
         save_checkpoint(out_path, model, tokenizer, history, optimizer, step)
         out_path.with_suffix(".json").write_text(json.dumps(history, indent=1))
 
     if start_step == 0:
-        history["samples"].append({"step": 0, "text": sample_text(model, tokenizer, device)})
+        history["samples"].append({"step": 0, "text": sample_text(model, tokenizer, device, chars_per_token)})
 
     t0 = time.time()
     step = start_step
@@ -189,9 +248,10 @@ def main():
                 history["steps"].append(step)
                 history["train"].append(round(losses["train"], 4))
                 history["val"].append(round(losses["val"], 4))
-                report(step, losses, time.time() - t0, tokenizer.vocab_size, args)
+                history["val_per_char"].append(round(losses["val"] / chars_per_token, 4))
+                report(step, losses, time.time() - t0, tokenizer.vocab_size, chars_per_token, args)
                 if step > start_step and (step % args.sample_interval == 0 or step == args.max_iters):
-                    sample = sample_text(model, tokenizer, device)
+                    sample = sample_text(model, tokenizer, device, chars_per_token)
                     history["samples"].append({"step": step, "text": sample})
                     indented = "\n".join("      " + line for line in sample.strip().splitlines()[:6])
                     print(term.dim(f"    sample at step {step}:"))
@@ -220,8 +280,9 @@ def main():
     print(f"  validation loss  {term.sparkline(history['val'], 60)}  "
           f"{first:.2f} -> {term.bold(f'{last:.2f}')}")
     print(f"  saved to {term.bold(str(out_path))}  ({time.time() - t0:.0f}s)")
-    print(term.dim("  next:  python chat.py      talk to it"))
-    print(term.dim("         python peek.py \"ROMEO:\"   look inside it"))
+    flag = "" if str(out_path) == "checkpoints/shakespeare.pt" else f" --ckpt {out_path}"
+    print(term.dim(f"  next:  python chat.py{flag}      talk to it"))
+    print(term.dim(f"         python peek.py \"ROMEO:\"{flag}   look inside it"))
 
 
 if __name__ == "__main__":

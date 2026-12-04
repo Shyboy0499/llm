@@ -4,7 +4,11 @@ __pycache__/
 venv/
 *.pt.tmp
 .DS_Store
-# Your own training runs. The shipped model (checkpoints/shakespeare.pt) is kept.
+# Your own training runs. The shipped models (one per lesson) are kept.
 checkpoints/*
 !checkpoints/shakespeare.pt
 !checkpoints/shakespeare.json
+!checkpoints/shakespeare-bpe.pt
+!checkpoints/shakespeare-bpe.json
+!checkpoints/shakespeare-modern.pt
+!checkpoints/shakespeare-modern.json

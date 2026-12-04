@@ -49,6 +49,7 @@ Encoding (BPE). Common chunks like `ing`, ` the` or ` transform` become single
 tokens, and the vocabulary has 100,000 to 200,000 entries. Sequences get about
 4× shorter than with characters, which matters because attention's cost grows
 with length. The idea is unchanged: text → integers → model → integers → text.
+[Lesson 2](lessons/02-tokenizer.md) builds one and retrains tinygpt with it.
 
 ---
 
@@ -303,4 +304,4 @@ it "answers" as another character.
 5. **Hunt for heads**: `python peek.py "First Citizen:" --layer 1 --head 1` …
    go through all 16 and name each one's habit.
 
-Next lessons live in the [README roadmap](../README.md#roadmap).
+Next: [lesson 2, a real tokenizer](lessons/02-tokenizer.md). All lessons are listed in the [README roadmap](../README.md#roadmap).

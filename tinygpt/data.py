@@ -20,18 +20,23 @@ from pathlib import Path
 
 import torch
 
-from .tokenizer import CharTokenizer
-
 
 def load_text(path: str | Path) -> str:
     return Path(path).read_text(encoding="utf-8")
 
 
-def encode_dataset(text: str, tokenizer: CharTokenizer, val_fraction: float = 0.1):
-    """Encode the whole text and split it: first 90% to learn from, last 10% to test on."""
-    ids = torch.tensor(tokenizer.encode(text), dtype=torch.long)
-    n_val = int(len(ids) * val_fraction)
-    return ids[: len(ids) - n_val], ids[len(ids) - n_val:]
+def split_text(text: str, val_fraction: float = 0.1) -> tuple[str, str]:
+    """First 90% of the text to learn from, last 10% to test on. Splitting the
+    text (not the tokens) keeps the test set identical whichever tokenizer is used."""
+    n_val = int(len(text) * val_fraction)
+    return text[: len(text) - n_val], text[len(text) - n_val:]
+
+
+def encode_dataset(text: str, tokenizer, val_fraction: float = 0.1):
+    """Split the text, then encode both parts: (train_ids, val_ids)."""
+    train_text, val_text = split_text(text, val_fraction)
+    as_tensor = lambda t: torch.tensor(tokenizer.encode(t), dtype=torch.long)  # noqa: E731
+    return as_tensor(train_text), as_tensor(val_text)
 
 
 def get_batch(data: torch.Tensor, block_size: int, batch_size: int,

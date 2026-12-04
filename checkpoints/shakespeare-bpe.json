@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  6.9561,
+  4.0432,
+  3.7538,
+  3.5683,
+  3.4297,
+  3.3271,
+  3.227,
+  3.1487,
+  3.0931,
+  3.0633,
+  3.0391,
+  2.9937,
+  2.9835
+ ],
+ "val": [
+  6.9566,
+  4.1282,
+  3.9424,
+  3.7829,
+  3.697,
+  3.6242,
+  3.6099,
+  3.5352,
+  3.538,
+  3.4891,
+  3.4758,
+  3.4606,
+  3.4396
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": " po his away trtoness--G\ufffd\ufffd bet pome the\ufffd\ufffd kgh liepleAndvenice\ufffd whatide uponic\ufffd yet thee up e sl thatower\ufffdough now would le un queennd un V\ufffddwardORIOES to\ufffd mustme greatea Warwickci theseigercue tr\ufffd\ufffd old\ufffdaside/eakousustqueLSIC mother\ufffd asicathireadYouLI\ufffdque\ufffdirst friESTROMEOWe\u0006 fo pr\ufffdCA\ufffd ex honInHis\ufffd"
+  },
+  {
+   "step": 500,
+   "text": "Accorderable, yet is all at his landery,\nThe and without the troolpen to power.\n\nCOMERD:\nWell, faith, if you are not kind of thyalth,\nAnantre we have have as the in good test'd for ill'd\nAnd for the mistression of the noclf any is it,\nrewell and vice, I\nBut h"
+  },
+  {
+   "step": 1000,
+   "text": "As great care our tipen confed his breathee-s and wous chind\nAnd loss to it with a fasts, Burt.\n\nVIRGILIA:\nMy lord, infolours, sir,\nThe wast the best news of our carese of pats\nWith all one creature. Shoriols, her good woes,\nAnd not"
+  },
+  {
+   "step": 1500,
+   "text": "Should could Coriolius,\nSay, I hope the duke of Wise and requester.\n\nCLIFORD:\nWhat, this news? what guilt thou now?\n\nCLARENCE:\nBring this here, my lord, forth reaster,\nTo make a joy of my tongue, and wise.\n\nGLOUCESTER:\nWhat if thousand fear, then kill'd fa"
+  },
+  {
+   "step": 2000,
+   "text": "I give her vouance to him; and I am a joy;\nThough it be but as I will desire in pay\nIf this runing, then prophendope's death\nWith all senity.\n\nShepherd:\nI could I am found yourting winters\nOne's cursed Mercutio, I am a saint.\n\nClown:\nBy the crown never be"
+  },
+  {
+   "step": 2500,
+   "text": "That hath send'd incured upon a thing,\nWhich she hath mused me from her fairly:\nAnd only her her blows offence, good;\nAnd, to my heart's daughter to the king's peace:\nFor on the matter, and not conquence bendured.\n\nSTANLEY:\nThenot worment of mine honour,\nShould not have believe it so."
+  },
+  {
+   "step": 3000,
+   "text": "In skiping me to the false: and I'll leave you,\nMy lord: if you give you,\nFor all yours must precious lord, to you,\nAnd that I do return our son,\nAnd long summmmmer steals in you.\nWhat I do hear this power thou know'st?\n\nHASTINGS:\nAway, that is so little last.\nThis"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "bpe",
+ "chars_per_token": 2.3015,
+ "val_per_char": [
+  3.0226,
+  1.7937,
+  1.713,
+  1.6436,
+  1.6063,
+  1.5747,
+  1.5685,
+  1.536,
+  1.5372,
+  1.516,
+  1.5102,
+  1.5036,
+  1.4945
+ ]
+}

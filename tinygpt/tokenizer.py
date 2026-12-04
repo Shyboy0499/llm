@@ -11,16 +11,21 @@ We use the simplest scheme there is: one token per character.
 
 Real models (Claude, GPT, DeepSeek, Kimi) use *sub-word* tokens learned with
 Byte-Pair Encoding (BPE): " understanding" is one or two tokens instead of 14
-characters, which makes sequences ~4x shorter. The idea is identical though:
+characters, which makes sequences ~4x shorter. Lesson 2 builds one in bpe.py.
+The idea is identical though:
 
     text -> integers -> model -> integers -> text
 """
 
 from __future__ import annotations
 
+import codecs
+
 
 class CharTokenizer:
     """Maps every distinct character in the training text to an integer."""
+
+    kind = "char"
 
     def __init__(self, chars):
         self.chars = list(chars)
@@ -54,6 +59,13 @@ class CharTokenizer:
         """[20, 47, 2] -> 'Hi!'"""
         return "".join(self.itos[int(i)] for i in ids)
 
+    def token_str(self, i: int) -> str:
+        """One token as text (here: one character)."""
+        return self.itos[int(i)]
+
+    def token_bytes(self, i: int) -> bytes:
+        return self.itos[int(i)].encode("utf-8")
+
     # Saved inside the checkpoint so a trained model always travels with
     # the exact vocabulary it was trained on.
     def to_dict(self) -> dict:
@@ -62,3 +74,27 @@ class CharTokenizer:
     @classmethod
     def from_dict(cls, d: dict) -> "CharTokenizer":
         return cls(d["chars"])
+
+
+class StreamDecoder:
+    """
+    Turns token ids into text one at a time, for printing while the model
+    writes. A BPE token can end in the middle of a multi-byte character
+    (the first half of "é"), so incomplete bytes are held back until the
+    rest arrives.
+    """
+
+    def __init__(self, tokenizer):
+        self.tokenizer = tokenizer
+        self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+
+    def feed(self, token_id: int) -> str:
+        return self._decoder.decode(self.tokenizer.token_bytes(token_id))
+
+
+def tokenizer_from_dict(d: dict):
+    """Rebuild whichever tokenizer a checkpoint was trained with."""
+    if d.get("type", "char") == "bpe":
+        from .bpe import BPETokenizer
+        return BPETokenizer.from_dict(d)
+    return CharTokenizer.from_dict(d)

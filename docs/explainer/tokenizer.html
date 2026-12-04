@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2 · How text becomes tokens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA a workbench where text is cut into pieces you can see, and a word is assembled merge by merge
+   PICTURE your own text as coloured token tiles that fuse as you drag the merges slider
+   COLOUR white and concrete planes, black ink, four soft tints to tell neighbouring tokens apart, safety yellow for the merge in focus; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for tokens and ids
+   LAYOUT laptop: title row with key figures, the workbench on a concrete band (tokens left, compression chart right), then sections of text beside a figure; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624);--aqua:light-dark(#00b894,#00a888);--grey:light-dark(#9c9c9c,#6f6f6b);--t0:light-dark(#d3e5fb,#1c3a60);--t1:light-dark(#fde1d2,#5b3121);--t2:light-dark(#c9f0e5,#11463b);--t3:light-dark(#e4e4e0,#353533)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+.mono,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+code{font-size:.92em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--ink2)}
+.small{font-size:14px}
+.kicker{font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
+.kicker a{color:inherit}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+label.lab{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+textarea,input[type=text]{width:100%;font:16px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:var(--plane2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+textarea{resize:vertical;min-height:84px}
+textarea:focus,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chips span{font-size:13px;color:var(--ink2);margin-right:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.slider{display:grid;grid-template-columns:auto minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin-top:16px;font-size:14px}
+.slider output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.toks{display:flex;flex-wrap:wrap;gap:3px;margin-top:16px;max-height:340px;overflow:auto;padding:2px}
+.tk{display:inline-grid;justify-items:center;padding:5px 5px 3px;border-radius:6px;font-family:"JetBrains Mono",ui-monospace,monospace;cursor:default}
+.tk b{font-size:16px;line-height:1.25;font-weight:600;white-space:pre}
+.tk i{font-style:normal;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.tk .ws{color:var(--ink2);font-weight:400}
+.c0{background:var(--t0)}.c1{background:var(--t1)}.c2{background:var(--t2)}.c3{background:var(--t3)}
+.tk.byte b{font-size:13px}
+.stat{display:flex;gap:24px;flex-wrap:wrap;margin:16px 0 0}
+.stat b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--ink2)}
+.say{font-size:15px;margin:10px 0 0;max-width:none}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.chart{width:100%;display:block;overflow:visible}
+.chart .grid line{stroke:var(--rule);stroke-width:1}
+.chart .axis text{fill:var(--ink2);font-size:12px}
+.chart .lbl{font-size:13px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:4px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:3px;border-radius:2px;display:inline-block}
+.tree{overflow-x:auto;margin-top:14px;background:var(--plane2);border-radius:12px;padding:12px}
+.tree svg{display:block}
+.tree text{font-family:"JetBrains Mono",ui-monospace,monospace}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.merges{display:grid;gap:4px;margin-top:8px}
+.mrow{display:grid;grid-template-columns:2.8em 8.5em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px}
+.mrow .r{color:var(--ink2);font-variant-numeric:tabular-nums;text-align:right}
+.mrow .p{font-family:"JetBrains Mono",ui-monospace,monospace;white-space:pre}
+.mrow .p b{background:var(--yellow);color:#111;padding:0 4px;border-radius:3px}
+.mrow .t{height:12px;background:var(--plane2);border-radius:3px;overflow:hidden}
+.mrow .t i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.mrow .v{text-align:right;font-variant-numeric:tabular-nums}
+.vgrid{display:flex;flex-wrap:wrap;gap:3px;margin-top:12px;max-height:360px;overflow:auto;padding:2px}
+.vgrid button{border:1px solid var(--rule);background:var(--card);border-radius:5px;padding:3px 6px;font:14px "JetBrains Mono",ui-monospace,monospace;white-space:pre;min-height:30px}
+.vgrid button:hover{border-color:var(--ink)}
+.vgrid button.hit{background:var(--yellow);color:#111;border-color:#111}
+pre.sample{margin:0;background:var(--plane2);border-radius:10px;padding:14px 16px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:16px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{font-weight:700}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+footer a{color:inherit}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.mrow{grid-template-columns:2.4em 7em minmax(0,1fr) 4em;gap:6px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><a href="index.html">tinygpt</a> · lesson 2</div>
+      <h1>How text becomes tokens</h1>
+      <p class="lede">GPT, Llama, DeepSeek and Kimi don't read letters. They read <b>tokens</b>: chunks like <code>␣the</code>, <code>ing</code> or <code>ROMEO</code>, learned from text by a short algorithm called byte-pair encoding (BPE). This page runs the BPE tokenizer this repo trained on Shakespeare.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="wrap"><nav aria-label="Sections"><a href="#bench">The workbench</a><a href="#build">1 Build a word</a><a href="#learned">2 What it learned</a><a href="#model">3 Does it help?</a><a href="#scale">4 At scale</a></nav></div>
+</header>
+
+<section class="band machine" id="bench" aria-label="Tokenizer workbench">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <label class="lab" for="text">Type anything: English, code, another language, emoji</label>
+      <textarea id="text" spellcheck="false"></textarea>
+      <div class="row chips" id="examples"><span>Try</span></div>
+      <div class="slider">
+        <label for="merges">Merges used</label>
+        <input type="range" id="merges" min="0" value="0" step="1">
+        <output id="mergesOut" for="merges"></output>
+      </div>
+      <div class="toks" id="toks" aria-live="polite"></div>
+      <div class="stat" id="stats"></div>
+      <p class="say muted" id="say"></p>
+    </div>
+    <div class="panel">
+      <h3>Your text, measured at every vocabulary size</h3>
+      <p class="small muted">Tokens needed for the text above, as BPE learns more merges. Click the chart to move the slider.</p>
+      <svg class="chart" id="curve" viewBox="0 0 360 260" role="img" aria-label="Token count as merges are added"></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="build">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · Build a word, one merge at a time</h2>
+      <p>To encode a word, BPE starts from its bytes (one per letter for English) and keeps gluing the neighbouring pair that it <b>learned earliest</b> during training. Common pairs were learned first, so the word assembles from its most common pieces outward.</p>
+      <p>The yellow box is the merge just applied. The number is its rank: <code>#1</code> was the most common pair in all of Shakespeare.</p>
+      <p class="small muted">Words carry the space before them: <code>␣gentle</code> and <code>gentle</code> are different tokens. Click any token in section 2 to build it here.</p>
+    </div>
+    <figure>
+      <label class="lab" for="word">Word</label>
+      <input type="text" id="word" spellcheck="false" value=" gentleman">
+      <div class="btns">
+        <button class="btn ghost" id="back">◀ Back</button>
+        <button class="btn" id="next">Next merge ▶</button>
+        <button class="btn ghost" id="all">Show all</button>
+      </div>
+      <div class="tree" id="tree"></div>
+      <figcaption id="treeCap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="learned">
+  <div class="wrap sec">
+    <div>
+      <h2>2 · What it learned, in order</h2>
+      <p>Training is the same loop run 768 times: count every pair of neighbouring tokens in the text, glue the most common pair into a new token, repeat. It took under a second on 1 MB of Shakespeare.</p>
+      <p>The first merges are a space plus a common letter (<code>␣t</code>, <code>␣a</code>) and frequent letter pairs (<code>he</code>, <code>ou</code>). By merge 11 it has <code>␣the</code>. Later merges are rarer and longer: names, endings, whole words.</p>
+      <p class="small muted">Run it yourself: <code>python tokenizer_lab.py --learn</code></p>
+    </div>
+    <figure>
+      <h3>The first 16 merges, and how often each pair appeared</h3>
+      <div class="merges" id="firstMerges"></div>
+      <div class="row" style="margin-top:22px">
+        <label class="lab" for="filter" style="margin:0">All 768 learned tokens</label>
+        <input type="text" id="filter" placeholder="filter, e.g. ing" style="max-width:220px;font-size:15px;padding:6px 10px">
+      </div>
+      <div class="vgrid" id="vgrid"></div>
+      <figcaption id="vcap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="model">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · Does it make a better model?</h2>
+      <div id="modelText"></div>
+    </div>
+    <figure>
+      <div class="row chips" id="xmode" style="margin-top:0"><span>Horizontal axis</span></div>
+      <div class="legend"><span><i style="background:var(--blue)"></i>characters (lesson 1)</span><span><i style="background:var(--orange)"></i>BPE, 1,024 tokens</span></div>
+      <svg class="chart" id="loss" viewBox="0 0 640 330" role="img" aria-label="Validation loss per character for the two models"></svg>
+      <figcaption>Validation loss per character, measured on the last 10% of Shakespeare, which neither model trains on. Same model size, steps and batch; only the tokenizer differs.</figcaption>
+      <div class="row chips" id="sampleBtns"><span>What each wrote at the end</span></div>
+      <pre class="sample" id="sample"></pre>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="scale">
+  <div class="wrap sec">
+    <div>
+      <h2>4 · The same tokenizer, at scale</h2>
+      <p>Big models use exactly this algorithm with far more merges, learned from trillions of characters in many languages, so most common words, and much of code, become single tokens.</p>
+      <p>Tokens explain some odd behaviour. A model asked to count the r's in "strawberry" never sees the letters, only a few tokens. And a prompt that ends halfway through a word (<code>to b</code>) gives the model a token it rarely saw in that position.</p>
+      <p class="small muted">Anthropic hasn't published Claude's tokenizer. Claude's usage and prices are counted in tokens of the same kind.</p>
+    </div>
+    <figure class="scroll">
+      <table>
+        <thead><tr><th>Model</th><th style="text-align:right">Vocabulary</th><th>Tokenizer</th></tr></thead>
+        <tbody>
+          <tr class="me"><td>tinygpt (this page)</td><td class="num">1,024</td><td>byte-level BPE, trained on Shakespeare</td></tr>
+          <tr><td>GPT-2 (2019)</td><td class="num">50,257</td><td>byte-level BPE (lesson 6 loads it)</td></tr>
+          <tr><td>GPT-4</td><td class="num">100,277</td><td>byte-level BPE (<code>cl100k_base</code>)</td></tr>
+          <tr><td>Llama 3</td><td class="num">128,256</td><td>byte-level BPE</td></tr>
+          <tr><td>DeepSeek-V3</td><td class="num">129,280</td><td>byte-level BPE</td></tr>
+          <tr><td>Kimi K2</td><td class="num">163,840</td><td>byte-level BPE</td></tr>
+          <tr><td>GPT-4o</td><td class="num">~200,000</td><td>byte-level BPE (<code>o200k_base</code>)</td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <div class="cmds">
+      <p><code>python tokenizer_lab.py "any text"</code><br>bytes vs characters vs BPE, in colour</p>
+      <p><code>python tokenizer_lab.py --explain " gentleman"</code><br>the merges, step by step</p>
+      <p><code>python train.py --tokenizer bpe</code><br>train the BPE model from scratch</p>
+      <p><code>python chat.py --ckpt checkpoints/shakespeare-bpe.pt</code><br>talk to it</p>
+    </div>
+    <p class="small" style="margin-top:20px">Code: <code>tinygpt/bpe.py</code> · lesson: <code>docs/lessons/02-tokenizer.md</code> · lesson 1: <a href="index.html">inside a tiny transformer</a></p>
+  </div>
+</footer>
+
+<script src="tokenizer_data.js"></script>
+<script>
+"use strict";
+const D = window.TOKENIZER_DATA;
+const MERGES = D.merges, NM = MERGES.length;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+// ---- the tokenizer (same algorithm as tinygpt/bpe.py) ----------------------
+// Same split rule as SPLIT_PATTERN in bpe.py (checked to give identical chunks on all of Shakespeare).
+const SPLIT = /'(?:[sdmtSDMT]|[lL][lL]|[vV][eE]|[rR][eE])| ?[\p{L}\p{Nl}\p{No}]+| ?\p{Nd}{1,3}| ?[^\s\p{L}\p{N}]+|\s*\n|\s+(?!\S)|\s+/gu;
+const utf8 = new TextEncoder(), strict = new TextDecoder("utf-8", {fatal: true});
+const VOCAB = [];
+for (let b = 0; b < 256; b++) VOCAB.push([b]);
+for (const [a, b] of MERGES) VOCAB.push(VOCAB[a].concat(VOCAB[b]));
+const RANK = new Map(MERGES.map(([a, b], r) => [a * 65536 + b, r]));
+
+function chunks(text) { return text.match(SPLIT) || []; }
+function mergeSteps(chunk, limit = NM) {
+  // Start from the bytes; repeatedly merge the pair learned earliest.
+  let ids = Array.from(utf8.encode(chunk));
+  const steps = [{ids, rank: null}];
+  for (;;) {
+    let best = Infinity;
+    for (let i = 0; i + 1 < ids.length; i++) {
+      const r = RANK.get(ids[i] * 65536 + ids[i + 1]);
+      if (r !== undefined && r < limit && r < best) best = r;
+    }
+    if (best === Infinity) break;
+    const [a, b] = MERGES[best], out = [];
+    for (let i = 0; i < ids.length; i++) {
+      if (i + 1 < ids.length && ids[i] === a && ids[i + 1] === b) { out.push(256 + best); i++; }
+      else out.push(ids[i]);
+    }
+    ids = out;
+    steps.push({ids, rank: best});
+  }
+  return steps;
+}
+const cache = new Map();
+function encodeChunk(chunk, limit) {
+  const key = limit + "\u0000" + chunk;
+  let ids = cache.get(key);
+  if (!ids) { const s = mergeSteps(chunk, limit); ids = s[s.length - 1].ids; if (cache.size > 20000) cache.clear(); cache.set(key, ids); }
+  return ids;
+}
+function encode(text, limit = NM) { const out = []; for (const c of chunks(text)) out.push(...encodeChunk(c, limit)); return out; }
+function tokText(id) {
+  // A token can hold part of a multi-byte character: show those bytes as \xNN.
+  const bytes = VOCAB[id];
+  try { return {s: strict.decode(Uint8Array.from(bytes)), partial: false}; }
+  catch (e) { return {s: bytes.map(b => b < 128 ? String.fromCharCode(b) : "\\x" + b.toString(16)).join(""), partial: true}; }
+}
+function showWs(s) { return s.replace(/ /g, "␣").replace(/\n/g, "⏎").replace(/\t/g, "⇥"); }
+function fillToken(node, s) {
+  // Visible markers for spaces and line breaks, drawn muted.
+  for (const part of s.split(/([ \n\t])/)) {
+    if (!part) continue;
+    if (part === " " || part === "\n" || part === "\t") { const w = document.createElement("span"); w.className = "ws"; w.textContent = showWs(part); node.appendChild(w); }
+    else node.appendChild(document.createTextNode(part));
+  }
+}
+function pairText(r) { const [a, b] = MERGES[r]; return showWs(tokText(a).s) + " + " + showWs(tokText(b).s); }
+
+// ---- header figures ---------------------------------------------------------
+(function figs() {
+  const run = D.runs.bpe;
+  const cpt = run ? run.chars_per_token : null;
+  const items = [[fmt(256 + NM), "tokens in the vocabulary"], [cpt ? cpt.toFixed(1) : "–", "characters per token"], [fmt(NM), "merges learned"]];
+  for (const [b, s] of items) { const d = document.createElement("div"); d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = b; d.lastChild.textContent = s; $("figs").appendChild(d); }
+})();
+
+// ---- the workbench ----------------------------------------------------------
+const EXAMPLES = [
+  ["Shakespeare", "ROMEO:\nBut soft, what light through yonder window breaks?\nIt is the east, and Juliet is the sun."],
+  ["Modern English", "The transformer reads tokens, not letters. Tokenization matters!"],
+  ["Code", "def train(model, data):\n    for step in range(1000):\n        loss = model(data)"],
+  ["Numbers", "In 1599 the Globe could hold 3000 people. 12345678"],
+  ["中文", "你好，世界。我喜欢学习变压器。"],
+  ["Emoji", "Good morrow 🙂🎭 café naïve"],
+];
+const text = $("text"), slider = $("merges");
+slider.max = NM; slider.value = NM;
+for (const [name, t] of EXAMPLES) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = name; b.setAttribute("aria-pressed", "false");
+  b.onclick = () => { text.value = t; for (const c of $("examples").querySelectorAll("button")) c.setAttribute("aria-pressed", String(c === b)); update(); };
+  $("examples").appendChild(b);
+}
+text.value = EXAMPLES[0][1];
+$("examples").querySelector("button").setAttribute("aria-pressed", "true");
+
+function renderTokens(ids) {
+  const box = $("toks"); box.textContent = "";
+  const shown = ids.slice(0, 600);
+  shown.forEach((id, n) => {
+    const {s, partial} = tokText(id);
+    const t = document.createElement("span");
+    t.className = "tk c" + (n % 4) + (partial ? " byte" : "");
+    const b = document.createElement("b"); fillToken(b, s); t.appendChild(b);
+    const i = document.createElement("i"); i.textContent = id; t.appendChild(i);
+    t.title = id < 256 ? `id ${id}: a single byte` : `id ${id}: made by merge #${id - 255} (${pairText(id - 256)})`;
+    box.appendChild(t);
+  });
+  if (ids.length > shown.length) { const m = document.createElement("span"); m.className = "muted small"; m.textContent = ` … and ${fmt(ids.length - shown.length)} more`; box.appendChild(m); }
+}
+function renderStats(t, ids) {
+  const chars = [...t].length, bytes = utf8.encode(t).length;
+  const items = [[fmt(chars), "characters"], [fmt(bytes), "bytes"], [fmt(ids.length), "tokens"], [ids.length ? (chars / ids.length).toFixed(2) : "–", "characters per token"]];
+  const box = $("stats"); box.textContent = "";
+  for (const [b, s] of items) { const d = document.createElement("div"); d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = b; d.lastChild.textContent = s; box.appendChild(d); }
+  const n = +slider.value;
+  let say;
+  if (n === 0) say = "No merges: every byte is its own token. For English that's one token per letter; other scripts take 2 to 4 bytes per character.";
+  else if (n < NM) say = `With the first ${fmt(n)} merges. Drag right to watch tokens fuse.`;
+  else say = `All ${fmt(NM)} merges. Attention compares each token with every earlier one: ${fmt(chars * (chars + 1) / 2)} pairs as characters, ${fmt(ids.length * (ids.length + 1) / 2)} as these tokens.`;
+  if (/[^\x00-\x7f]/.test(t) && n > 0) say += " Characters Shakespeare never used stay as raw bytes (\\x..): still encodable, just not compressed.";
+  if (/\d/.test(t) && n > 0) say += " Digits stay single bytes: Shakespeare has too few numbers for BPE to merge any.";
+  $("say").textContent = say;
+}
+function renderCurve(t) {
+  const svg = $("curve"); svg.textContent = "";
+  const W = 360, H = 260, L = 48, R = 12, T = 14, B = 36;
+  const xs = [], counts = [];
+  for (let n = 0; n <= NM; n += 8) { xs.push(n); counts.push(encode(t, n).length); }
+  if (xs[xs.length - 1] !== NM) { xs.push(NM); counts.push(encode(t, NM).length); }
+  const chars = [...t].length;
+  const ymax = Math.max(1, counts[0], chars) * 1.08;
+  const X = n => L + (W - L - R) * n / NM, Y = v => T + (H - T - B) * (1 - v / ymax);
+  const g = el("g", {class: "grid"});
+  const tickStep = niceStep(ymax / 4);
+  for (let v = 0; v <= ymax; v += tickStep) {
+    g.appendChild(el("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v)}));
+    svg.appendChild(el("text", {x: L - 8, y: Y(v) + 4, "text-anchor": "end", class: "axis", fill: cssVar("--ink2"), "font-size": 12}, fmt(v)));
+  }
+  svg.prepend(g);
+  for (const n of [0, 256, 512, 768]) if (n <= NM) svg.appendChild(el("text", {x: X(n), y: H - B + 18, "text-anchor": "middle", fill: cssVar("--ink2"), "font-size": 12}, n));
+  svg.appendChild(el("text", {x: (L + W - R) / 2, y: H - 2, "text-anchor": "middle", fill: cssVar("--ink2"), "font-size": 12}, "merges learned"));
+  // one-token-per-character reference
+  svg.appendChild(el("line", {x1: L, x2: W - R, y1: Y(chars), y2: Y(chars), stroke: cssVar("--grey"), "stroke-dasharray": "4 4", "stroke-width": 1.5}));
+  svg.appendChild(el("text", {x: W - R, y: Y(chars) - 6, "text-anchor": "end", fill: cssVar("--ink2"), "font-size": 12}, "one token per character"));
+  const d = xs.map((n, i) => (i ? "L" : "M") + X(n).toFixed(1) + " " + Y(counts[i]).toFixed(1)).join("");
+  svg.appendChild(el("path", {d, fill: "none", stroke: cssVar("--blue"), "stroke-width": 2, "stroke-linejoin": "round"}));
+  const n = +slider.value, v = encode(t, n).length;
+  svg.appendChild(el("line", {x1: X(n), x2: X(n), y1: T, y2: H - B, stroke: cssVar("--ink"), "stroke-width": 1}));
+  svg.appendChild(el("circle", {cx: X(n), cy: Y(v), r: 5, fill: cssVar("--yellow"), stroke: "#111", "stroke-width": 1.5}));
+  const right = X(n) > W * 0.6;
+  svg.appendChild(el("text", {x: X(n) + (right ? -9 : 9), y: Y(v) - 9, "text-anchor": right ? "end" : "start", fill: cssVar("--ink"), "font-size": 13, "font-weight": 700}, `${fmt(v)} tokens`));
+  svg.onclick = ev => {
+    const r = svg.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * W;
+    slider.value = Math.round(Math.min(NM, Math.max(0, (x - L) / (W - L - R) * NM)));
+    update();
+  };
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; }
+function update() {
+  const t = text.value, n = +slider.value;
+  $("mergesOut").textContent = fmt(n);
+  const ids = encode(t, n);
+  renderTokens(ids); renderStats(t, ids); renderCurve(t);
+}
+text.addEventListener("input", () => { for (const c of $("examples").querySelectorAll("button")) c.setAttribute("aria-pressed", "false"); update(); });
+slider.addEventListener("input", update);
+
+// ---- 1. build a word ---------------------------------------------------------
+let steps = [], shownSteps = 1;
+function buildWord() {
+  const w = $("word").value;
+  const first = chunks(w)[0] || "";
+  steps = first ? mergeSteps(first) : [];
+  shownSteps = Math.min(shownSteps, steps.length) || 1;
+  drawTree(first, w);
+}
+function drawTree(chunk, raw) {
+  const box = $("tree"); box.textContent = "";
+  if (!steps.length) { $("treeCap").textContent = "Type a word."; return; }
+  const nBytes = steps[0].ids.length;
+  const col = 40, rowH = 40, labelW = 230, pad = 8;
+  const W = pad * 2 + nBytes * col + labelW, H = pad * 2 + steps.length * rowH;
+  const svg = el("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `How ${showWs(chunk)} is built from bytes`});
+  steps.forEach((st, k) => {
+    const y = pad + k * rowH;
+    const visible = k < shownSteps;
+    let x0 = 0;
+    st.ids.forEach(id => {
+      const span = VOCAB[id].length;
+      const isNew = st.rank !== null && id === 256 + st.rank;
+      const x = pad + x0 * col;
+      const g = el("g", {opacity: visible ? 1 : 0.12});
+      g.appendChild(el("rect", {x: x + 2, y: y + 3, width: span * col - 4, height: rowH - 8, rx: 6,
+        fill: isNew ? cssVar("--yellow") : cssVar("--card"), stroke: isNew ? "#111" : cssVar("--rule"), "stroke-width": isNew ? 1.5 : 1}));
+      const {s} = tokText(id);
+      g.appendChild(el("text", {x: x + span * col / 2, y: y + rowH / 2 + 3, "text-anchor": "middle", "dominant-baseline": "middle",
+        "font-size": 14, "font-weight": 600, fill: isNew ? "#111" : cssVar("--ink")}, showWs(s)));
+      svg.appendChild(g);
+      x0 += span;
+    });
+    const label = st.rank === null ? `start: ${nBytes} bytes` : `merge #${st.rank + 1}: ${pairText(st.rank)}`;
+    svg.appendChild(el("text", {x: pad + nBytes * col + 14, y: y + rowH / 2 + 3, "dominant-baseline": "middle", "font-size": 13,
+      fill: visible ? cssVar("--ink") : cssVar("--ink2"), opacity: visible ? 1 : 0.35}, label));
+  });
+  box.appendChild(svg);
+  const final = steps[steps.length - 1].ids;
+  const extra = chunks(raw).length > 1 ? " (only the first word is built here)" : "";
+  $("treeCap").textContent = shownSteps < steps.length
+    ? `Step ${shownSteps - 1} of ${steps.length - 1}${extra}.`
+    : `Done after ${steps.length - 1} merge${steps.length === 2 ? "" : "s"}: ${final.length} token${final.length > 1 ? "s" : ""}, ids [${final.join(", ")}]${extra}.`;
+  $("back").disabled = shownSteps <= 1;
+  $("next").disabled = shownSteps >= steps.length;
+}
+$("word").addEventListener("input", () => { shownSteps = 1; buildWord(); });
+$("next").onclick = () => { shownSteps = Math.min(steps.length, shownSteps + 1); buildWord(); };
+$("back").onclick = () => { shownSteps = Math.max(1, shownSteps - 1); buildWord(); };
+$("all").onclick = () => { shownSteps = steps.length; buildWord(); };
+
+// ---- 2. what it learned -----------------------------------------------------
+(function firstMerges() {
+  const box = $("firstMerges"), max = D.counts[0];
+  for (let r = 0; r < 16; r++) {
+    const row = document.createElement("div"); row.className = "mrow";
+    row.innerHTML = '<span class="r"></span><span class="p"></span><span class="t"><i></i></span><span class="v"></span>';
+    row.children[0].textContent = "#" + (r + 1);
+    const [a, b] = MERGES[r];
+    const p = row.children[1];
+    p.append(showWs(tokText(a).s) + "+" + showWs(tokText(b).s) + " → ");
+    const strong = document.createElement("b"); strong.textContent = showWs(tokText(256 + r).s); p.appendChild(strong);
+    row.querySelector("i").style.width = (100 * D.counts[r] / max).toFixed(1) + "%";
+    row.children[3].textContent = fmt(D.counts[r]);
+    box.appendChild(row);
+  }
+})();
+function renderVocab() {
+  const q = $("filter").value, box = $("vgrid"); box.textContent = "";
+  let hits = 0;
+  for (let r = 0; r < NM; r++) {
+    const {s} = tokText(256 + r);
+    const match = q && s.toLowerCase().includes(q.toLowerCase());
+    if (q && !match) continue;
+    hits++;
+    const b = document.createElement("button");
+    b.textContent = showWs(s);
+    b.title = `#${r + 1} · id ${256 + r} · ${pairText(r)} · seen ${fmt(D.counts[r])} times`;
+    if (match) b.className = "hit";
+    b.onclick = () => { $("word").value = s; shownSteps = 1; buildWord(); $("build").scrollIntoView({behavior: "smooth"}); };
+    box.appendChild(b);
+  }
+  $("vcap").textContent = q ? `${hits} of ${NM} learned tokens contain "${q}".` : `In the order they were learned, left to right. Click one to build it in section 1.`;
+}
+$("filter").addEventListener("input", renderVocab);
+
+// ---- 3. does it help? -------------------------------------------------------
+let xmode = "steps", sampleRun = "bpe";
+const BATCH_TOKENS = 32 * 128;  // batch 32 x context 128 tokens, both models
+function renderModel() {
+  const runs = D.runs;
+  const box = $("modelText"); box.textContent = "";
+  const add = html => { const p = document.createElement("p"); p.innerHTML = html; box.appendChild(p); };
+  if (!runs.bpe || !runs.char) { add("Train both models to fill this section: <code>python train.py</code> and <code>python train.py --tokenizer bpe</code>, then <code>python scripts/export_tokenizer_page.py</code>."); return; }
+  const c = runs.char, b = runs.bpe;
+  const cEnd = c.val_per_char[c.val_per_char.length - 1], bEnd = b.val_per_char[b.val_per_char.length - 1];
+  const bBest = Math.min(...b.val_per_char), bBestStep = b.steps[b.val_per_char.indexOf(bBest)];
+  const trainCpt = D.train_chars / D.train_tokens;
+  // BPE's loss at the moment it had read as much text as the character model read in total.
+  const charRead = c.steps[c.steps.length - 1], bx = b.steps.map(st => st * trainCpt);
+  let atEqual = bEnd;
+  for (let i = 1; i < bx.length; i++) if (bx[i] >= charRead) { const f = (charRead - bx[i - 1]) / (bx[i] - bx[i - 1]); atEqual = b.val_per_char[i - 1] + f * (b.val_per_char[i] - b.val_per_char[i - 1]); break; }
+  add(`Two copies of the same 4-layer model, one fed characters and one fed BPE tokens, trained for the same 3,000 steps. To compare them fairly, the loss is measured <b>per character</b> of the same unseen text (lower is better).`);
+  add(`BPE ends at <b>${bEnd.toFixed(2)}</b>, the character model at <b>${cEnd.toFixed(2)}</b>. Most of the gain is volume: each BPE step reads ${trainCpt.toFixed(1)}× more Shakespeare, and its 128-token window reaches back about ${Math.round(128 * b.chars_per_token)} characters instead of 128.`);
+  add(`Switch the axis to "text read": after the same amount of text, BPE is still ${(cEnd - atEqual).toFixed(2)} lower.` +
+      (bEnd > bBest + 0.01 ? ` Its best was ${bBest.toFixed(2)} at step ${fmt(bBestStep)}; after that it began to <b>overfit</b>.` : ""));
+  add(`<span class="muted small">The BPE model has 0.24 M more parameters (1.07 M vs 0.83 M), all in its bigger token table and output layer.</span>`);
+  drawLoss();
+  renderSample();
+}
+function drawLoss() {
+  const svg = $("loss"); svg.textContent = "";
+  const W = 640, H = 330, L = 52, R = 18, T = 14, B = 44;
+  const runs = [["char", cssVar("--blue")], ["bpe", cssVar("--orange")]].filter(([k]) => D.runs[k]);
+  // Characters read = steps x tokens per batch x characters per training token.
+  const trainCpt = k => k === "char" ? 1 : D.train_chars / D.train_tokens;
+  const xOf = (k, s) => xmode === "steps" ? s : s * BATCH_TOKENS * trainCpt(k) / 1e6;
+  let xmax = 0, ymin = Infinity, ymax = 0;
+  for (const [k] of runs) { const r = D.runs[k]; xmax = Math.max(xmax, xOf(k, r.steps[r.steps.length - 1])); for (const v of r.val_per_char.slice(1)) { ymin = Math.min(ymin, v); ymax = Math.max(ymax, v); } }
+  ymin = Math.floor(ymin * 10) / 10 - 0.05; ymax = Math.ceil(Math.min(ymax, 2.6) * 5) / 5;
+  const X = x => L + (W - L - R) * x / xmax, Y = v => T + (H - T - B) * (1 - (Math.min(v, ymax) - ymin) / (ymax - ymin));
+  for (let v = Math.ceil(ymin * 10) / 10; v <= ymax + 1e-9; v += 0.2) {
+    svg.appendChild(el("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: cssVar("--rule")}));
+    svg.appendChild(el("text", {x: L - 8, y: Y(v) + 4, "text-anchor": "end", fill: cssVar("--ink2"), "font-size": 12}, v.toFixed(1)));
+  }
+  const step = niceStep(xmax / 5);
+  for (let x = 0; x <= xmax + 1e-9; x += step) svg.appendChild(el("text", {x: X(x), y: H - B + 18, "text-anchor": "middle", fill: cssVar("--ink2"), "font-size": 12}, xmode === "steps" ? fmt(x) : x + "M"));
+  svg.appendChild(el("text", {x: (L + W - R) / 2, y: H - 4, "text-anchor": "middle", fill: cssVar("--ink2"), "font-size": 12},
+    xmode === "steps" ? "training steps" : `characters of Shakespeare read, in millions (dotted lines: each full pass over the ${(D.train_chars / 1e6).toFixed(1)}M training characters)`));
+  const epoch = D.train_chars / 1e6;
+  if (xmode !== "steps") for (let e = 1; e * epoch <= xmax; e++) {
+    svg.appendChild(el("line", {x1: X(e * epoch), x2: X(e * epoch), y1: T, y2: H - B, stroke: cssVar("--grey"), "stroke-dasharray": "2 4"}));
+  }
+  for (const [k, colour] of runs) {
+    const r = D.runs[k];
+    const pts = r.steps.map((s, i) => [X(xOf(k, s)), Y(r.val_per_char[i])]).slice(1);
+    svg.appendChild(el("path", {d: pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(""), fill: "none", stroke: colour, "stroke-width": 2, "stroke-linejoin": "round"}));
+    const last = pts[pts.length - 1];
+    svg.appendChild(el("circle", {cx: last[0], cy: last[1], r: 4, fill: colour}));
+    svg.appendChild(el("text", {x: Math.min(last[0], W - R) - 4, y: last[1] + (k === "bpe" ? 20 : -10), "text-anchor": "end", fill: cssVar("--ink"), "font-size": 13, "font-weight": 700}, r.val_per_char[r.val_per_char.length - 1].toFixed(2)));
+  }
+}
+for (const [mode, label] of [["steps", "training steps"], ["chars", "text read"]]) {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = label;
+  b.setAttribute("aria-pressed", String(mode === xmode));
+  b.onclick = () => { xmode = mode; for (const c of $("xmode").querySelectorAll("button")) c.setAttribute("aria-pressed", String(c === b)); drawLoss(); };
+  $("xmode").appendChild(b);
+}
+for (const [run, label] of [["bpe", "BPE model"], ["char", "character model"]]) {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = label;
+  b.setAttribute("aria-pressed", String(run === sampleRun));
+  b.onclick = () => { sampleRun = run; for (const c of $("sampleBtns").querySelectorAll("button")) c.setAttribute("aria-pressed", String(c === b)); renderSample(); };
+  $("sampleBtns").appendChild(b);
+}
+function renderSample() {
+  const r = D.runs[sampleRun];
+  const s = r && r.samples.length ? r.samples[r.samples.length - 1] : null;
+  $("sample").textContent = s ? `(step ${fmt(s.step)})\n` + s.text.trim() : "";
+}
+
+// ---- go ---------------------------------------------------------------------
+update(); buildWord(); renderVocab(); renderModel();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { update(); buildWord(); if (D.runs.bpe && D.runs.char) drawLoss(); });
+</script>
+</body>
+</html>
