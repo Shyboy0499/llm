@@ -6,6 +6,11 @@ parts have been swapped for better ones. This lesson adds all four to
 tinygpt as switches, trains a model of the same size with them, and
 measures what each one is worth.
 
+> **Interactive version:** open [`docs/explainer/modern.html`](../explainer/modern.html)
+> in a browser (it works offline). Turn RoPE's clock hands and watch the
+> attention score depend only on distance; normalise your own vector; see the
+> matrices to scale.
+
 📄 `tinygpt/model.py` (`RMSNorm`, `SwiGLU`, `rope_tables`, `apply_rope`, `n_kv_head`) · ▶ `train.py --arch modern`
 
 ```bash

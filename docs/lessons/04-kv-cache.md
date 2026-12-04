@@ -7,6 +7,11 @@ values, so a new token only has to compute its own. This lesson adds one to
 tinygpt, races the two versions, and works out why the cache, not the
 model's weights, decides how long a context a big model can serve.
 
+> **Interactive version:** open [`docs/explainer/kvcache.html`](../explainer/kvcache.html)
+> in a browser (it works offline). Step through generation with and without a
+> cache, watch the shelves fill, and size the cache of Llama 3 or DeepSeek-V3
+> for any context and number of users.
+
 📄 `tinygpt/model.py` (`KVCache`, `CausalSelfAttention.forward`, `GPT.generate`) · ▶ `kv_cache_race.py`
 
 ```bash

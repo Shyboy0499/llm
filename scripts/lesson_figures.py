@@ -416,8 +416,51 @@ def number_formats():
     save(fig, "number_formats.png")
 
 
+# ---------------------------------------------------------------- lesson 8 --
+def moe_figure():
+    """Dense block against 8 experts with top-2 routing: same work per token."""
+    import dataclasses
+    dense_h, moe_h = history("shakespeare-modern"), history("shakespeare-modern-moe8")
+    cfg = GPTConfig.modern(vocab_size=65)
+    dense, moe = GPT(cfg), GPT(dataclasses.replace(cfg, moe_experts=8, moe_top_k=2))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.3), gridspec_kw={"width_ratios": [1.35, 1]})
+    ax = axes[0]
+    for h, colour, label in [(dense_h, ORANGE, "dense modern block (lesson 3)"),
+                             (moe_h, BLUE, "8 experts, 2 per token")]:
+        ax.plot(h["steps"][1:], h["val"][1:], color=colour, lw=2, label=label)
+        ax.plot(h["steps"][-1], h["val"][-1], "o", color=colour, ms=6, mec="white", mew=1.5)
+        ax.annotate(f"{h['val'][-1]:.3f}", (h["steps"][-1], h["val"][-1]), xytext=(-6, 8 if h is dense_h else -16),
+                    textcoords="offset points", ha="right", fontsize=10)
+    gap = dense_h["val"][-1] - moe_h["val"][-1]
+    ax.set_xlabel("training step")
+    ax.set_ylabel("validation loss (characters)")
+    ax.set_title(f"Same work per token, {gap:.3f} lower loss" if gap > 0 else
+                 f"Same work per token, {-gap:.3f} higher loss")
+    ax.legend(frameon=False)
+
+    ax = axes[1]
+    names = ["dense", "mixture of experts"]
+    stored = [dense.num_params() / 1e6, moe.num_params() / 1e6]
+    used = [dense.active_params() / 1e6, moe.active_params() / 1e6]
+    x = np.arange(2)
+    ax.bar(x - 0.19, stored, 0.36, color=NEUTRAL, label="parameters stored")
+    ax.bar(x + 0.19, used, 0.36, color=BLUE, label="used for each token")
+    for xs, vals in ((x - 0.19, stored), (x + 0.19, used)):
+        for xi, v in zip(xs, vals):
+            ax.text(xi, v + 0.04, f"{v:.2f}M", ha="center", fontsize=10)
+    ax.set_xticks(x, names)
+    ax.set_ylabel("millions of parameters")
+    ax.set_ylim(0, max(stored) * 1.18)
+    ax.set_title(f"{stored[1] / stored[0]:.1f}× the parameters, same arithmetic")
+    ax.legend(frameon=False, loc="upper left")
+    ax.grid(axis="x", visible=False)
+    ax.set_axisbelow(True)
+    fig.tight_layout()
+    save(fig, "moe_vs_dense.png")
+
+
 def main():
-    lessons = set(sys.argv[1:]) or {"2", "3", "4", "5"}
+    lessons = set(sys.argv[1:]) or {"2", "3", "4", "5", "8"}
     IMAGES.mkdir(parents=True, exist_ok=True)
     if "2" in lessons:
         bpe_compression()
@@ -430,6 +473,8 @@ def main():
             ablations()
     if "5" in lessons:
         number_formats()
+    if "8" in lessons and (ROOT / "checkpoints/shakespeare-modern-moe8.json").exists():
+        moe_figure()
     if "4" in lessons:
         cache_work()
         print("cache speed (s):", cache_speed())

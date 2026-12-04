@@ -104,8 +104,8 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | Lesson | What you build | Try |
 |---|---|---|
 | [2 · A real tokenizer](docs/lessons/02-tokenizer.md) | byte-pair encoding, as in GPT, Llama, DeepSeek | `python tokenizer_lab.py --explain " gentleman"` · [interactive page](docs/explainer/tokenizer.html) |
-| [3 · The modern block](docs/lessons/03-modern-block.md) | RMSNorm, SwiGLU, RoPE, grouped-query attention | `python train.py --arch modern` |
-| [4 · The KV cache](docs/lessons/04-kv-cache.md) | generation that doesn't redo work | `python kv_cache_race.py` |
+| [3 · The modern block](docs/lessons/03-modern-block.md) | RMSNorm, SwiGLU, RoPE, grouped-query attention | `python train.py --arch modern` · [interactive page](docs/explainer/modern.html) |
+| [4 · The KV cache](docs/lessons/04-kv-cache.md) | generation that doesn't redo work | `python kv_cache_race.py` · [interactive page](docs/explainer/kvcache.html) |
 | [5 · Scaling up](docs/lessons/05-scaling.md) | a scaling-law experiment; mixed precision and the switches for GPUs | `python scripts/scaling.py` |
 | [6 · Running GPT-2](docs/lessons/06-gpt2.md) | OpenAI's 124M-parameter model, in our code, offline | `python gpt2_lab.py lens` |
 | [7 · Base model to assistant](docs/lessons/07-sft.md) | supervised fine-tuning: GPT-2 learns to answer | `python sft.py --compare` |
@@ -155,7 +155,7 @@ moe_lab.py         which expert each token goes to (lesson 8)
 scripts/           figures, the scaling experiment, data for the interactive pages, downloads
 docs/GUIDE.md      the guide (lesson 1)
 docs/lessons/      lessons 2 onward
-docs/explainer/    interactive pages (open index.html or tokenizer.html; run offline)
+docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html; offline)
 data/              Tiny Shakespeare (public domain, 1.1 MB)
 checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
                    -modern-moe8 (lesson 8); gpt2.pt (lesson 6) and gpt2-chat.pt (lesson 7) appear

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 3 · The modern block</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA a watchmaker's bench: RoPE's position signal is a set of clock hands you can turn
+   PICTURE four clock dials whose query and key hands turn with position, beside the score map whose diagonals never change colour
+   COLOUR white and concrete planes, black ink, blue for queries, orange for keys, safety yellow for the thing in focus; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for numbers and code
+   LAYOUT laptop: title row with key figures, the clock bench on a concrete band (dials left, score map right), then sections of text beside a figure; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624);--aqua:light-dark(#00b894,#00a888);--purple:light-dark(#8e5bd6,#9d70e0);--grey:light-dark(#9c9c9c,#6f6f6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--ink2)}.small{font-size:14px}
+.kicker{font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.kicker a{color:inherit}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+.dials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dial{text-align:center}
+.dial svg{width:100%;height:auto;display:block}
+.dial b{display:block;font-size:14px}
+.dial span{font-size:13px;color:var(--ink2)}
+.slider{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin-top:10px;font-size:15px}
+.slider output{font:700 16px "JetBrains Mono",monospace;text-align:right}
+input[type=range]{width:100%;height:28px}
+#qpos{accent-color:var(--blue)}#kpos{accent-color:var(--orange)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.score{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px}
+.score b{display:block;font:800 clamp(26px,3vw,36px)/1.05 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.score span{font-size:13px;color:var(--ink2)}
+.say{font-size:15px;margin:10px 0 0;max-width:none}
+.mapbox{position:relative;aspect-ratio:1;width:100%;max-width:364px;margin:0 auto}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;border-radius:4px}
+.axislab{font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;max-width:364px;margin:4px auto 0}
+.fig{position:relative;height:150px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.tall{height:300px}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+label.lab{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+input[type=text]{width:100%;font:16px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:var(--plane2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.bars{display:grid;gap:6px;margin-top:14px}
+.brow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.brow>span{font-weight:700}
+.vec{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.cell{position:relative;height:64px;background:var(--plane2);border-radius:4px;overflow:hidden}
+.cell i{position:absolute;left:0;right:0;background:var(--blue)}
+.cell i.neg{background:var(--orange)}
+.cell em{position:absolute;left:0;right:0;text-align:center;font:600 12px "JetBrains Mono",monospace;font-style:normal}
+.cell::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rule)}
+.calc{font:14px/1.6 "JetBrains Mono",monospace;color:var(--ink2);margin-top:10px;overflow-wrap:anywhere}
+.imp{display:grid;gap:8px;margin-top:16px}
+.irow{display:grid;grid-template-columns:11em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.irow .t{height:22px;background:var(--plane2);border-radius:4px;position:relative}
+.irow .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.irow .t em{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:600 13px "JetBrains Mono",monospace;font-style:normal;padding-left:8px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:4px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:3px;border-radius:2px;display:inline-block}
+.gate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.gate .slider{grid-template-columns:6em minmax(0,1fr) 3.4em}
+.out{font:800 28px "JetBrains Mono",monospace}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+footer a{color:inherit}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.dials{grid-template-columns:repeat(2,minmax(0,1fr))}.irow{grid-template-columns:8em minmax(0,1fr)}.brow{grid-template-columns:5.5em minmax(0,1fr)}.gate{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><a href="index.html">tinygpt</a> · lesson 3</div>
+      <h1>The modern block</h1>
+      <p class="lede">Llama 3, DeepSeek-V3, Qwen and Kimi K2 stack the same kind of block as GPT-2, with four parts swapped for better ones. The biggest of them, <b>RoPE</b>, tells attention where each token is by turning its vectors like clock hands. Turn them yourself.</p>
+    </div>
+    <div class="figs">
+      <div><b>808K</b><span>parameters, 2% fewer</span></div>
+      <div><b>1.510</b><span>loss, against 1.630</span></div>
+      <div><b>3×</b><span>fewer steps to 1.63</span></div>
+    </div>
+  </div>
+  <div class="wrap"><nav aria-label="Sections"><a href="#bench">The clock bench</a><a href="#norm">1 RMSNorm</a><a href="#swiglu">2 SwiGLU</a><a href="#gqa">3 Shared keys</a><a href="#ablation">4 What each part is worth</a></nav></div>
+</header>
+
+<section class="band machine" id="bench" aria-label="RoPE clock bench">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <h3>Each pair of numbers in a query or key is a clock hand</h3>
+      <p class="small muted">At position <i>p</i>, pair <i>i</i> turns by <i>p</i> × its speed. Blue: the query of the token that is looking. Orange: the key of the token it looks at.</p>
+      <div class="dials" id="dials"></div>
+      <div class="slider"><label for="qpos">Query position</label><input type="range" id="qpos" min="0" max="127" value="40"><output id="qout" for="qpos"></output></div>
+      <div class="slider"><label for="kpos">Key position</label><input type="range" id="kpos" min="0" max="127" value="37"><output id="kout" for="kpos"></output></div>
+      <div class="btns">
+        <button class="btn" id="shift">Move both +1 ▶</button>
+        <button class="btn ghost" id="play" aria-pressed="false">Play</button>
+        <span class="small muted" style="margin-left:6px">Vectors</span>
+        <button class="chip" id="mAligned" aria-pressed="true">pointing the same way</button>
+        <button class="chip" id="mRandom" aria-pressed="false">random</button>
+      </div>
+      <div class="score">
+        <div><b id="dist"></b><span>distance (query − key)</span></div>
+        <div><b id="sc"></b><span>attention score q·k</span></div>
+      </div>
+      <p class="say" id="say"></p>
+      <p class="say" style="font:14px/1.6 'JetBrains Mono',monospace;color:var(--ink2)">score = Σ<sub>pairs</sub> |q<sub>i</sub>| |k<sub>i</sub>| cos(angle between them at the start + (p<sub>query</sub> − p<sub>key</sub>) × speed<sub>i</sub>)</p>
+      <p class="say small muted">Turning both arrows by their own position changes the angle between them by the <b>difference</b> of positions only. That's the whole trick: the model gets relative positions ("the token 3 back") in every layer, with no table of positions to learn.</p>
+    </div>
+    <div class="panel">
+      <h3>The score for every pair of positions</h3>
+      <p class="small muted">Row: query position. Column: key position. Strong blue: high score, faint: low. A token only looks back, so the top right is empty. Click to move the hands.</p>
+      <div class="mapbox"><canvas id="map" aria-label="Attention score for every query and key position"></canvas></div>
+      <div class="axislab"><span>key 0</span><span>key 127 →</span></div>
+      <div class="fig"><svg id="line" role="img" aria-label="Score against distance"></svg></div>
+      <p class="small muted" style="margin-top:6px">The same scores against distance alone. Every diagonal of the map is one point here.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="norm">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · RMSNorm: rescale, don't re-centre</h2>
+      <p>Before attention and before the MLP, each token's vector is normalised so its numbers stay in a steady range however deep the stack gets.</p>
+      <p><b>LayerNorm</b> (GPT-2) subtracts the mean, then divides by the spread. <b>RMSNorm</b> skips the mean and only divides by the root-mean-square, so the vector keeps its direction and only changes length. Less arithmetic, same quality: every model since Llama uses it.</p>
+      <p class="small muted">Both then multiply by learned gains. Try a vector whose numbers are all positive: LayerNorm makes some of them negative; RMSNorm never flips a sign.</p>
+    </div>
+    <figure>
+      <label class="lab" for="vecIn">A token's vector (up to 8 numbers)</label>
+      <input type="text" id="vecIn" value="2, 4, 6" spellcheck="false">
+      <div class="bars" id="normBars"></div>
+      <div class="calc" id="normCalc"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="swiglu">
+  <div class="wrap sec">
+    <div>
+      <h2>2 · SwiGLU: an MLP with a gate</h2>
+      <p>GPT-2's MLP widens each vector 4×, applies GELU and narrows it back: two matrices. SwiGLU computes two projections side by side; one goes through SiLU and <b>multiplies</b> the other, feature by feature. It can turn each hidden feature up, down or off depending on the input.</p>
+      <p>Three matrices instead of two, so the hidden layer is 344 wide instead of 512, and the parameter count stays the same. Below, the matrices are drawn to scale.</p>
+      <p class="small muted">Why gating works so well isn't fully understood: the paper that introduced it credits "divine benevolence".</p>
+    </div>
+    <figure>
+      <div class="fig tall" style="height:250px"><svg id="mats" role="img" aria-label="The MLP matrices of GPT-2 and SwiGLU, to scale"></svg></div>
+      <h3 style="margin-top:14px">One hidden feature: silu(gate) × up</h3>
+      <div class="gate">
+        <div>
+          <div class="slider"><label for="g">gate</label><input type="range" id="g" min="-6" max="6" step="0.1" value="2"><output id="gout"></output></div>
+          <div class="slider"><label for="u">up</label><input type="range" id="u" min="-3" max="3" step="0.1" value="1.5"><output id="uout"></output></div>
+        </div>
+        <div><div class="out" id="gres"></div><p class="small muted" id="gsay"></p></div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="gqa">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · Grouped-query attention: share keys and values</h2>
+      <p>Every head still asks its own question (query), but groups of heads <b>share</b> one key and one value. Quality barely changes, and the cache a model keeps while it writes (lesson 4) shrinks by the group size.</p>
+      <p>Llama 3 70B has 64 query heads and 8 key/value heads: its cache is 8× smaller, about 320 KB per token instead of 2.5 MB. For a 128k-token context that is 43 GB instead of 344 GB, for every user.</p>
+      <p class="small muted">In tinygpt: <code>python train.py --arch modern --n-kv-head 1</code>. DeepSeek-V3 and Kimi K2 go further with latent attention (MLA): one small compressed vector per token, from which keys and values are rebuilt.</p>
+    </div>
+    <figure>
+      <div class="btns" style="margin-top:0"><span class="small muted">Key/value heads</span><button class="chip" data-kv="4">4: standard</button><button class="chip" data-kv="2">2: GQA</button><button class="chip" data-kv="1">1: MQA</button></div>
+      <div class="fig" style="height:220px"><svg id="heads" role="img" aria-label="Query heads and the key/value heads they share"></svg></div>
+      <figcaption id="kvCap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="ablation">
+  <div class="wrap sec">
+    <div>
+      <h2>4 · What each part is worth</h2>
+      <p>Five models with the same size, the same text and the same 3,000 steps: GPT-2's block, GPT-2's block with <b>one</b> modern part swapped in, and the full modern block.</p>
+      <p><b>RoPE</b> gives the most on its own, and earliest. <b>SwiGLU</b> gives half. <b>RMSNorm</b> gives about nothing: it's cheaper, not better. And the parts overlap: alone they add up to 0.150, together they give 0.120.</p>
+      <p class="small muted">One run each with one seed: differences under about 0.01 are noise.</p>
+    </div>
+    <figure>
+      <h3>How much lower the final loss is than GPT-2's block (1.630)</h3>
+      <div class="imp" id="imp"></div>
+      <h3 style="margin-top:26px">Validation loss while training</h3>
+      <div class="legend" id="lossLegend"></div>
+      <div class="fig tall"><svg id="loss" role="img" aria-label="Validation loss of the five models while training"></svg></div>
+    </figure>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <div class="cmds">
+      <p><code>python train.py --arch modern</code><br>train the modern block (~15 min on a CPU)</p>
+      <p><code>python chat.py --ckpt checkpoints/shakespeare-modern.pt</code><br>talk to it</p>
+      <p><code>python train.py --pos rope --out checkpoints/rope.pt</code><br>swap in one part only</p>
+      <p><code>python -m unittest tests.test_modern</code><br>RoPE depends only on distance: checked</p>
+    </div>
+    <p class="small" style="margin-top:20px">Code: <code>tinygpt/model.py</code> · lesson: <code>docs/lessons/03-modern-block.md</code> · <a href="tokenizer.html">lesson 2: tokens</a> · <a href="kvcache.html">lesson 4: the KV cache →</a></p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const probe = document.createElement("i");
+probe.style.display = "none"; document.body.append(probe);
+// canvas can't read light-dark(): let the browser resolve the colour first
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- RoPE, as in tinygpt/model.py: head size 32 -> 16 pairs, base 10,000 -----------
+const PAIRS = 16, N = 128;
+const SPEED = Array.from({length: PAIRS}, (_, i) => 10000 ** (-i / PAIRS));   // radians per position
+const SHOWN = [0, 3, 6, 15];
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const PHASE = Array.from({length: PAIRS}, () => rnd() * 2 * Math.PI);
+const RAND = Array.from({length: PAIRS}, () => ({q: 0.3 + 1.2 * rnd(), k: 0.3 + 1.2 * rnd(), dq: rnd() * 2 * Math.PI, dk: rnd() * 2 * Math.PI}));
+let mode = "aligned", q = 40, k = 37, timer = null;
+function pair(i) { return mode === "aligned" ? {q: 1, k: 1, dq: PHASE[i], dk: PHASE[i]} : RAND[i]; }
+const score = d => SPEED.reduce((s, f, i) => { const p = pair(i); return s + p.q * p.k * Math.cos(p.dq - p.dk + d * f); }, 0) / PAIRS;
+
+function dialSvg(i) {
+  const p = pair(i), aq = p.dq + q * SPEED[i], ak = p.dk + k * SPEED[i];
+  const R = 40, hand = (a, len) => [50 + len * Math.cos(a), 50 - len * Math.sin(a)];
+  const [qx, qy] = hand(aq, 0.78 * R * Math.min(1, p.q / 1.2)), [kx, ky] = hand(ak, R * Math.min(1, p.k / 1.2));   // query hand shorter, so both show when they overlap
+  const deg = Math.round(SPEED[i] * 180 / Math.PI * 100) / 100;
+  // the arc between the two hands: the angle that sets this pair's share of the score
+  let diff = Math.atan2(Math.sin(aq - ak), Math.cos(aq - ak));
+  const r2 = 16, s0 = hand(ak, r2), s1 = hand(ak + diff, r2);
+  const arc = Math.abs(diff) > 0.02 ? `<path d="M50 50 L${s0[0]} ${s0[1]} A${r2} ${r2} 0 0 ${diff > 0 ? 0 : 1} ${s1[0]} ${s1[1]} Z" fill="var(--yellow)" opacity=".9"/>` : "";
+  const ticks = Array.from({length: 12}, (_, t) => { const a = t * Math.PI / 6, [x1, y1] = hand(a, 44), [x2, y2] = hand(a, 47); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--rule)" stroke-width="1.5"/>`; }).join("");
+  return `<div class="dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="var(--plane2)" stroke="var(--rule)"/>${ticks}${arc}
+    <line x1="50" y1="50" x2="${kx}" y2="${ky}" stroke="var(--orange)" stroke-width="4" stroke-linecap="round"/>
+    <line x1="50" y1="50" x2="${qx}" y2="${qy}" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="3.5" fill="var(--ink)"/></svg>
+    <b>pair ${i + 1}</b><span>${deg >= 1 ? Math.round(deg) : deg.toFixed(deg < 0.1 ? 3 : 1)}° per position</span></div>`;
+}
+
+const map = $("map");
+function drawMap() {
+  const box = map.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  map.width = Math.round(box.width * dpr); map.height = Math.round(box.height * dpr);
+  const c = map.getContext("2d"), cell = map.width / N;
+  const S = Array.from({length: N}, (_, d) => score(d)), lo = Math.min(...S), hi = Math.max(...S);
+  const [b, empty] = [css("--blue"), css("--plane2")];
+  c.fillStyle = empty; c.fillRect(0, 0, map.width, map.height);
+  c.fillStyle = b;
+  for (let r = 0; r < N; r++) for (let col = 0; col <= r; col++) {
+    c.globalAlpha = 0.06 + 0.94 * ((S[r - col] - lo) / (hi - lo || 1)) ** 1.5;   // light: lowest score, dark: highest
+    c.fillRect(col * cell, r * cell, Math.ceil(cell), Math.ceil(cell));
+  }
+  c.globalAlpha = 1;
+  // the current pair of positions, and its diagonal
+  c.strokeStyle = css("--ink"); c.lineWidth = 1.5 * dpr; c.setLineDash([4 * dpr, 4 * dpr]);
+  c.beginPath(); const d = q - k; c.moveTo(0, d * cell); c.lineTo((N - d) * cell, N * cell); c.stroke(); c.setLineDash([]);
+  c.fillStyle = css("--yellow"); c.strokeStyle = "#111"; c.lineWidth = 2 * dpr;
+  const s = Math.max(cell * 3, 9 * dpr);
+  c.fillRect(k * cell + cell / 2 - s / 2, q * cell + cell / 2 - s / 2, s, s); c.strokeRect(k * cell + cell / 2 - s / 2, q * cell + cell / 2 - s / 2, s, s);
+}
+map.addEventListener("click", e => {
+  const r = map.getBoundingClientRect(), col = Math.floor((e.clientX - r.left) / r.width * N), row = Math.floor((e.clientY - r.top) / r.height * N);
+  q = Math.max(0, Math.min(N - 1, row)); k = Math.max(0, Math.min(q, col)); update();
+});
+
+function drawLine() {
+  const svg = $("line"), W = svg.clientWidth, H = svg.clientHeight, L = 34, B = 22;
+  if (!W) return;
+  const S = Array.from({length: N}, (_, d) => score(d)), lo = Math.min(...S), hi = Math.max(...S);
+  const x = d => L + (W - L - 8) * d / (N - 1), y = v => 6 + (H - B - 6) * (hi - v) / (hi - lo || 1);
+  const path = S.map((v, d) => `${d ? "L" : "M"}${x(d).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const d = q - k;
+  svg.innerHTML = `${lo < 0 && hi > 0 ? `<line x1="${L}" x2="${W - 8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--rule)"/><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">0</text>` : ""}
+    <text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${hi.toFixed(1)}</text>
+    <text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${lo.toFixed(1)}</text>
+    <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+    <line x1="${x(d)}" x2="${x(d)}" y1="6" y2="${H - B}" stroke="var(--ink2)" stroke-dasharray="3 3"/>
+    <circle cx="${x(d)}" cy="${y(S[d])}" r="6" fill="var(--yellow)" stroke="#111" stroke-width="2"/>
+    <text x="${L}" y="${H - 4}" font-size="12" fill="var(--ink2)">distance 0</text>
+    <text x="${W - 8}" y="${H - 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${W < 360 ? "127" : "distance 127"}</text>`;
+}
+
+let last = null;
+function update() {
+  $("qpos").value = q; $("kpos").value = k; $("qout").textContent = q; $("kout").textContent = k;
+  $("dials").innerHTML = SHOWN.map(dialSvg).join("");
+  const d = q - k, s = score(d);
+  $("dist").textContent = d; $("sc").textContent = s.toFixed(3);
+  const same = last && last.d === d && (last.q !== q);
+  $("say").innerHTML = same
+    ? `Both tokens moved, every hand turned, and the score is <b>exactly the same</b>: it depends only on the distance, ${d}.`
+    : d === 0 ? "Query and key at the same position: each pair of hands lines up the way the vectors started."
+    : `The fast hand (pair 1) tells near positions apart; the slow ones (pair 16 turns ${(SPEED[15] * 180 / Math.PI).toFixed(3)}° per position) tell far ones apart. Press <b>Move both</b>: the score won't change.`;
+  last = {q, k, d};
+  drawMap(); drawLine();
+}
+$("qpos").addEventListener("input", e => { q = +e.target.value; if (k > q) k = q; update(); });
+$("kpos").addEventListener("input", e => { k = Math.min(+e.target.value, q); update(); });
+function step() { if (q >= N - 1) { q -= k; k = 0; } else { q++; k++; } update(); }
+$("shift").addEventListener("click", step);
+$("play").addEventListener("click", () => {
+  const on = !timer;
+  $("play").setAttribute("aria-pressed", on); $("play").textContent = on ? "Pause" : "Play";
+  if (on) timer = setInterval(step, reduce ? 900 : 160); else { clearInterval(timer); timer = null; }
+});
+for (const [id, m] of [["mAligned", "aligned"], ["mRandom", "random"]])
+  $(id).addEventListener("click", () => { mode = m; $("mAligned").setAttribute("aria-pressed", m === "aligned"); $("mRandom").setAttribute("aria-pressed", m === "random"); last = null; update(); });
+
+// ---- 1 RMSNorm ----------------------------------------------------------------------
+function norms() {
+  const xs = ($("vecIn").value.match(/-?\d*\.?\d+(e-?\d+)?/gi) || []).map(Number).slice(0, 8);
+  if (xs.length < 2) { $("normBars").innerHTML = `<p class="small muted">Type at least two numbers.</p>`; $("normCalc").textContent = ""; return; }
+  const n = xs.length, mean = xs.reduce((a, b) => a + b) / n;
+  const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / n + 1e-5), rms = Math.sqrt(xs.reduce((a, b) => a + b * b, 0) / n + 1e-5);
+  const ln = xs.map(v => (v - mean) / sd), rn = xs.map(v => v / rms);
+  const row = (name, vs) => {
+    const m = Math.max(...vs.map(Math.abs)) || 1;
+    return `<div class="brow"><span>${name}</span><div class="vec">${vs.map(v => {
+      const h = Math.abs(v) / m * 44;
+      return `<div class="cell"><i class="${v < 0 ? "neg" : ""}" style="height:${h}%;${v < 0 ? "top:50%" : "bottom:50%"}"></i><em style="${v < 0 ? "top:2px" : "bottom:2px"}">${(Math.round(v * 100) / 100).toFixed(2)}</em></div>`;
+    }).join("")}</div></div>`;
+  };
+  $("normBars").innerHTML = row("input", xs) + row("LayerNorm", ln) + row("RMSNorm", rn);
+  $("normCalc").textContent = `mean ${mean.toFixed(2)}, spread ${sd.toFixed(2)} → LayerNorm = (x − mean) / spread;  RMS = √(mean of x²) = ${rms.toFixed(2)} → RMSNorm = x / RMS`;
+}
+$("vecIn").addEventListener("input", norms);
+
+// ---- 2 SwiGLU -------------------------------------------------------------------------
+function drawMats() {
+  // Each matrix is drawn as hidden width x 128, so its area is its number of parameters.
+  const svg = $("mats"), W = svg.clientWidth;
+  if (!W) return;
+  const s = (W - 2 * 12 - 2) / 1032;   // the widest row: 3 x 344 plus two gaps
+  const mat = (x, y, w, fill, label, sub) => `<rect x="${x}" y="${y}" width="${w * s}" height="${128 * s}" fill="${fill}" rx="2"/>
+    <text x="${x + w * s / 2}" y="${y + 128 * s + 16}" text-anchor="middle" font-size="12" fill="var(--ink)" font-weight="700">${label}</text>
+    <text x="${x + w * s / 2}" y="${y + 128 * s + 30}" text-anchor="middle" font-size="12" fill="var(--ink2)">${sub}</text>`;
+  const gap = 12, h = 128 * s;
+  let out = `<text x="0" y="13" font-size="13" font-weight="700" fill="var(--ink)">GPT-2 MLP: 2 matrices, 131,712 parameters</text>`;
+  out += mat(0, 22, 512, "var(--grey)", "up", W < 420 ? "128→512" : "128 → 512, then GELU");
+  out += mat(512 * s + gap, 22, 512, "var(--grey)", "down", "512 → 128");
+  const y2 = 22 + h + 70;
+  out += `<text x="0" y="${y2 - 9}" font-size="13" font-weight="700" fill="var(--ink)">SwiGLU: 3 matrices, 132,096 parameters</text>`;
+  out += mat(0, y2, 344, "var(--blue)", "gate", W < 420 ? "128 → 344" : "128 → 344, silu");
+  out += mat(344 * s + gap, y2, 344, "var(--orange)", "up", W < 420 ? "128 → 344" : "128 → 344, × gate");
+  out += mat(2 * (344 * s + gap), y2, 344, "var(--purple)", "down", "344 → 128");
+  svg.innerHTML = out;
+  svg.parentElement.style.height = (y2 + h + 36) + "px";
+}
+const silu = x => x / (1 + Math.exp(-x));
+function gate() {
+  const g = +$("g").value, u = +$("u").value, a = silu(g), r = a * u;
+  $("gout").textContent = g.toFixed(1); $("uout").textContent = u.toFixed(1);
+  $("gres").textContent = `${a.toFixed(2)} × ${u.toFixed(1)} = ${r.toFixed(2)}`;
+  $("gsay").textContent = g < -2 ? "Gate shut: whatever 'up' says, this feature is (almost) off for this token."
+    : g < 0.5 ? "Gate half open: the feature passes, turned down." : "Gate open: the feature passes, turned up.";
+}
+$("g").addEventListener("input", gate); $("u").addEventListener("input", gate);
+
+// ---- 3 GQA ----------------------------------------------------------------------------
+let kv = 2;
+function drawHeads() {
+  const svg = $("heads"), W = svg.clientWidth;
+  if (!W) return;
+  const bw = Math.min(70, (W - 30) / 4.6), gap = (W - 4 * bw) / 5, xs = [0, 1, 2, 3].map(i => gap + i * (bw + gap));
+  const group = 4 / kv, kvx = Array.from({length: kv}, (_, j) => (xs[j * group] + xs[j * group + group - 1]) / 2);
+  let out = xs.map((x, i) => `<line x1="${x + bw / 2}" y1="58" x2="${kvx[Math.floor(i / group)] + bw / 2}" y2="140" stroke="var(--ink2)" stroke-width="1.5"/>`).join("");
+  out += xs.map((x, i) => `<rect x="${x}" y="18" width="${bw}" height="40" rx="6" fill="var(--blue)"/><text x="${x + bw / 2}" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">q${i + 1}</text>`).join("");
+  out += kvx.map((x, j) => `<rect x="${x}" y="140" width="${bw}" height="40" rx="6" fill="var(--orange)"/><text x="${x + bw / 2}" y="165" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">k${j + 1} v${j + 1}</text>`).join("");
+  out += `<text x="0" y="12" font-size="12" fill="var(--ink2)">queries: one per head</text><text x="0" y="204" font-size="12" fill="var(--ink2)">keys and values: what the cache stores</text>`;
+  svg.innerHTML = out;
+  for (const b of document.querySelectorAll("[data-kv]")) b.setAttribute("aria-pressed", +b.dataset.kv === kv);
+  $("kvCap").textContent = `${kv} key/value head${kv > 1 ? "s" : ""}: the cache keeps ${2 * kv * 32} numbers per token per layer${kv < 4 ? `, ${4 / kv}× fewer than standard attention` : ""}. ${kv === 1 ? "All heads share one key and value (multi-query attention)." : kv === 2 ? "Each pair of heads shares one." : "Every head has its own (GPT-2)."}`;
+}
+for (const b of document.querySelectorAll("[data-kv]")) b.addEventListener("click", () => { kv = +b.dataset.kv; drawHeads(); });
+
+// ---- 4 ablations (checkpoints/*.json) -------------------------------------------------
+const STEPS = [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000];
+const RUNS = [   // validation loss every 250 steps, from checkpoints/*.json
+  {name: "GPT-2 block (lesson 1)", c: "--grey", val: [4.1824, 2.3848, 2.1458, 1.9779, 1.8741, 1.8026, 1.7615, 1.7215, 1.6904, 1.6675, 1.6508, 1.6186, 1.63]},
+  {name: "+ RMSNorm only", c: "--aqua", val: [4.1813, 2.3916, 2.15, 1.9805, 1.876, 1.8051, 1.7641, 1.7118, 1.697, 1.6718, 1.6354, 1.6254, 1.6145]},
+  {name: "+ SwiGLU only", c: "--purple", val: [4.2034, 2.2778, 1.984, 1.8281, 1.7676, 1.7219, 1.6823, 1.6574, 1.6088, 1.6027, 1.5826, 1.5915, 1.5694]},
+  {name: "+ RoPE only", c: "--blue", val: [4.2068, 2.0554, 1.8869, 1.8191, 1.7518, 1.6897, 1.6349, 1.6208, 1.5863, 1.5833, 1.5625, 1.5519, 1.5555]},
+  {name: "modern block (all)", c: "--orange", val: [4.2228, 1.9346, 1.7861, 1.6943, 1.6343, 1.6093, 1.5725, 1.5563, 1.5399, 1.5261, 1.534, 1.5066, 1.5098]},
+];
+const base = RUNS[0].val.at(-1), full = base - RUNS.at(-1).val.at(-1);
+$("imp").innerHTML = RUNS.slice(1).map(r => {
+  const g = base - r.val.at(-1), pct = g / 0.2 * 100;
+  const share = r === RUNS.at(-1) ? "all of them" : `${Math.round(g / full * 100)}% of the full gain`;
+  return `<div class="irow"><span>${r.name}<br><small class="muted">${share}</small></span><div class="t"><i style="width:${pct}%;background:var(${r.c})"></i><em style="left:${pct}%">${g.toFixed(3)}</em></div></div>`;
+}).join("");
+$("lossLegend").innerHTML = RUNS.map(r => `<span><i style="background:var(${r.c})"></i>${r.name}</span>`).join("");
+function drawLoss() {
+  const svg = $("loss"), W = svg.clientWidth, H = svg.clientHeight, L = 38, B = 26;
+  if (!W) return;
+  const lo = 1.45, hi = 2.45, x = s => L + (W - L - 10) * (s - 250) / 2750, y = v => 8 + (H - B - 8) * (hi - Math.min(v, hi)) / (hi - lo);
+  let out = [1.5, 1.7, 1.9, 2.1, 2.3].map(v => `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v.toFixed(1)}</text>`).join("");
+  out += [500, 1500, 2500].map(s => `<text x="${x(s)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--ink2)">${W < 400 ? s / 1000 + "k" : "step " + s}</text>`).join("");
+  out += RUNS.map(r => `<path d="${r.val.slice(1).map((v, i) => `${i ? "L" : "M"}${x(STEPS[i + 1]).toFixed(1)} ${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(${r.c})" stroke-width="2.2"/>`).join("");
+  svg.innerHTML = out;
+}
+
+function drawAll() { drawMap(); drawLine(); drawMats(); drawHeads(); drawLoss(); }
+const ro = new ResizeObserver(drawAll);
+for (const id of ["map", "line", "mats", "heads", "loss"]) ro.observe($(id));
+const mo = new MutationObserver(drawAll);
+mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+update(); norms(); gate(); drawAll();
+}
+</script>
+</body>
+</html>

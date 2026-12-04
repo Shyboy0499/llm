@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 4 · The KV cache</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA a typesetter's case: each written token leaves a key and a value on a shelf, and later tokens read the shelf instead of redoing the work
+   PICTURE the model writing a line of Shakespeare, beside two work grids (without and with a cache) and the cache's shelves filling, layer by layer
+   COLOUR white and concrete planes, black ink for work done, blue for what is read from the cache, safety yellow for the newest token; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for tokens and numbers
+   LAYOUT laptop: title row with key figures, the bench on a concrete band (writing and work grids left, shelves right), then the memory calculator and the measurements; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--lblue:light-dark(#bcd9f8,#24456b);--orange:light-dark(#f47230,#e76624);--grey:light-dark(#9c9c9c,#6f6f6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--ink2)}.small{font-size:14px}
+.kicker{font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.kicker a{color:inherit}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+.text{display:flex;flex-wrap:wrap;gap:3px;min-height:76px;align-content:flex-start;margin-top:8px}
+.tk{display:inline-grid;place-items:center;min-width:24px;height:34px;padding:0 4px;border-radius:5px;font:600 16px "JetBrains Mono",monospace;background:var(--plane2);white-space:pre}
+.tk.prompt{background:var(--lblue)}
+.tk.new{background:var(--yellow);color:#111}
+.tk.ws{color:var(--ink2);font-weight:400}
+.grids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:14px}
+.grids svg{width:100%;height:auto;display:block}
+.gcap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}
+.gcap b{font:800 clamp(22px,2.6vw,30px)/1 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.gcap span{font-size:13px;color:var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.slider{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.slider output{font:700 15px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:28px;accent-color:var(--ink)}
+.shelves{display:grid;gap:10px;margin-top:10px}
+.layer b{font-size:13px}
+.shelf{display:grid;grid-template-columns:1.4em minmax(0,1fr);gap:6px;align-items:center;margin-top:3px;font:600 12px "JetBrains Mono",monospace;color:var(--ink2)}
+.slots{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px}
+.slots i{height:14px;border-radius:2px;background:var(--plane2)}
+.slots i.on{background:var(--blue)}
+.slots i.new{background:var(--yellow)}
+.big{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px}
+.big b{display:block;font:800 clamp(24px,3vw,34px)/1.05 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.big span{font-size:13px;color:var(--ink2)}
+.say{font-size:15px;margin:10px 0 0;max-width:none}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.stackbar{position:relative;height:46px;background:var(--plane2);border-radius:6px;margin-top:18px;overflow:hidden}
+.stackbar i{position:absolute;top:0;bottom:0}
+.stackbar s{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ink);opacity:.55}
+.sblabels{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{font-weight:700}
+.race{display:grid;gap:10px;margin-top:12px}
+.rrow{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.rrow .t{height:26px;background:var(--plane2);border-radius:4px;position:relative}
+.rrow .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.rrow .t em{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:600 13px "JetBrains Mono",monospace;font-style:normal;padding-left:8px;white-space:nowrap}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+footer a{color:inherit}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.grids{gap:10px}.slider{grid-template-columns:5.5em minmax(0,1fr) 5em}.rrow{grid-template-columns:7em minmax(0,1fr)}table{font-size:13px}.tk{min-width:20px;height:30px;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><a href="index.html">tinygpt</a> · lesson 4</div>
+      <h1>The KV cache: writing without redoing work</h1>
+      <p class="lede">A model writes one token at a time. Without a cache, every new token reruns the model on the whole text so far. With one, each token computes only its own key and value, and reads everyone else's from a shelf. Step through it.</p>
+    </div>
+    <div class="figs">
+      <div><b>7×</b><span>faster, 1,000 tokens</span></div>
+      <div><b>48</b><span>GPT-2 tokens/s, from 7</span></div>
+      <div><b>43 GB</b><span>one 128k chat, Llama 3 70B</span></div>
+    </div>
+  </div>
+  <div class="wrap"><nav aria-label="Sections"><a href="#bench">The bench</a><a href="#why">1 Why it's allowed</a><a href="#memory">2 The price: memory</a><a href="#measured">3 Measured</a></nav></div>
+</header>
+
+<section class="band machine" id="bench" aria-label="Generation with and without a KV cache">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <h3>The model writes, one character at a time</h3>
+      <p class="small muted">The prompt (blue) is read in one go. Then each step adds one character (yellow).</p>
+      <div class="text" id="text" aria-live="polite"></div>
+      <div class="grids">
+        <figure><h3>Without a cache</h3><svg id="gNo" role="img" aria-label="Work without a cache"></svg>
+          <div class="gcap"><b id="nNo"></b><span>token computations</span></div></figure>
+        <figure><h3>With a KV cache</h3><svg id="gKv" role="img" aria-label="Work with a KV cache"></svg>
+          <div class="gcap"><b id="nKv"></b><span>token computations</span></div></figure>
+      </div>
+      <div class="key"><span><i style="background:var(--ink)"></i>run through the model</span><span><i style="background:var(--lblue)"></i>read from the cache</span><span>one row per step · one column per character</span></div>
+      <div class="slider"><label for="step">Characters</label><input type="range" id="step" min="8" max="32" value="14"><output id="stepOut" for="step"></output></div>
+      <div class="btns">
+        <button class="btn" id="next">Next token ▶</button>
+        <button class="btn ghost" id="play" aria-pressed="false">Play</button>
+        <button class="btn ghost" id="reset">Reset</button>
+      </div>
+      <p class="say" id="say"></p>
+    </div>
+    <div class="panel">
+      <h3>The cache: a key and a value per token, in every layer</h3>
+      <p class="small muted">tinygpt has 4 layers. Each stores, for every character so far, its keys (K) and values (V) for all 4 heads: 2 × 4 × 32 numbers.</p>
+      <div class="shelves" id="shelves"></div>
+      <div class="big">
+        <div><b id="mem"></b><span>cache size (float32)</span></div>
+        <div><b id="ratio"></b><span>less work so far</span></div>
+      </div>
+      <p class="say small muted">Nothing on a shelf ever changes: a character never looks at the ones after it, so writing more can't change what was computed for it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="why">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · Why it's allowed</h2>
+      <p>In attention, a token compares its <b>query</b> with the <b>keys</b> of every earlier token and averages their <b>values</b>. Two facts make the cache possible:</p>
+      <p><b>Causal masking.</b> A token never looks at later tokens, so adding a token at the end can't change anything computed for the earlier ones.</p>
+      <p><b>The only thing a later token needs from an earlier one is its key and value</b>, in every layer. Not its query, not its MLP output. So that is all we keep.</p>
+      <p class="small muted">tinygpt's <code>tests/test_modern.py</code> checks that the cached model gives the same predictions as the full one, to 0.00001.</p>
+    </div>
+    <figure>
+      <svg id="attn" role="img" aria-label="Which earlier tokens the newest token reads" style="width:100%;height:auto;display:block"></svg>
+      <figcaption>The newest token (yellow) makes a query and compares it with every cached key; the values it averages come from the same shelf. Older tokens' queries are never needed again.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="memory">
+  <div class="wrap sec">
+    <div>
+      <h2>2 · The price: memory</h2>
+      <p>The cache trades work for memory, per token, per layer, and <b>per user</b>:</p>
+      <p><code>bytes = 2 × layers × KV heads × head size × 2 bytes × tokens</code></p>
+      <p>For a long conversation it outgrows the model's own weights. That is why grouped-query attention (lesson 3) and DeepSeek's latent attention exist: they're cache-shrinking inventions.</p>
+      <p class="small muted">16-bit numbers, as models are usually served (DeepSeek-V3's weights: 8-bit). One H100 GPU holds 80 GB. Upper bounds from memory size only; servers also need room for activations.</p>
+    </div>
+    <figure>
+      <div class="btns" style="margin-top:0" id="models"></div>
+      <div class="slider"><label for="ctx">Context</label><input type="range" id="ctx" min="0" max="100" value="100"><output id="ctxOut" for="ctx"></output></div>
+      <div class="slider"><label for="users">Users at once</label><input type="range" id="users" min="1" max="64" value="1"><output id="usersOut" for="users"></output></div>
+      <div class="big">
+        <div><b id="cacheGB"></b><span>KV cache</span></div>
+        <div><b id="weightGB"></b><span>weights</span></div>
+        <div><b id="gpus"></b><span>H100s to hold both</span></div>
+      </div>
+      <div class="stackbar" id="bar"></div>
+      <div class="sblabels"><span id="barL"></span><span id="barR"></span></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Model</th><th>Keys and values per token</th><th class="num">Per token</th></tr></thead>
+          <tbody id="perTok"></tbody>
+        </table>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="measured">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · Measured on a CPU</h2>
+      <p>Without the cache, each token costs more than the last, because the text it reruns keeps growing. With it, the cost per token stays flat. The longer the text, the bigger the gap.</p>
+      <p>Then serving has two phases. <b>Prefill</b> reads the prompt in one go, all tokens in parallel. <b>Decode</b> writes one token at a time, and each step must read every weight and the whole cache from memory. That's why a long prompt is read in a second while the answer streams in word by word, and why output tokens cost more than input tokens.</p>
+      <p class="small muted"><b>Prompt caching</b> in the Claude, GPT, Gemini and DeepSeek APIs is the same idea one level up: a long prefix that many requests share keeps its KV cache on the server, so it isn't read again.</p>
+    </div>
+    <figure>
+      <h3>tinygpt, 1,000 characters (window 1,024)</h3>
+      <div class="race" id="race1"></div>
+      <h3 style="margin-top:22px">GPT-2 (124M parameters), 300 tokens, tokens per second</h3>
+      <div class="race" id="race2"></div>
+      <figcaption>Measured with <code>kv_cache_race.py</code> on a 4-core CPU. In the race, both runners get the same CPU time: when the cached one had written 1,000 characters, the other had written 351.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <div class="cmds">
+      <p><code>python kv_cache_race.py</code><br>the two versions race in your terminal</p>
+      <p><code>python kv_cache_race.py -n 1000 --window 1024</code><br>a longer text: the gap grows</p>
+      <p><code>python kv_cache_race.py --ckpt checkpoints/gpt2.pt -n 300</code><br>the real GPT-2 (lesson 6)</p>
+    </div>
+    <p class="small" style="margin-top:20px">Code: <code>tinygpt/model.py</code> (<code>KVCache</code>, <code>GPT.generate</code>) · lesson: <code>docs/lessons/04-kv-cache.md</code> · <a href="modern.html">lesson 3: the modern block</a></p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- the bench: a line the lesson 3 model wrote ------------------------------------
+const TEXT = "CAMILLO:\nWhat's the face of priest.".slice(0, 32);
+const PROMPT = 8, MAXN = TEXT.length;
+let n = 14, timer = null;
+const show = c => c === "\n" ? "⏎" : c === " " ? "␣" : c;
+
+function grid(svg, cached) {
+  // rows: the steps (prefill, then one per new character); columns: characters
+  const steps = n - PROMPT + 1, size = 10, gap = 1, W = MAXN * (size + gap), H = (MAXN - PROMPT + 1) * (size + gap);
+  let out = "";
+  for (let r = 0; r < steps; r++) {
+    const upto = PROMPT + r;                    // characters in the text at this step
+    for (let c = 0; c < upto; c++) {
+      const computed = !cached || r === 0 || c === upto - 1;
+      const fill = computed ? (r === steps - 1 && c === upto - 1 ? "var(--yellow)" : "var(--ink)") : "var(--lblue)";
+      out += `<rect x="${c * (size + gap)}" y="${r * (size + gap)}" width="${size}" height="${size}" rx="1.5" fill="${fill}"/>`;
+    }
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = `<rect width="${W}" height="${H}" fill="var(--plane2)" rx="3"/>` + out;
+}
+function work(cached) {
+  let total = 0;
+  for (let upto = PROMPT; upto <= n; upto++) total += cached ? (upto === PROMPT ? PROMPT : 1) : upto;
+  return total;
+}
+function bench() {
+  $("step").value = n; $("stepOut").textContent = `${n} / ${MAXN}`;
+  $("text").innerHTML = [...TEXT.slice(0, n)].map((c, i) =>
+    `<span class="tk${i < PROMPT ? " prompt" : ""}${i === n - 1 && n > PROMPT ? " new" : ""}${/\s/.test(c) ? " ws" : ""}">${show(c)}</span>`).join("");
+  grid($("gNo"), false); grid($("gKv"), true);
+  const a = work(false), b = work(true);
+  $("nNo").textContent = fmt(a); $("nKv").textContent = fmt(b);
+  $("ratio").textContent = (a / b).toFixed(1) + "×";
+  $("mem").textContent = `${n * 4} KB`;
+  $("shelves").innerHTML = [1, 2, 3, 4].map(l => `<div class="layer"><b>layer ${l}</b>${["K", "V"].map(kv =>
+    `<div class="shelf"><span>${kv}</span><div class="slots">${Array.from({length: MAXN}, (_, i) =>
+      `<i class="${i < n ? (i === n - 1 && n > PROMPT ? "new" : "on") : ""}"></i>`).join("")}</div></div>`).join("")}</div>`).join("");
+  $("say").textContent = n === PROMPT
+    ? `Prefill: the 8-character prompt goes through the model once, filling the cache. Both versions did the same work so far.`
+    : `Step ${n - PROMPT}: without a cache the model reran all ${n} characters; with it, only the new one, and read the other ${n - 1} characters' keys and values from the shelf. The waste grows with every step: over a text of length N it's about N²/2 against N.`;
+  $("next").disabled = n >= MAXN;
+  drawAttn();
+}
+$("step").addEventListener("input", e => { n = +e.target.value; bench(); });
+$("next").addEventListener("click", () => { if (n < MAXN) { n++; bench(); } });
+$("reset").addEventListener("click", () => { n = PROMPT; stop(); bench(); });
+function stop() { clearInterval(timer); timer = null; $("play").setAttribute("aria-pressed", "false"); $("play").textContent = "Play"; }
+$("play").addEventListener("click", () => {
+  if (timer) return stop();
+  if (n >= MAXN) n = PROMPT;
+  $("play").setAttribute("aria-pressed", "true"); $("play").textContent = "Pause";
+  timer = setInterval(() => { if (n >= MAXN) return stop(); n++; bench(); }, reduce ? 900 : 380);
+});
+
+// ---- 1 why: the newest token reads every cached key and value -------------------------
+function drawAttn() {
+  const svg = $("attn"), k = Math.min(n, 16), start = n - k, cw = 34, W = k * cw + 20, H = 210;
+  const x = i => 10 + (i - start) * cw + cw / 2;
+  let out = "";
+  for (let i = start; i < n - 1; i++)
+    out += `<path d="M${x(n - 1)} 40 C ${x(n - 1)} 100, ${x(i)} 80, ${x(i)} 140" fill="none" stroke="var(--blue)" stroke-width="1.4" opacity=".55"/>`;
+  for (let i = start; i < n; i++) {
+    const last = i === n - 1;
+    out += `<rect x="${x(i) - 14}" y="146" width="28" height="18" rx="3" fill="${last ? "var(--yellow)" : "var(--lblue)"}"/><text x="${x(i)}" y="159" text-anchor="middle" font-size="10" font-weight="700" fill="${last ? "#111" : "var(--ink)"}">K V</text>
+      <text x="${x(i)}" y="186" text-anchor="middle" font-size="15" font-family="JetBrains Mono,monospace" fill="var(--ink)">${show(TEXT[i]).replace("&", "&amp;").replace("<", "&lt;")}</text>`;
+  }
+  out += `<rect x="${x(n - 1) - 14}" y="18" width="28" height="22" rx="3" fill="var(--yellow)"/><text x="${x(n - 1)}" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="#111">Q</text>
+    <text x="10" y="206" font-size="12" fill="var(--ink2)">${start > 0 ? `… and ${start} earlier characters` : "the text so far"}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${Math.max(W, 300)} ${H}`);
+  svg.innerHTML = out;
+}
+
+// ---- 2 memory ---------------------------------------------------------------------------
+// [name, layers, KV heads, head size (MLA: numbers stored per layer, as one "head"), weights GB at 16 bits (DeepSeek: 8 bits), max context, note]
+const MODELS = [
+  {name: "GPT-2 small", layers: 12, kv: 12, hd: 64, w: 0.25, max: 1024, how: "K and V: 12 layers × 12 heads × 64"},
+  {name: "Llama 3 8B", layers: 32, kv: 8, hd: 128, w: 16, max: 131072, how: "K and V: 32 layers × 8 heads × 128"},
+  {name: "Llama 3 70B", layers: 80, kv: 8, hd: 128, w: 141, max: 131072, how: "K and V: 80 layers × 8 heads × 128"},
+  {name: "70B without GQA", layers: 80, kv: 64, hd: 128, w: 141, max: 131072, how: "K and V: 80 layers × 64 heads × 128"},
+  {name: "DeepSeek-V3", layers: 61, kv: 1, hd: 576 / 2, w: 671, max: 131072, how: "61 layers × 576 (MLA: one compressed vector, keys and values rebuilt from it)"},
+];
+let mi = 2;
+const perToken = m => 2 * m.layers * m.kv * m.hd * 2;
+const gb = b => b >= 1e9 ? (b / 1e9 >= 100 ? Math.round(b / 1e9) : (b / 1e9).toFixed(1)) + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.round(b / 1e3) + " KB";
+const ctxOf = (v, m) => Math.round(2 ** (7 + (Math.log2(m.max) - 7) * v / 100));
+$("models").innerHTML = MODELS.map((m, i) => `<button class="chip" data-m="${i}">${m.name}</button>`).join("");
+for (const b of document.querySelectorAll("[data-m]")) b.addEventListener("click", () => { mi = +b.dataset.m; memory(); });
+const kb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.round(b / 1024) + " KB";   // per token: binary units, as in the lesson
+$("perTok").innerHTML = MODELS.map(m => `<tr><td>${m.name}</td><td class="muted small">${m.how}</td><td class="num">${kb(perToken(m))}</td></tr>`).join("");
+function memory() {
+  const m = MODELS[mi], ctx = ctxOf(+$("ctx").value, m), users = +$("users").value;
+  for (const b of document.querySelectorAll("[data-m]")) b.setAttribute("aria-pressed", +b.dataset.m === mi);
+  const cache = perToken(m) * ctx * users, weights = m.w * 1e9, total = cache + weights, gpus = Math.ceil(total / 80e9);
+  $("ctxOut").textContent = ctx >= 1024 ? Math.round(ctx / 1024) + "k" : ctx;
+  $("usersOut").textContent = users;
+  $("cacheGB").textContent = gb(cache); $("weightGB").textContent = gb(weights); $("gpus").textContent = gpus;
+  const scale = Math.max(total, 80e9) * 1.04;
+  let bar = `<i style="left:0;width:${weights / scale * 100}%;background:var(--grey)"></i><i style="left:${weights / scale * 100}%;width:${cache / scale * 100}%;background:var(--blue)"></i>`;
+  for (let g = 1; g * 80e9 < scale && g < 40; g++) bar += `<s style="left:${g * 80e9 / scale * 100}%"></s>`;
+  $("bar").innerHTML = bar;
+  $("barL").innerHTML = `<b style="color:var(--grey)">■</b> weights &nbsp; <b style="color:var(--blue)">■</b> KV cache`;
+  $("barR").textContent = gpus > 1 ? `dashes: one H100 (80 GB) each` : `dash: one H100 holds 80 GB`;
+}
+$("ctx").addEventListener("input", memory); $("users").addEventListener("input", memory);
+
+// ---- 3 measured (kv_cache_race.py) ------------------------------------------------------
+function race(id, rows, unit, max) {
+  // a long bar carries its number inside, a short one just after it
+  $(id).innerHTML = rows.map(([name, v, c]) => {
+    const pct = v / max * 100, inside = pct > 50;
+    return `<div class="rrow"><span>${name}</span><div class="t"><i style="width:${pct}%;background:var(${c})"></i><em style="${inside ? `right:${100 - pct}%;padding-right:8px;color:#fff` : `left:${pct}%`}">${v} ${unit}</em></div></div>`;
+  }).join("");
+}
+race("race1", [["without cache", 8.9, "--grey"], ["with KV cache", 1.28, "--blue"]], "s", 8.9);
+race("race2", [["without cache", 7, "--grey"], ["with KV cache", 48, "--blue"]], "tokens/s", 48);
+
+bench(); memory();
+}
+</script>
+</body>
+</html>
