@@ -1,0 +1,87 @@
+{
+ "steps": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+  900,
+  1000,
+  1100,
+  1200,
+  1300,
+  1400,
+  1500
+ ],
+ "train": [
+  4.1852,
+  2.5723,
+  2.4286,
+  2.3241,
+  2.2405,
+  2.155,
+  2.068,
+  2.0056,
+  1.9293,
+  1.8769,
+  1.8321,
+  1.7956,
+  1.7695,
+  1.7514,
+  1.7279,
+  1.7199
+ ],
+ "val": [
+  4.1873,
+  2.5739,
+  2.4437,
+  2.3473,
+  2.2806,
+  2.1903,
+  2.1255,
+  2.0712,
+  2.0278,
+  1.9845,
+  1.9688,
+  1.9412,
+  1.9122,
+  1.8957,
+  1.8639,
+  1.8664
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "Fono,Os:nRjy.:'cD3?E?vi-WtCAJyxMqCrSXNfujtjuGW-$ZlyKR?BYqIr,y;e,LefeKtSrxZwL!zk:DOajkWvuPD-SwunbO!Wa'raACJk$znBuHMRaIPKx?c,SpHbxWqsYLFYbmsHbNvtJYdhzYzMOacb3Cv,rFRPuQOxqpt?I!e-!e'Mhppypxa-fVA3sG.Gw:HCNnw!IWY,f;TUgbzY.ahTffO,YD':i lmgImYsM&cF"
+  },
+  {
+   "step": 1500,
+   "text": "DUPERE:\nAg all stair the the cacciol all apenaceded\nThe that repontented, now of mere pleroly.\n\nGLOUCESTER:\nWhom cail stroves here doe\nThat father. Canon bedon go the will mant,\nAnd wend a not so life this be, his head kish sorvale,\nThe dev"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.1873,
+  2.5739,
+  2.4437,
+  2.3473,
+  2.2806,
+  2.1903,
+  2.1255,
+  2.0712,
+  2.0278,
+  1.9845,
+  1.9688,
+  1.9412,
+  1.9122,
+  1.8957,
+  1.8639,
+  1.8664
+ ]
+}
