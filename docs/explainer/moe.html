@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 8 · Mixture of experts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA a sorting office: every character arrives at a router that sends it to two of eight specialist desks
+   PICTURE your own text, each character painted with the expert it was sent to, beside the router's choice for the character you point at
+   COLOUR white and concrete planes, black ink, eight categorical colours (one per expert), safety yellow for focus; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for characters and numbers
+   LAYOUT laptop: title row with key figures, the sorting bench on a concrete band (routed text left, router right), then usage, specialists, results; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624);--grey:light-dark(#9c9c9c,#6f6f6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--ink2)}.small{font-size:14px}
+.kicker{font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.kicker a{color:inherit}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+label.lab{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+textarea{width:100%;font:16px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:var(--plane2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;resize:vertical;min-height:70px}
+button{font:inherit;color:inherit;cursor:pointer}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.row>span{font-size:13px;color:var(--ink2);margin-right:4px}
+.routed{margin-top:14px;display:grid;gap:10px;max-height:420px;overflow:auto;padding:2px}
+.rline{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;align-items:start}
+.rline>b{font-size:13px;padding-top:4px}
+.toks{display:flex;flex-wrap:wrap;gap:2px}
+.tk{min-width:15px;height:24px;padding:0 2px;display:inline-grid;place-items:center;border:0;border-radius:3px;font:600 14px "JetBrains Mono",monospace;white-space:pre}
+.tk.sel{outline:3px solid var(--ink);outline-offset:1px}
+.tk.ws{font-weight:400;opacity:.85}
+.keyrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.keyrow span{font:700 12px "JetBrains Mono",monospace;padding:3px 7px;border-radius:4px}
+.status{font-size:14px;color:var(--ink2);margin-top:10px;min-height:1.5em}
+.router svg{width:100%;height:auto;display:block}
+.probs{display:grid;gap:4px;margin-top:10px}
+.prow{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:13px}
+.prow .t{height:14px;background:var(--plane2);border-radius:3px;overflow:hidden}
+.prow .t i{display:block;height:100%;border-radius:3px}
+.prow em{font-style:normal;text-align:right;font:600 12px "JetBrains Mono",monospace}
+.prow.top{font-weight:700}
+.say{font-size:15px;margin:10px 0 0;max-width:none}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.usage{display:grid;gap:12px}
+.urow{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.ubar{display:flex;height:30px;border-radius:5px;overflow:hidden;position:relative}
+.ubar i{display:grid;place-items:center;font:600 11px "JetBrains Mono",monospace;font-style:normal;overflow:hidden;white-space:nowrap}
+.fav{display:grid;gap:6px;margin-top:12px}
+.frow{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.frow>span:first-child{font:700 12px "JetBrains Mono",monospace;padding:4px 7px;border-radius:4px;text-align:center;white-space:nowrap}
+.ftoks{display:flex;flex-wrap:wrap;gap:4px 10px;font:14px "JetBrains Mono",monospace}
+.ftoks small{color:var(--ink2);font-size:12px}
+.fig{position:relative;height:280px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:4px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:3px;border-radius:2px;display:inline-block}
+.pbars{display:grid;gap:8px;margin-top:14px}
+.pb{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.pb .t{height:22px;background:var(--plane2);border-radius:4px;position:relative}
+.pb .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.pb .t em{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:600 13px "JetBrains Mono",monospace;font-style:normal;padding:0 8px;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{font-weight:700}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+footer a{color:inherit}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.rline{grid-template-columns:minmax(0,1fr)}.rline>b{padding:0}.frow{grid-template-columns:minmax(0,1fr)}.frow>span:first-child{justify-self:start}.pb{grid-template-columns:7em minmax(0,1fr)}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><a href="index.html">tinygpt</a> · lesson 8</div>
+      <h1>Mixture of experts</h1>
+      <p class="lede">DeepSeek-V3 holds 671 billion parameters but uses 37 billion per token. Instead of one big MLP, each block has many small ones, the <b>experts</b>, and a <b>router</b> that sends every token to a few of them. This page runs a tinygpt with 8 experts per block, trained on Shakespeare. Type anything and watch where each character goes.</p>
+    </div>
+    <div class="figs" id="figs">
+      <div><b>2.4M</b><span>parameters stored</span></div>
+      <div><b>0.81M</b><span>used per character</span></div>
+      <div><b id="figLoss">…</b><span id="figLossSub">loss</span></div>
+    </div>
+  </div>
+  <div class="wrap"><nav aria-label="Sections"><a href="#bench">The sorting bench</a><a href="#busy">1 Keeping experts busy</a><a href="#learned">2 What they learned</a><a href="#results">3 Is it better?</a><a href="#scale">4 At scale</a></nav></div>
+</header>
+
+<section class="band machine" id="bench" aria-label="Routing bench">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <label class="lab" for="text">Text to route (the model reads the last 128 characters at a time)</label>
+      <textarea id="text" spellcheck="false"></textarea>
+      <div class="row" id="examples"><span>Try</span></div>
+      <div class="keyrow" id="key" aria-label="Expert colours"></div>
+      <div class="routed" id="routed" aria-live="polite"><p class="status">Loading the model (6 MB, once)…</p></div>
+      <p class="status" id="status"></p>
+    </div>
+    <div class="panel router">
+      <h3 id="selTitle">The router's choice</h3>
+      <p class="small muted" id="selSub">Point at, or tap, any character on the left.</p>
+      <div class="row" id="blockChips" style="margin-top:4px"><span>Block</span></div>
+      <svg id="desk" viewBox="0 0 360 190" role="img" aria-label="The router sending this character to two of eight experts"></svg>
+      <p class="small muted" id="deskCap" style="margin:4px 0 0"></p>
+      <div class="probs" id="probs"></div>
+      <p class="say small muted">The router is one linear layer: a score per expert, softmax, keep the top 2, rescale them to sum to 1, and mix the two experts' outputs with those weights.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="busy">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · Keeping the experts busy</h2>
+      <p>Left alone, routers collapse: an expert that is slightly better early gets more tokens, learns faster, gets even more, and the rest starve.</p>
+      <p>A small extra loss prevents it (from Google's Switch Transformer): the number of experts × Σ (share of tokens sent to each expert × its average router probability). It is smallest, exactly 1, when both are even. tinygpt adds 0.01 × this to the loss.</p>
+      <p class="small muted">DeepSeek-V3 mostly replaces it with a simpler trick: after each step, nudge a bias up on the scores of under-used experts and down on over-used ones.</p>
+    </div>
+    <figure>
+      <h3>Share of characters each block sends to each expert</h3>
+      <div class="usage" id="usage"></div>
+      <figcaption id="usageCap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="learned">
+  <div class="wrap sec">
+    <div>
+      <h2>2 · What the experts learned</h2>
+      <p>Nobody told the experts what to specialise in. In <b>block 1</b>, which sees little more than the character itself, they split the alphabet: expert 7 takes r, l, d, k and the colon, almost every time; expert 6 takes n, u, h and full stops. 87% of characters go to the expert their letter usually gets.</p>
+      <p>In <b>deeper blocks</b>, attention has mixed context into every character, and that share falls: 65% by block 4. Some experts still own something easy to name (block 4's expert 7 takes 99% of spaces; expert 2 takes line breaks and the capitals that start a speaker's name), but common letters are split by where they stand: an r after an e goes to one expert, an r that ends a word to another.</p>
+      <p class="small muted">Mistral found the same in Mixtral: experts follow syntax and token type more than topic. Run <code>python moe_lab.py --layer 4</code> to see where block 4 sends the letter r, and the clue in each case.</p>
+    </div>
+    <figure>
+      <h3>By letter, or by context?</h3>
+      <div class="usage" id="follows"></div>
+      <p class="small muted" style="margin:8px 0 22px">Share of characters whose first-choice expert is the one their letter usually gets. 100% would mean the router looks at nothing but the letter.</p>
+      <h3>Each expert's favourites</h3>
+      <div class="row" id="favChips" style="margin-top:0"><span>Block</span></div>
+      <div class="fav" id="fav"></div>
+      <figcaption>Each expert's most frequent characters (as first choice), and the share of all that character's appearances it got, over 30,000 characters of unseen text.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="results">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · Is it better?</h2>
+      <p>Same data, same 3,000 steps, the same arithmetic per character: each expert is half as wide as the dense MLP, and a character uses 2. But the model holds 8 experts per block, 3× the parameters, and different characters use different ones.</p>
+      <p id="resultText"></p>
+      <p class="small muted">On a CPU, tinygpt's MoE is slower than the dense model even so: it runs the experts one after another. GPU kernels group the tokens by expert and run them all at once.</p>
+    </div>
+    <figure>
+      <div class="pbars" id="pbars"></div>
+      <h3 style="margin-top:22px">Validation loss while training</h3>
+      <div class="legend"><span><i style="background:var(--orange)"></i>dense modern block (lesson 3)</span><span><i style="background:var(--blue)"></i>8 experts, 2 per character</span></div>
+      <div class="fig"><svg id="loss" role="img" aria-label="Validation loss of the dense and the MoE model"></svg></div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="scale">
+  <div class="wrap sec">
+    <div>
+      <h2>4 · At scale</h2>
+      <p>The real ones work the same way, with more and smaller experts. DeepSeek and Kimi add a <b>shared expert</b> that every token uses, for common knowledge, so the routed ones can specialise more (<code>--moe-shared 1</code> in tinygpt).</p>
+      <p>The catch is memory: every expert must be loaded even though each token uses a few. That's why MoE models run on many GPUs at once, with different experts on different GPUs (<b>expert parallelism</b>).</p>
+    </div>
+    <figure class="scroll">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Experts per block</th><th class="num">Used per token</th><th class="num">Parameters</th><th class="num">Active</th></tr></thead>
+        <tbody>
+          <tr class="me"><td>tinygpt (this page)</td><td class="num">8</td><td class="num">2</td><td class="num">2.4 M</td><td class="num">0.81 M</td></tr>
+          <tr><td>Mixtral 8x7B</td><td class="num">8</td><td class="num">2</td><td class="num">47 B</td><td class="num">13 B</td></tr>
+          <tr><td>Qwen3-235B-A22B</td><td class="num">128</td><td class="num">8</td><td class="num">235 B</td><td class="num">22 B</td></tr>
+          <tr><td>DeepSeek-V3</td><td class="num">256 + 1 shared</td><td class="num">8 + 1</td><td class="num">671 B</td><td class="num">37 B</td></tr>
+          <tr><td>Kimi K2</td><td class="num">384 + 1 shared</td><td class="num">8 + 1</td><td class="num">1,000 B</td><td class="num">32 B</td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <div class="cmds">
+      <p><code>python train.py --arch modern --moe 8</code><br>train it (8 experts per block, 2 per token)</p>
+      <p><code>python moe_lab.py</code><br>the routing, in your terminal</p>
+      <p><code>python moe_lab.py --layer 4</code><br>one letter, several experts: why</p>
+      <p><code>python chat.py --ckpt checkpoints/shakespeare-modern-moe8.pt</code><br>talk to it</p>
+    </div>
+    <p class="small" style="margin-top:20px">Code: <code>tinygpt/model.py</code> (<code>MoE</code>) · lesson: <code>docs/lessons/08-moe.md</code> · <a href="kvcache.html">lesson 4: the KV cache</a> · <a href="modern.html">lesson 3: the modern block</a></p>
+  </div>
+</footer>
+
+<script src="moe_model.js"></script>
+<script src="tinygpt.js"></script>
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+const show = c => c === "\n" ? "⏎" : c === " " ? "␣" : c;
+const M = window.TINYGPT_MODEL;
+if (!M || !window.TinyGPT) { $("routed").innerHTML = `<p class="status">The model file didn't load. Run <code>python scripts/export_moe_page.py</code>.</p>`; throw new Error("no model"); }
+const model = new TinyGPT(M), E = M.config.moe_experts, L = M.config.n_layer, N = M.config.block_size;
+const COLOURS = ["#257de0", "#f47230", "#00b894", "#ffe600", "#8e5bd6", "#e0457b", "#78be50", "#9c9c9c"];
+const ink = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return 0.3 * r + 0.6 * g + 0.1 * b > 140 ? "#111" : "#fff"; };
+const chip = (e, text) => `background:${COLOURS[e]};color:${ink(COLOURS[e])}`;
+$("key").innerHTML = COLOURS.slice(0, E).map((c, e) => `<span style="${chip(e)}">expert ${e + 1}</span>`).join("");
+
+// ---- the bench ---------------------------------------------------------------------------
+const EXAMPLES = {
+  "unseen Shakespeare": M.sample,
+  "a speaker's name": "ROMEO:\nBut soft, what light through yonder window breaks?\n\nJULIET:\nAy me!",
+  "modern English": "The router sends every character to two of eight experts.",
+  "numbers and code": "x = 42; if (x > 7) { print(x * 3); }",
+};
+$("examples").innerHTML += Object.keys(EXAMPLES).map(k => `<button class="chip" data-ex="${esc(k)}">${esc(k)}</button>`).join("");
+let routes = [], chars = [], sel = 0, block = 0, timer = null;
+function analyse() {
+  const ids = model.encode($("text").value);
+  routes = []; chars = [];
+  const t0 = performance.now();
+  for (let i = 0; i < ids.length; i += N) {   // one window of 128 at a time, as moe_lab.py does
+    const a = model.analyze(model.decode(ids.slice(i, i + N)));
+    routes.push(...a.routes); chars.push(...a.chars);
+  }
+  const dropped = [...$("text").value].length - ids.length;
+  $("status").textContent = ids.length ? `${ids.length} characters routed in ${Math.round(performance.now() - t0)} ms${dropped ? `; ${dropped} not in Shakespeare's 65 characters were skipped` : ""}.` : "Type something.";
+  sel = Math.min(sel, Math.max(0, chars.length - 1));
+  drawRouted(); drawSel();
+}
+function drawRouted() {
+  $("routed").innerHTML = Array.from({length: L}, (_, l) => `<div class="rline"><b>block ${l + 1}</b><div class="toks">${chars.map((c, i) => {
+    const e = routes[i][l].experts[0];
+    return `<button class="tk${i === sel ? " sel" : ""}${/\s/.test(c) ? " ws" : ""}" data-i="${i}" data-l="${l}" style="${chip(e)}" aria-label="${esc(c === "\n" ? "line break" : c)}: expert ${e + 1}">${esc(show(c))}</button>`;
+  }).join("")}</div></div>`).join("");
+}
+function drawSel() {
+  if (!chars.length) { $("probs").innerHTML = ""; $("desk").innerHTML = ""; return; }
+  const r = routes[sel][block], c = chars[sel];
+  for (const b of document.querySelectorAll("[data-b]")) b.setAttribute("aria-pressed", +b.dataset.b === block);
+  $("selTitle").innerHTML = `Character ${sel + 1}: <code>${esc(show(c))}</code>, block ${block + 1}`;
+  const ctx = chars.slice(Math.max(0, sel - 12), sel).map(show).join("");
+  $("selSub").innerHTML = `in “…${esc(ctx)}<b>${esc(show(c))}</b>”`;
+  // the sorting desk: router on top, 8 experts below, lines to the chosen two
+  const W = 360, ex = e => 22 + e * (W - 44) / (E - 1);
+  let out = `<rect x="${W / 2 - 52}" y="8" width="104" height="34" rx="8" fill="var(--ink)"/><text x="${W / 2}" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="var(--bg)">router</text>`;
+  r.experts.forEach((e, j) => {
+    out += `<path d="M${W / 2} 42 C ${W / 2} 90, ${ex(e)} 80, ${ex(e)} 122" fill="none" stroke="${COLOURS[e]}" stroke-width="${2 + 9 * r.weights[j]}" stroke-linecap="round"/>`;
+    out += `<text x="${ex(e)}" y="182" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">× ${r.weights[j].toFixed(2)}</text>`;
+  });
+  for (let e = 0; e < E; e++) {
+    const on = r.experts.includes(e);
+    out += `<rect x="${ex(e) - 17}" y="124" width="34" height="40" rx="6" fill="${on ? COLOURS[e] : "var(--plane2)"}" stroke="${on ? "none" : "var(--rule)"}"/>
+      <text x="${ex(e)}" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="${on ? ink(COLOURS[e]) : "var(--ink2)"}">${e + 1}</text>`;
+  }
+  $("desk").innerHTML = out;
+  $("deskCap").textContent = `The other ${E - r.experts.length} experts do no work for this character. Below: the router's probabilities, before the top ${r.experts.length} are rescaled to sum to 1.`;
+  const order = Array.from(r.probs.keys());
+  $("probs").innerHTML = order.map(e => `<div class="prow${r.experts.includes(e) ? " top" : ""}"><span>expert ${e + 1}</span><div class="t"><i style="width:${r.probs[e] * 100}%;background:${COLOURS[e]}"></i></div><em>${Math.round(r.probs[e] * 100)}%</em></div>`).join("");
+}
+$("routed").addEventListener("pointerover", e => { const t = e.target.closest("[data-i]"); if (t && e.pointerType === "mouse") { sel = +t.dataset.i; block = +t.dataset.l; mark(); } });
+$("routed").addEventListener("click", e => { const t = e.target.closest("[data-i]"); if (t) { sel = +t.dataset.i; block = +t.dataset.l; mark(); } });
+function mark() { for (const t of document.querySelectorAll(".tk.sel")) t.classList.remove("sel"); for (const t of document.querySelectorAll(`.tk[data-i="${sel}"]`)) t.classList.add("sel"); drawSel(); }
+$("blockChips").innerHTML += Array.from({length: L}, (_, l) => `<button class="chip" data-b="${l}">${l + 1}</button>`).join("");
+for (const b of document.querySelectorAll("[data-b]")) b.addEventListener("click", () => { block = +b.dataset.b; drawSel(); });
+$("text").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(analyse, 250); });
+for (const b of document.querySelectorAll("[data-ex]")) b.addEventListener("click", () => { $("text").value = EXAMPLES[b.dataset.ex]; sel = 0; analyse(); });
+
+// ---- 1 usage ----------------------------------------------------------------------------
+const S = M.stats;
+$("usage").innerHTML = S.blocks.map((b, l) => `<div class="urow"><b>block ${l + 1}</b><div class="ubar">${b.share.map((s, e) =>
+  `<i style="width:${s * 100}%;${chip(e)}" title="expert ${e + 1}: ${(s * 100).toFixed(1)}%">${s > 0.07 ? (s * 100).toFixed(0) + "%" : ""}</i>`).join("")}</div></div>`).join("");
+const spread = S.blocks.map(b => Math.max(...b.share) / Math.min(...b.share));
+$("usageCap").textContent = `Counting both picks, over ${S.chars.toLocaleString("en-US")} characters of unseen text. Perfectly even would be 12.5% each; here the busiest expert in a block gets ${Math.min(...spread).toFixed(1)}–${Math.max(...spread).toFixed(1)}× the share of the quietest. None starves.`;
+
+// ---- 2 favourites -------------------------------------------------------------------------
+$("follows").innerHTML = S.blocks.map((b, l) => `<div class="urow"><b>block ${l + 1}</b><div class="ubar" style="background:var(--plane2)">`
+  + `<i style="width:${b.follows_token * 100}%;background:var(--ink);color:var(--bg);justify-items:end;padding-right:8px">${Math.round(b.follows_token * 100)}%</i></div></div>`).join("");
+let favBlock = 0;
+$("favChips").innerHTML += Array.from({length: L}, (_, l) => `<button class="chip" data-f="${l}">${l + 1}</button>`).join("");
+function drawFav() {
+  for (const b of document.querySelectorAll("[data-f]")) b.setAttribute("aria-pressed", +b.dataset.f === favBlock);
+  const b = S.blocks[favBlock];
+  $("fav").innerHTML = b.favourites.map((f, e) => `<div class="frow"><span style="${chip(e)}">expert ${e + 1} · ${Math.round(b.top1[e] * 100)}%</span><div class="ftoks">${f.slice(0, 8).map(([t, s]) =>
+    `<span>${esc(show(t))}<small> ${Math.round(s * 100)}%</small></span>`).join("")}</div></div>`).join("");
+}
+for (const b of document.querySelectorAll("[data-f]")) b.addEventListener("click", () => { favBlock = +b.dataset.f; drawFav(); });
+
+// ---- 3 results ----------------------------------------------------------------------------
+const moeVal = M.history.val.at(-1), denseVal = M.dense.val.at(-1), gap = denseVal - moeVal;
+$("figLoss").textContent = moeVal.toFixed(3);
+$("figLossSub").textContent = `loss, dense ${denseVal.toFixed(3)}`;
+$("resultText").innerHTML = M.history.steps.at(-1) < 3000
+  ? `This model is still training (step ${M.history.steps.at(-1)}).`
+  : gap > 0 ? `The MoE ends <b>${gap.toFixed(3)} lower</b> (${moeVal.toFixed(3)} against ${denseVal.toFixed(3)}), and is ahead at every one of the 12 evaluations along the way: more knowledge for the same work per character.`
+  : `The MoE ends ${(-gap).toFixed(3)} higher (${moeVal.toFixed(3)} against ${denseVal.toFixed(3)}).`;
+const pb = [["dense: stored", 0.808, "--grey"], ["dense: used", 0.808, "--orange"], ["MoE: stored", M.params / 1e6, "--grey"], ["MoE: used", M.active / 1e6, "--blue"]];
+$("pbars").innerHTML = `<h3>Millions of parameters</h3>` + pb.map(([n, v, c]) => { const pct = v / 2.5 * 100, inside = pct > 50;   // a long bar carries its number inside
+  return `<div class="pb"><span>${n}</span><div class="t"><i style="width:${pct}%;background:var(${c})"></i><em style="${inside ? `right:${100 - pct}%;color:#fff` : `left:${pct}%`}">${v.toFixed(2)}M</em></div></div>`; }).join("");
+function drawLoss() {
+  const svg = $("loss"), W = svg.clientWidth, H = svg.clientHeight, Lp = 38, B = 26;
+  if (!W) return;
+  const lo = 1.4, hi = 2.0, x = s => Lp + (W - Lp - 12) * (s - 250) / 2750, y = v => 8 + (H - B - 8) * (hi - Math.min(v, hi)) / (hi - lo);
+  let out = [1.4, 1.6, 1.8, 2.0].map(v => `<line x1="${Lp}" x2="${W - 12}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${Lp - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v.toFixed(1)}</text>`).join("");
+  out += [500, 1500, 2500].map(s => `<text x="${x(s)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--ink2)">${W < 400 ? s / 1000 + "k" : "step " + s}</text>`).join("");
+  for (const [h, c] of [[M.dense, "--orange"], [M.history, "--blue"]]) {
+    const pts = h.steps.map((s, i) => [s, h.val[i]]).filter(([s]) => s >= 250);
+    out += `<path d="${pts.map(([s, v], i) => `${i ? "L" : "M"}${x(s).toFixed(1)} ${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(${c})" stroke-width="2.4"/>`;
+    const [s, v] = pts.at(-1);
+    out += `<circle cx="${x(s)}" cy="${y(v)}" r="4.5" fill="var(${c})"/><text x="${x(s) - 8}" y="${y(v) + (c === "--blue" ? 18 : -9)}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)">${v.toFixed(3)}</text>`;
+  }
+  svg.innerHTML = out;
+}
+const ro = new ResizeObserver(drawLoss);
+ro.observe($("loss"));
+
+$("text").value = EXAMPLES["a speaker's name"];
+analyse(); drawFav(); drawLoss();
+}
+</script>
+</body>
+</html>

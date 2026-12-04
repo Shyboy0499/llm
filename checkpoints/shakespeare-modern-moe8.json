@@ -3,19 +3,46 @@
   0,
   250,
   500,
-  750
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
  ],
  "train": [
   4.2033,
   1.7937,
   1.5411,
-  1.4466
+  1.4466,
+  1.3813,
+  1.3437,
+  1.311,
+  1.2906,
+  1.2732,
+  1.2502,
+  1.2356,
+  1.2216,
+  1.2243
  ],
  "val": [
   4.2028,
   1.8891,
   1.7083,
-  1.6403
+  1.6403,
+  1.5854,
+  1.5669,
+  1.5307,
+  1.5304,
+  1.5012,
+  1.5072,
+  1.4937,
+  1.4733,
+  1.4829
  ],
  "samples": [
   {
@@ -25,6 +52,26 @@
   {
    "step": 500,
    "text": "The but by have starp for for say they have.\n\nKING EDWARD:\n'Tis no cause undeed;\nWe charge and the lovertes our pleasure\nAnd sirrong away, set be he comes, therefore.\n\nDUKE VINCENTIO:\nThe earch me?\n\nQUEEN ELIZABETH:\nAnd sfend how thou knave"
+  },
+  {
+   "step": 1000,
+   "text": "\nFirst Citizen: I am bigged me, sir, for I am doath:\nAnd was the rest had had me cels him hands tongue,\nAnd I can so man shall brother, and fly\nAs what true peaced father think you so present;\nRemedy to this head doth between thine with his"
+  },
+  {
+   "step": 1500,
+   "text": "I am the leave's time, as they be mutiny.\nThey are the I make here for this persuade\nLeave to be born more. Whose shall not with a mind of this eyes?\n\nCOMINIUS:\nHarge the way.\n\nMENENIUS:\nI was in land, to my will I can lose\nShall I have a h"
+  },
+  {
+   "step": 2000,
+   "text": "\nWent the seal means and one that said with the sea;\nAnd my creature dead back of will loy-morrow.\n\nPRINCE EDWARD:\nSay there come the confessor, therein still there;\nAnd have I see him to person, I draw to warrior:\nHe shall call him a flowe"
+  },
+  {
+   "step": 2500,
+   "text": "\nAnd as a part of branch of king, but women shall\nbe well and seduced by the truster of foe!\n\nAUTOLYCUS:\nNow, my lord\nWill strange there?\n\nNORTHUMBERLAND:\nThat hath even you not?\n\nJULIET:\nI would not owe; set up it to the people.\n\nSecond Mu"
+  },
+  {
+   "step": 3000,
+   "text": "Mend him at our part is conjured. I thought you\nIs counsel that is greater, and lay my lord,\nAnd lay that is neither.\n\nQUEEN ELIZABETH:\nAnd thus I know a cheek to each until resists\nRetires the season of father, I will not\nCheap more deeds "
   }
  ],
  "data": "data/shakespeare.txt",
@@ -34,6 +81,15 @@
   4.2028,
   1.8891,
   1.7083,
-  1.6403
+  1.6403,
+  1.5854,
+  1.5669,
+  1.5307,
+  1.5304,
+  1.5012,
+  1.5072,
+  1.4937,
+  1.4733,
+  1.4829
  ]
 }

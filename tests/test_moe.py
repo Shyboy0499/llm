@@ -74,11 +74,14 @@ class TestMoeLab(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             moe_lab.show_route(tok, ids[:32], moe_lab.route(model, ids[:32]), 4)
-            moe_lab.show_usage(choices, 4, 2)
+            moe_lab.show_usage(ids, choices, 4, 2)
             moe_lab.show_experts(tok, ids, choices, 2, 4)
             moe_lab.show_contexts(tok, ids, choices, 2, None)
             moe_lab.show_contexts(tok, ids, choices, 1, "a")
         self.assertIn("contexts", out.getvalue())
+        # a router that always picks the same expert for the same token follows it 100%
+        self.assertEqual(moe_lab.follows_token([1, 2, 1, 2], torch.tensor([3, 0, 3, 0])), 1.0)
+        self.assertEqual(moe_lab.follows_token([1, 1, 1, 1], torch.tensor([3, 3, 0, 1])), 0.5)
 
 
 if __name__ == "__main__":

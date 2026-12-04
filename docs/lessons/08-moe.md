@@ -18,6 +18,11 @@ python moe_lab.py --layer 4 --char e       # where block 4 sends the letter e, a
 python chat.py --ckpt checkpoints/shakespeare-modern-moe8.pt
 ```
 
+> **Interactive version:** open [`docs/explainer/moe.html`](../explainer/moe.html)
+> in a browser (it works offline). The trained model runs in the page: type
+> any text and see which experts each block sends every character to, and
+> how sure the router was.
+
 ---
 
 ## 1 · The idea: more parameters, same work per token
@@ -94,13 +99,68 @@ under-used experts and lower it on over-used ones.
 
 ## 4 · Results
 
-MOE_RESULTS
+Same data, same 3,000 steps of 32 × 128 characters, and the same arithmetic
+per token as lesson 3's dense modern model:
+
+![Validation loss of the dense and MoE models, and their parameters](../images/moe_vs_dense.png)
+
+| | dense modern (lesson 3) | MoE, 8 experts, top 2 |
+|---|---|---|
+| validation loss at step 500 | 1.786 | 1.708 |
+| validation loss at step 3,000 | 1.510 | **1.483** |
+| training loss at step 3,000 | 1.286 | 1.224 |
+
+The MoE is ahead at every one of the 12 evaluations, by 0.02 to 0.08: three
+times the parameters, for the same work per token. Two things to notice:
+
+- **The lead shrinks** (0.078 at step 500, 0.027 at the end). Both models
+  are approaching what 1 MB of Shakespeare can teach.
+- **The gap in training loss (0.062) is twice the gap in validation loss.**
+  Part of the extra capacity went into memorising this small text rather than
+  into anything that carries over to unseen lines. Real MoEs train on
+  trillions of tokens, where there's always more to learn than to memorise:
+  that's where their extra parameters pay off.
+
+One run each, like lesson 3's ablations, so the exact size of the gap would
+wobble with another seed; that it holds at every evaluation is the solid part.
 
 ## 5 · What did the experts learn?
 
 ![Routing in the terminal](../images/terminal_moe.png)
 
-MOE_SPECIALISATION
+Nobody told the experts what to do. Routers and experts started random, and
+the only signal was the loss. Still, a pattern appears (expert numbers as
+`moe_lab.py` shows them):
+
+**Block 1 sorts by letter.** Its experts split the alphabet among themselves
+almost cleanly. Expert 7 takes r, l, d, k, the colon and capital T and R
+(98-100% of each); expert 6 takes n, u, h, full stops and apostrophes;
+expert 4 takes t, y, commas and capital A. 87% of tokens go to the expert
+their character usually gets. In block 1 a token's vector is still mostly
+*which character it is*, so that's what the router can go on.
+
+**Later blocks sort by context.** By block 4 that share falls to 65%:
+
+```
+  block 1   ██████████████████████████▏     87%
+  block 2   ██████████████████████▌         75%
+  block 3   █████████████████████▍          71%
+  block 4   ███████████████████▍            65%
+```
+
+Some block 4 experts still own something easy to name: expert 7 takes 99% of
+spaces; expert 2 takes line breaks and the capitals that start a line or a
+speaker's name (⏎ 89%, W 96%, H 76%); expert 8 takes capital vowels. But
+common letters are now split. The letter r goes to four experts, and the
+contexts view finds the clue: expert 5 gets r's that follow an e (*whereby*,
+*chamber*), expert 4 the r's that end a word (*wear*, *your*). The
+character's own vector is identical every time; what differs is what
+attention has mixed into it on the way to block 4.
+
+Mistral found the same in Mixtral: experts don't line up with topics like
+biology or philosophy, but with syntax, such as Python's `self` or
+indentation. Experts specialise in whatever helps predict the next token,
+which is rarely a neat human category.
 
 ## 6 · The catch
 

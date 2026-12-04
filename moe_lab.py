@@ -91,7 +91,16 @@ def show_route(tok, ids, choices, n_experts):
     print()
 
 
-def show_usage(choices, n_experts, top_k):
+def follows_token(ids: list[int], top: torch.Tensor) -> float:
+    """Share of tokens whose top expert is the one their token usually gets.
+    1.0: the router decides by the token alone; lower: by its context too."""
+    per_token = defaultdict(Counter)
+    for i, e in zip(ids, top.tolist()):
+        per_token[i][e] += 1
+    return sum(max(c.values()) for c in per_token.values()) / len(ids)
+
+
+def show_usage(ids, choices, n_experts, top_k):
     print(term.rule("usage: does each router spread its tokens?"))
     print(term.dim(f"  Share of tokens sent to each expert (counting all {top_k} picks). "
                    f"Perfectly even = {100 / n_experts:.1f}% each."))
@@ -102,6 +111,14 @@ def show_usage(choices, n_experts, top_k):
         print(f"  block {layer:<3} {cells}")
     print(term.dim("  Without the balancing loss, a router tends to send almost everything to"))
     print(term.dim("  one or two experts, and the others never learn (try --moe-aux 0 in training)."))
+    print()
+    print(term.dim("  Does a router decide by the token itself, or by its context? Share of tokens"))
+    print(term.dim("  whose top expert is the one that token usually gets:"))
+    for layer, c in enumerate(choices, 1):
+        f = follows_token(ids, c[:, 0])
+        print(f"  block {layer:<3} {term.bar(f, 30)} {100 * f:3.0f}%")
+    print(term.dim("  Early blocks sort mostly by the character; later ones, once attention has"))
+    print(term.dim("  mixed in the context, send the same character to different experts."))
     print()
 
 
@@ -201,7 +218,7 @@ def main():
 
     sample = tok.encode(val_text[:30000], skip_unknown=True)
     choices = route_long(model, sample)
-    show_usage(choices, n_experts, top_k)
+    show_usage(sample, choices, n_experts, top_k)
     layer = max(1, min(args.layer, len(choices)))
     show_experts(tok, sample, choices, layer, n_experts)
     show_contexts(tok, sample, choices, layer, args.char)

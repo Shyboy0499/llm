@@ -109,7 +109,7 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | [5 · Scaling up](docs/lessons/05-scaling.md) | a scaling-law experiment; mixed precision and the switches for GPUs | `python scripts/scaling.py` |
 | [6 · Running GPT-2](docs/lessons/06-gpt2.md) | OpenAI's 124M-parameter model, in our code, offline | `python gpt2_lab.py lens` |
 | [7 · Base model to assistant](docs/lessons/07-sft.md) | supervised fine-tuning: GPT-2 learns to answer | `python sft.py --compare` |
-| [8 · Mixture of experts](docs/lessons/08-moe.md) | a router and 8 experts per block, as in DeepSeek and Kimi | `python moe_lab.py` |
+| [8 · Mixture of experts](docs/lessons/08-moe.md) | a router and 8 experts per block, as in DeepSeek and Kimi | `python moe_lab.py` · [interactive page](docs/explainer/moe.html) |
 
 ## Train on anything
 
@@ -155,7 +155,7 @@ moe_lab.py         which expert each token goes to (lesson 8)
 scripts/           figures, the scaling experiment, data for the interactive pages, downloads
 docs/GUIDE.md      the guide (lesson 1)
 docs/lessons/      lessons 2 onward
-docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html; offline)
+docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html, moe.html; offline)
 data/              Tiny Shakespeare (public domain, 1.1 MB)
 checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
                    -modern-moe8 (lesson 8); gpt2.pt (lesson 6) and gpt2-chat.pt (lesson 7) appear
@@ -175,7 +175,7 @@ the big models work:
 5. **Scale up**: more data, a bigger model, training on a GPU (Colab or Apple Silicon)
 6. ✅ **Load real weights**: run GPT-2 (124M) in *our* code, fully offline ([lesson](docs/lessons/06-gpt2.md))
 7. **From base model to assistant**: fine-tune on conversations (SFT)
-8. **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token
+8. ✅ **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token ([lesson](docs/lessons/08-moe.md))
 
 ## Credits
 

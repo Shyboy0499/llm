@@ -12,6 +12,7 @@ checkpoints/*
 !checkpoints/shakespeare-bpe.json
 !checkpoints/shakespeare-modern.pt
 !checkpoints/shakespeare-modern.json
+!checkpoints/shakespeare-modern-moe8.pt
 !checkpoints/shakespeare-modern-moe8.json
 # Loss histories of the lesson 3 and lesson 5 experiments, so their figures can be redrawn
 !checkpoints/ablation-*.json

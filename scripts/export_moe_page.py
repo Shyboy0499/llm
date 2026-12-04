@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from export_explainer import pack_weights  # noqa: E402
-from moe_lab import route_long  # noqa: E402
+from moe_lab import follows_token, route_long  # noqa: E402
 from tinygpt import load_checkpoint  # noqa: E402
 from tinygpt.data import load_text, split_text  # noqa: E402
 
@@ -49,6 +49,7 @@ def routing_stats(model, tok, text: str) -> dict:
         top1 = torch.bincount(c[:, 0], minlength=n_experts).float()
         blocks.append({"share": [round(s, 4) for s in share],
                        "top1": [round(s, 4) for s in (top1 / top1.sum()).tolist()],
+                       "follows_token": round(follows_token(ids, c[:, 0]), 4),
                        "favourites": favourites})
     return {"chars": len(ids), "blocks": blocks}
 
