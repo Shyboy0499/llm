@@ -164,7 +164,25 @@ Seek you have King Henry is any of my lord,
 And I will not be to such a time to know.
 ```
 
-## 7 · In the code
+## 7 · Which part matters?
+
+The modern block changes several things at once. To see what each is worth,
+train GPT-2's block with **one** modern part swapped in, and nothing else:
+
+```bash
+python train.py --norm rmsnorm --out checkpoints/ablation-rmsnorm.pt
+python train.py --mlp swiglu   --out checkpoints/ablation-swiglu.pt
+python train.py --pos rope     --out checkpoints/ablation-rope.pt
+```
+
+Researchers call this an **ablation**: remove (or add) one part, keep
+everything else fixed, measure.
+
+![GPT-2's block with one modern part at a time](../images/modern_ablations.png)
+
+ABLATION_NOTES
+
+## 8 · In the code
 
 | File | What changed |
 |---|---|

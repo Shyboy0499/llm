@@ -53,5 +53,33 @@ class TestMoE(unittest.TestCase):
             self.assertEqual(fast, slow)
 
 
+class TestMoeLab(unittest.TestCase):
+    def test_every_view_runs(self):
+        import contextlib
+        import io
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        import moe_lab
+        from tinygpt.tokenizer import CharTokenizer
+
+        tok = CharTokenizer.from_text("the cat sat on the mat. ")
+        torch.manual_seed(0)
+        cfg = dict(CFG, vocab_size=tok.vocab_size)
+        model = GPT(GPTConfig(**cfg, moe_experts=4, moe_top_k=2)).eval()
+        ids = tok.encode("the cat sat on the mat. " * 6)
+        choices = moe_lab.route_long(model, ids)
+        self.assertEqual(len(choices), 2)
+        self.assertEqual(choices[0].shape, (len(ids), 2))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            moe_lab.show_route(tok, ids[:32], moe_lab.route(model, ids[:32]), 4)
+            moe_lab.show_usage(choices, 4, 2)
+            moe_lab.show_experts(tok, ids, choices, 2, 4)
+            moe_lab.show_contexts(tok, ids, choices, 2, None)
+            moe_lab.show_contexts(tok, ids, choices, 1, "a")
+        self.assertIn("contexts", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,11 +4,13 @@ LESSON 8 in the terminal: watch a mixture-of-experts model route its tokens.
     python moe_lab.py                         # the included MoE model, on unseen Shakespeare
     python moe_lab.py "ROMEO: But soft, what light through yonder window breaks?"
     python moe_lab.py --layer 3               # which tokens each expert of block 3 takes
+    python moe_lab.py --layer 4 --char e      # where the letter e goes, and why
 
-Three views:
+Four views:
   route     the text once per block, each token coloured by the expert it was sent to
   usage     how evenly each block's router spreads tokens over its experts
   experts   each expert's favourite tokens: what it specialised in, with nobody telling it to
+  contexts  one character, several experts: the router reads the context, not just the character
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ def parse_args():
     p.add_argument("text", nargs="?", help="text to route (default: a passage the model never trained on)")
     p.add_argument("--ckpt", default="checkpoints/shakespeare-modern-moe8.pt")
     p.add_argument("--layer", type=int, default=1, help="block for the 'experts' view (1 = first)")
+    p.add_argument("--char", help="for the 'contexts' view (default: the character its block splits most)")
     p.add_argument("--data", default="data/shakespeare.txt")
     return p.parse_args()
 
@@ -124,6 +127,60 @@ def show_experts(tok, ids, choices, layer: int, n_experts: int):
     print()
 
 
+def show_contexts(tok, ids, choices, layer: int, char: str | None, per_expert: int = 3):
+    """Snippets where one character went to each expert: what in the context decides it."""
+    c = choices[layer - 1][:, 0].tolist()
+    totals = Counter(ids)
+    if char:
+        target = tok.encode(char, skip_unknown=True)
+        if len(target) != 1:
+            print(term.dim(f"  --char must be one token; {char!r} is {len(target)}."))
+            return
+        target = target[0]
+    else:   # the frequent token whose routing is most evenly split: the most interesting one
+        def spread(i):
+            got = Counter(e for t, e in zip(ids, c) if t == i)
+            return 1 - max(got.values()) / sum(got.values())
+        target = max((i for i, n in totals.most_common(20) if tok.token_str(i).strip()), key=spread)
+    where = defaultdict(list)
+    for pos, (t, e) in enumerate(zip(ids, c)):
+        if t == target:
+            where[e].append(pos)
+    shown = term.show_text(tok.token_str(target))
+    print(term.rule(f"contexts: where block {layer} sends {shown!r}"))
+    print(term.dim(f"  The same character, {totals[target]:,} times. Its own vector is the same every time; what"))
+    print(term.dim(f"  differs is the context that attention has mixed into it by block {layer}."))
+    for e in sorted(where, key=lambda e: -len(where[e]))[:4]:
+        positions = where[e]
+        step = max(1, len(positions) // per_expert)   # spread the examples through the text
+        snippets = []
+        for pos in positions[::step][:per_expert]:
+            before = "".join(term.show_text(tok.token_str(i)) for i in ids[max(0, pos - 10): pos])
+            after = "".join(term.show_text(tok.token_str(i)) for i in ids[pos + 1: pos + 4])
+            snippets.append(term.dim(before.rjust(10)) + chip(shown, e) + term.dim(after.ljust(3)))
+        share = len(positions) / totals[target]
+        print(f"  {chip(f' expert {e + 1} ', e)} {100 * share:4.0f}%   " + "   ".join(snippets)
+              + "   " + term.dim(clue(tok, ids, positions, [p for ps in where.values() for p in ps])))
+    print(term.dim("  The clue is the neighbour that is most over-represented in each expert's share."))
+    print()
+
+
+def clue(tok, ids, mine: list[int], everyone: list[int]) -> str:
+    """The neighbouring token that sets this expert's occurrences apart from all occurrences."""
+    best, text = 0.0, ""
+    for side, offset in (("after", -1), ("before", 1)):
+        def shares(positions):
+            n = Counter(ids[p + offset] for p in positions if 0 <= p + offset < len(ids))
+            total = sum(n.values()) or 1
+            return {i: k / total for i, k in n.items()}
+        here, overall = shares(mine), shares(everyone)
+        for i, s in here.items():
+            if s >= 0.25 and s - overall.get(i, 0) > best:
+                best = s - overall.get(i, 0)
+                text = f"{side} {term.show_text(tok.token_str(i))}: {100 * s:.0f}% (all: {100 * overall.get(i, 0):.0f}%)"
+    return text
+
+
 def main():
     args = parse_args()
     if not Path(args.ckpt).exists():
@@ -145,7 +202,9 @@ def main():
     sample = tok.encode(val_text[:30000], skip_unknown=True)
     choices = route_long(model, sample)
     show_usage(choices, n_experts, top_k)
-    show_experts(tok, sample, choices, max(1, min(args.layer, len(choices))), n_experts)
+    layer = max(1, min(args.layer, len(choices)))
+    show_experts(tok, sample, choices, layer, n_experts)
+    show_contexts(tok, sample, choices, layer, args.char)
 
 
 if __name__ == "__main__":

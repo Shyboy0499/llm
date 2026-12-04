@@ -11,6 +11,8 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`tokenizer_lab.py`**: see text cut into tokens the way GPT and Llama do it (lesson 2)
 - **`kv_cache_race.py`**: generation with and without a KV cache, racing (lesson 4)
 - **`gpt2_lab.py`**: OpenAI's GPT-2 running in this code: watch its answer form layer by layer (lesson 6)
+- **`sft.py`**: fine-tune GPT-2 into an assistant that answers questions, on a CPU (lesson 7)
+- **`moe_lab.py`**: a mixture-of-experts model, coloured by which expert each token went to (lesson 8)
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
@@ -104,7 +106,10 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | [2 · A real tokenizer](docs/lessons/02-tokenizer.md) | byte-pair encoding, as in GPT, Llama, DeepSeek | `python tokenizer_lab.py --explain " gentleman"` · [interactive page](docs/explainer/tokenizer.html) |
 | [3 · The modern block](docs/lessons/03-modern-block.md) | RMSNorm, SwiGLU, RoPE, grouped-query attention | `python train.py --arch modern` |
 | [4 · The KV cache](docs/lessons/04-kv-cache.md) | generation that doesn't redo work | `python kv_cache_race.py` |
+| [5 · Scaling up](docs/lessons/05-scaling.md) | a scaling-law experiment; mixed precision and the switches for GPUs | `python scripts/scaling.py` |
 | [6 · Running GPT-2](docs/lessons/06-gpt2.md) | OpenAI's 124M-parameter model, in our code, offline | `python gpt2_lab.py lens` |
+| [7 · Base model to assistant](docs/lessons/07-sft.md) | supervised fine-tuning: GPT-2 learns to answer | `python sft.py --compare` |
+| [8 · Mixture of experts](docs/lessons/08-moe.md) | a router and 8 experts per block, as in DeepSeek and Kimi | `python moe_lab.py` |
 
 ## Train on anything
 
@@ -135,6 +140,7 @@ tinygpt/
   bpe.py           byte-pair encoding: sub-word tokens (lesson 2)
   model.py         the transformer: attention, MLP, block, GPT, KV cache, generation
   gpt2.py          load OpenAI's GPT-2 weights and tokenizer (lesson 6)
+  chat_template.py the conversation layout and the answers-only loss mask (lesson 7)
   data.py          text -> training batches
   checkpoint.py    save / load a trained model
   term.py          terminal drawing: heatmaps, bars, sparklines
@@ -144,13 +150,16 @@ peek.py            look inside a model in the terminal
 tokenizer_lab.py   watch text become tokens (lesson 2)
 kv_cache_race.py   generation with and without a KV cache (lesson 4)
 gpt2_lab.py        inside GPT-2: logit lens, facts, sampling strategies (lesson 6)
-scripts/           figures, data for the interactive pages, GPT-2 download and conversion
+sft.py             fine-tune GPT-2 on questions and answers (lesson 7)
+moe_lab.py         which expert each token goes to (lesson 8)
+scripts/           figures, the scaling experiment, data for the interactive pages, downloads
 docs/GUIDE.md      the guide (lesson 1)
 docs/lessons/      lessons 2 onward
 docs/explainer/    interactive pages (open index.html or tokenizer.html; run offline)
 data/              Tiny Shakespeare (public domain, 1.1 MB)
-checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3);
-                   gpt2.pt appears here after lesson 6's download (not in git: 500 MB)
+checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
+                   -modern-moe8 (lesson 8); gpt2.pt (lesson 6) and gpt2-chat.pt (lesson 7) appear
+                   here when you make them (not in git: 500 MB each)
 tests/             python -m unittest discover tests
 ```
 

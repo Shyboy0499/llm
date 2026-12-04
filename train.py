@@ -78,6 +78,12 @@ def parse_args():
     p.add_argument("--eval-iters", type=int, default=40, help="batches averaged per measurement")
     p.add_argument("--sample-interval", type=int, default=500, help="print a text sample every N steps")
     p.add_argument("--device", default="auto", help="auto, cpu, cuda or mps")
+    # Lesson 5: the switches that matter once you train on a GPU.
+    p.add_argument("--grad-accum", type=int, default=1, metavar="N",
+                   help="split each batch into N pieces run one after another: same result, 1/N the memory")
+    p.add_argument("--amp", action="store_true",
+                   help="mixed precision: do the heavy maths in bfloat16 (much faster on modern GPUs)")
+    p.add_argument("--compile", action="store_true", help="torch.compile the model: fuse operations (GPU)")
     p.add_argument("--seed", type=int, default=1337)
     args = p.parse_args()
     for key, value in PRESETS[args.preset].items():
@@ -241,6 +247,22 @@ def main():
         optimizer.load_state_dict(ckpt["optimizer"])
 
     print_header(model, tokenizer, args, device, len(train_data), len(val_data), start_step, chars_per_token)
+    # Lesson 5: torch.compile returns a faster version of the same model
+    # (sharing its weights); `model` itself is what gets saved.
+    fast_model = torch.compile(model) if args.compile else model
+    # Mixed precision: bfloat16 where the hardware has it. Older GPUs (like
+    # Colab's free T4) only have float16, whose small range needs the loss
+    # scaled up before backprop so tiny gradients don't round to zero.
+    kind = device.split(":")[0]
+    half = torch.float16 if kind == "cuda" and not torch.cuda.is_bf16_supported() else torch.bfloat16
+    amp = torch.autocast(device_type=kind, dtype=half, enabled=args.amp)
+    use_scaler = args.amp and half == torch.float16
+    if hasattr(torch.amp, "GradScaler"):   # PyTorch 2.3+
+        scaler = torch.amp.GradScaler(kind, enabled=use_scaler)
+    else:
+        scaler = torch.cuda.amp.GradScaler(enabled=use_scaler)
+    if args.batch_size % args.grad_accum:
+        raise SystemExit("--batch-size must be divisible by --grad-accum")
 
     def checkpoint(step):
         save_checkpoint(out_path, model, tokenizer, history, optimizer, step)
@@ -275,12 +297,17 @@ def main():
             # ---- the actual learning: five lines -------------------------
             for group in optimizer.param_groups:
                 group["lr"] = learning_rate(step, args)
-            x, y = get_batch(train_data, model.cfg.block_size, args.batch_size, device)  # 1. data
-            _, loss, _ = model(x, y)                                                     # 2-3. predict, score
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()                                                              # 4. backprop
+            for _ in range(args.grad_accum):  # usually once; more pieces = less memory (lesson 5)
+                x, y = get_batch(train_data, model.cfg.block_size,
+                                 args.batch_size // args.grad_accum, device)            # 1. data
+                with amp:
+                    _, loss, _ = fast_model(x, y)                                        # 2-3. predict, score
+                scaler.scale(loss / args.grad_accum).backward()                          # 4. backprop
+            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)                     # (safety: cap huge updates)
-            optimizer.step()                                                             # 5. update weights
+            scaler.step(optimizer)                                                       # 5. update weights
+            scaler.update()
             # ------------------------------------------------------------------
     except KeyboardInterrupt:
         print(term.accent(f"\n  stopped at step {step}, saving..."))
@@ -291,6 +318,14 @@ def main():
     print(f"  validation loss  {term.sparkline(history['val'], 60)}  "
           f"{first:.2f} -> {term.bold(f'{last:.2f}')}")
     print(f"  saved to {term.bold(str(out_path))}  ({time.time() - t0:.0f}s)")
+    # Lesson 5: training compute is about 6 x parameters x tokens floating-point
+    # operations (2 for the forward pass, 4 for the backward pass).
+    tokens = (step - start_step) * args.batch_size * model.cfg.block_size
+    seconds = max(time.time() - t0, 1e-9)
+    active = model.active_params()
+    print(term.dim(f"  read {tokens:,} tokens, {tokens / seconds:,.0f} per second; "
+                   f"compute ≈ 6 × {active:,} params × tokens = {6 * active * tokens:.2e} FLOPs "
+                   f"({6 * active * tokens / seconds / 1e9:.1f} GFLOP/s)"))
     flag = "" if str(out_path) == "checkpoints/shakespeare.pt" else f" --ckpt {out_path}"
     print(term.dim(f"  next:  python chat.py{flag}      talk to it"))
     print(term.dim(f"         python peek.py \"ROMEO:\"{flag}   look inside it"))

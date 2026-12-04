@@ -1,7 +1,7 @@
 """
-Figures for lessons 2-4 (docs/lessons/*.md), all from the real code and models.
+Figures for lessons 2-5 (docs/lessons/*.md), all from the real code and models.
 
-    python scripts/lesson_figures.py 2 3 4     # needs matplotlib
+    python scripts/lesson_figures.py 2 3 4 5   # needs matplotlib
 
 Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
 checkpoints/shakespeare-modern.pt (train them with train.py first).
@@ -270,9 +270,11 @@ def ablations():
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), gridspec_kw={"width_ratios": [1.1, 1]})
     ax = axes[0]
     colours = {ABLATIONS[0][1]: NEUTRAL, ABLATIONS[-1][1]: ORANGE}
+    singles = [r for r in runs if r[1] not in colours]
+    best = min(singles, key=lambda r: r[0]["val"][-1], default=None)
     for h, label in runs:
         c = colours.get(label, BLUE)
-        lw, alpha = (2.2, 1.0) if label in colours or "RoPE" in label else (1.4, 0.55)
+        lw, alpha = (2.2, 1.0) if label in colours or (best and label == best[1]) else (1.4, 0.55)
         ax.plot(h["steps"][1:], h["val"][1:], color=c, lw=lw, alpha=alpha, label=label)
     ax.set_xlabel("training step")
     ax.set_ylabel("validation loss (characters)")
@@ -290,9 +292,13 @@ def ablations():
     ax.set_xlim(lo, max(finals) + 0.04)
     ax.set_xlabel("final validation loss (lower is better)")
     ax.grid(axis="y", visible=False)
-    best = min(runs[1:-1], key=lambda r: r[0]["val"][-1], default=None)
-    if best:
-        ax.set_title(f"{best[1].replace('+ ', '').replace(' only', '')} alone gives most of the gain")
+    by_label = {label: h["val"][-1] for h, label in runs}
+    old, new = by_label.get(ABLATIONS[0][1]), by_label.get(ABLATIONS[-1][1])
+    if best and old and new and old > new:
+        share = (old - best[0]["val"][-1]) / (old - new)   # how much of the full gain one part gives
+        part = best[1].replace("+ ", "").replace(" only", "")
+        ax.set_title(f"{part} alone gives {share:.0%} of the gain" if share < 0.95 else
+                     f"{part} alone gives (almost) all the gain")
     fig.tight_layout()
     save(fig, "modern_ablations.png")
 
@@ -373,8 +379,44 @@ def cache_speed():
     return totals
 
 
+# ---------------------------------------------------------------- lesson 5 --
+def number_formats():
+    """How float32, float16 and bfloat16 spend their bits."""
+    from matplotlib.patches import Rectangle
+    formats = [("float32", 8, 23, "3.4 × 10³⁸", "0.100000001", "4 bytes"),
+               ("float16", 5, 10, "65,504", "0.0999756", "2 bytes"),
+               ("bfloat16", 8, 7, "3.4 × 10³⁸", "0.100098", "2 bytes")]
+    fig, ax = plt.subplots(figsize=(11, 4.3))
+    ax.set_xlim(-6.5, 46)
+    ax.set_ylim(-0.7, 3.95)
+    ax.axis("off")
+    unit = 1.0
+    for row, (name, exp, man, biggest, tenth, size) in enumerate(formats):
+        y = (2 - row) * 1.3
+        ax.text(-0.6, y + 0.35, name, ha="right", va="center", fontsize=12, fontweight="bold", color=INK)
+        ax.text(-0.6, y + 0.02, size, ha="right", va="center", fontsize=9.5, color=INK2)
+        x = 0.0
+        for count, colour, label in [(1, NEUTRAL, "sign"), (exp, ORANGE, f"exponent: {exp} bits"),
+                                     (man, BLUE, f"precision: {man} bits")]:
+            for k in range(count):
+                ax.add_patch(Rectangle((x + k * unit, y), unit * 0.9, 0.7, color=colour, lw=0))
+            if count > 1:
+                ax.text(x + count * unit / 2, y + 0.82, label, ha="center", va="bottom", fontsize=9, color=INK2)
+            x += count * unit
+        ax.text(33.5, y + 0.35, biggest, ha="left", va="center", fontsize=11, color=INK)
+        ax.text(40.5, y + 0.35, tenth, ha="left", va="center", fontsize=11, color=INK)
+    ax.text(33.5, 3.75, "largest number", ha="left", fontsize=9.5, color=INK2)
+    ax.text(40.5, 3.75, "0.1 is stored as", ha="left", fontsize=9.5, color=INK2)
+    ax.text(-6.4, -0.5, "Exponent bits set the range (how big or small a number can be); precision bits set how many "
+            "digits are kept.\nbfloat16 keeps float32's range and drops precision: training rarely needs the "
+            "digits, but it does need the range.", fontsize=9.5, color=INK2, va="center")
+    ax.set_title("Mixed precision: the same number in 32 and 16 bits", loc="left", x=0.0)
+    fig.tight_layout()
+    save(fig, "number_formats.png")
+
+
 def main():
-    lessons = set(sys.argv[1:]) or {"2", "3", "4"}
+    lessons = set(sys.argv[1:]) or {"2", "3", "4", "5"}
     IMAGES.mkdir(parents=True, exist_ok=True)
     if "2" in lessons:
         bpe_compression()
@@ -385,6 +427,8 @@ def main():
         if (ROOT / "checkpoints/shakespeare-modern.json").exists():
             modern_vs_gpt2()
             ablations()
+    if "5" in lessons:
+        number_formats()
     if "4" in lessons:
         cache_work()
         print("cache speed (s):", cache_speed())
