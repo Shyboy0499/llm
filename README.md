@@ -174,7 +174,7 @@ the big models work:
 4. ✅ **Faster generation**: a KV cache in Python ([lesson](docs/lessons/04-kv-cache.md))
 5. **Scale up**: more data, a bigger model, training on a GPU (Colab or Apple Silicon)
 6. ✅ **Load real weights**: run GPT-2 (124M) in *our* code, fully offline ([lesson](docs/lessons/06-gpt2.md))
-7. **From base model to assistant**: fine-tune on conversations (SFT)
+7. ✅ **From base model to assistant**: fine-tune on conversations (SFT) ([lesson](docs/lessons/07-sft.md))
 8. ✅ **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token ([lesson](docs/lessons/08-moe.md))
 
 ## Credits

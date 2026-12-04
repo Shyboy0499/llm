@@ -18,8 +18,10 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-ligatures:none}
-/* JetBrains Mono would draw <| and |> as arrows; the markers must read as typed */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+/* JetBrains Mono would draw <| as an arrow; the markers must read as typed. (The font shorthand resets
+   these, so they can't simply be inherited.) */
+*{font-variant-ligatures:none!important;font-feature-settings:"calt" off,"liga" off!important}
 .band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
@@ -263,7 +265,10 @@ function drawLoss() {
 }
 
 // ------------------------------------------------------------ graded example
-let ex = 0, model = "before", selTok = -1;
+// open on the example where fine-tuning helped most
+const meanLoss = (e, m) => { const g = e.graded.map((x, i) => x ? e[m][i].loss : null).filter(v => v !== null); return g.reduce((a, b) => a + b, 0) / g.length; };
+let ex = D.examples.reduce((best, e, i, all) => meanLoss(e, "before") - meanLoss(e, "after") > meanLoss(all[best], "before") - meanLoss(all[best], "after") ? i : best, 0);
+let model = "before", selTok = -1;
 const show = t => t === "\n" ? "⏎" : t === "<|endoftext|>" ? "■ end" : t.replace(/\n/g, "⏎");
 $("exChips").innerHTML = D.examples.map((e, i) => `<button class="chip" data-x="${i}">example ${i + 1}</button>`).join("");
 for (const b of document.querySelectorAll("[data-x]")) b.addEventListener("click", () => { ex = +b.dataset.x; selTok = -1; drawEx(); });

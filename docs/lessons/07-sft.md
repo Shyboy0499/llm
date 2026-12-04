@@ -5,14 +5,14 @@ five more questions, or a forum signature. Claude and ChatGPT answer. The
 first step from one to the other is **supervised fine-tuning (SFT)**: keep
 training the same model, the same way, on examples of conversations. In
 this lesson we fine-tune GPT-2 on 12,000 questions and answers, on a CPU, in
-about half an hour, and compare it with the original.
+under an hour, and compare it with the original.
 
 📄 `sft.py` · `tinygpt/chat_template.py` · ▶ `python sft.py --compare`
 
 ```bash
 python scripts/download_sft_data.py    # once: databricks-dolly-15k (13 MB)
 python sft.py --show 2                 # how one example is laid out and graded
-python sft.py                          # fine-tune GPT-2 -> checkpoints/gpt2-chat.pt (~SFT_MINUTES min on CPU)
+python sft.py                          # fine-tune GPT-2 -> checkpoints/gpt2-chat.pt (~50 min on CPU)
 python sft.py --compare                # the same questions, before and after
 python chat.py --ckpt checkpoints/gpt2-chat.pt
 ```
@@ -124,13 +124,37 @@ Every 50 steps it asks the model a question it hasn't seen:
 
 ![The answer to one question as training goes](../images/terminal_sft_training.png)
 
-SFT_TRAINING_NOTES
+The answer changes at the first evaluation. By step 50 (400 examples, five
+minutes) the model answers "The capital of France is Paris" and writes
+`<|endoftext|>` to stop. The held-out loss says the same: most of its drop,
+from 2.83 to 2.50, comes in those 50 steps, and the other 450 only take it to
+2.41. Learning the *layout* is quick. After that there's little left to
+learn, because the knowledge was already in GPT-2.
+
+The training loss jumps around (between 2.2 and 2.7) because each step sees
+only 8 examples, some easy and some hard. The validation loss, on the same
+200 held-out examples every time, is the one to watch.
 
 ## 5 · Before and after
 
 ![The same questions, before and after fine-tuning](../images/terminal_sft_compare.png)
 
-SFT_AFTER_NOTES
+Four of the six are now answers that stop by themselves. Look at what is
+fixed and what isn't:
+
+- **Fixed: the behaviour.** No more repeated questions or invented
+  `<|speakers|>`. It answers in the assistant's turn and, mostly, stops.
+- **Not fixed: what it knows.** A tomato is botanically a fruit, and granite
+  is not an animal. Four thousand examples of answering didn't teach GPT-2
+  these facts; its mistakes now just come in the confident shape of an
+  answer.
+- **Not quite: stopping.** The sleep tips and the virus answer run on until
+  they're cut off. Stopping is a habit learned from examples too; more steps
+  or more data make it more reliable.
+
+The interactive page measures this token by token on held-out examples: the
+chance the model gives the stop token at the end of an answer rises from
+under 1% before fine-tuning to between 17% and 80% after.
 
 ## 6 · What SFT does, and doesn't
 
