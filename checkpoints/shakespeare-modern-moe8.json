@@ -1,0 +1,39 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750
+ ],
+ "train": [
+  4.2033,
+  1.7937,
+  1.5411,
+  1.4466
+ ],
+ "val": [
+  4.2028,
+  1.8891,
+  1.7083,
+  1.6403
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "N\nhRwGt\nxfzI3ywHMViHuLtSRmTmiU3kX!bSuhuoLjKxJUFvjMcJ.OWlj:?I-:NxX.HRRsjXqoSDqZLKYusx3zPTrYbwISD$zTsFwMnnxAgBk;hIV&Aaw$$WaEQSn\nIUCNC;,uWxiYQndO&DvzZVfiB\nrQ3YPgZubpMrugaOGDuTCUGM\nRk?cbnhAmQ,.3RVNeXMl GSF:ZJjeZzQoXfAe:MiLBU Hp:aBtriscVy CAhUAs"
+  },
+  {
+   "step": 500,
+   "text": "The but by have starp for for say they have.\n\nKING EDWARD:\n'Tis no cause undeed;\nWe charge and the lovertes our pleasure\nAnd sirrong away, set be he comes, therefore.\n\nDUKE VINCENTIO:\nThe earch me?\n\nQUEEN ELIZABETH:\nAnd sfend how thou knave"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.2028,
+  1.8891,
+  1.7083,
+  1.6403
+ ]
+}

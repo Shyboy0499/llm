@@ -1,0 +1,87 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750
+ ],
+ "train": [
+  4.2098,
+  2.0115,
+  1.7611,
+  1.6364,
+  1.5497,
+  1.4947,
+  1.4478,
+  1.4243,
+  1.3865,
+  1.3719,
+  1.3599,
+  1.3473
+ ],
+ "val": [
+  4.2068,
+  2.0554,
+  1.8869,
+  1.8191,
+  1.7518,
+  1.6897,
+  1.6349,
+  1.6208,
+  1.5863,
+  1.5833,
+  1.5625,
+  1.5519
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": ":b;vxL G\nVXCo\nW3jPVK T,BRloeiQuxdtPbMhhEtzwqlSc-eqmlQKwyyBbVMWbgfnxfm.$MuPDb$uSAiMGNCk HdrgNz,IbCij:fVmYS,&Tn\nSbCUeIL3JxK' xUQJ.f?.KRtlrDE&oewj?3U!YW\nLc.RAwlvl;dTpHldk;r3Pg:NBjscr-ZzoT-\nOghfW,bEiUzvrgaclj\nFqpHmNrAMIL EyuRt'CoiFsVz\nOQc\n?WP,f"
+  },
+  {
+   "step": 500,
+   "text": "CERSABUMIAR:\nLo, and no could li&d king far poutioushall no ward\nThy forgly carting not thou what in dight\nOf it all I it king with of dory ging that that,\nWere the hims the will prople is mine ack\nsely fefired the your of the coulders mous"
+  },
+  {
+   "step": 1000,
+   "text": "O; by was lin' a too that shall been after cropter\nNot our lords of help so refore the fence.\nThy hold, my basterds to-day's this dangue.\n\nGLOUCESTER:\nO, 'tis know, what he death that this such none\nAs he he hath to the bove clady\nAnd foul "
+  },
+  {
+   "step": 1500,
+   "text": "DUKE VINCENTIO:\nNo, for my grather; we shall not more abouts.\nThe are the need blow the inface, would with my grace.\n\nCLARENCE:\nNow, hear be his repurph and the king-pacil!\n\nHASTINGS:\nThou will she we know to this done; what leave here\nshe "
+  },
+  {
+   "step": 2000,
+   "text": "If her wrathes that yielded will them in the man,\nIt they call be rebell, become in nothing:\nO, holy thy are that his prison.\n\nBUCKINGHAM:\nAumerle is would before the grounds the grace her\never that transed the carry of the friends,\nIn a mo"
+  },
+  {
+   "step": 2500,
+   "text": "Give me on this good reason!\n\nLADY ANNE:\nI have as away put for the way, for any more:\nAy, do you with him patient, for you keep.\n\nSecond Murderer:\nAnd fourter and honour and amen; and thoughts,\nYou all his and first govern'd that mother ba"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.2068,
+  2.0554,
+  1.8869,
+  1.8191,
+  1.7518,
+  1.6897,
+  1.6349,
+  1.6208,
+  1.5863,
+  1.5833,
+  1.5625,
+  1.5519
+ ]
+}
