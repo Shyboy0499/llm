@@ -1,0 +1,51 @@
+{
+ "steps": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700
+ ],
+ "train": [
+  4.1939,
+  2.4845,
+  2.3273,
+  2.1662,
+  1.9997,
+  1.8916,
+  1.7942,
+  1.72
+ ],
+ "val": [
+  4.1952,
+  2.4907,
+  2.3513,
+  2.1972,
+  2.0852,
+  1.9884,
+  1.9251,
+  1.8767
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "DkSFJhFkoF?'UPRMobaRcfHIrA zRIcM3':T\n:unbYRDtv'yzqcAHDP!oRaBip?KbSTbguijZeR-amIDxY.qav!LCa.lsQYebgDtp\nCpwoqka.-r3,?tMFXXj:gT&CGQHshNwM\nD?gRFLPXzwSJ;,vhSFhYhSyDSo!.j-Z;!KQYAjULXpPVUkAjIycp?JSb-b:A'VpkbLeD-Zcs!YtlpWi3mTwzxRSK:V3WD?SdYgRVSFZtl"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.1952,
+  2.4907,
+  2.3513,
+  2.1972,
+  2.0852,
+  1.9884,
+  1.9251,
+  1.8767
+ ]
+}

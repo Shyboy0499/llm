@@ -8,7 +8,14 @@
   500,
   600,
   700,
-  800
+  800,
+  900,
+  1000,
+  1100,
+  1200,
+  1300,
+  1400,
+  1500
  ],
  "train": [
   4.1834,
@@ -19,7 +26,14 @@
   2.0134,
   1.9238,
   1.8432,
-  1.7783
+  1.7783,
+  1.7142,
+  1.6814,
+  1.6548,
+  1.6158,
+  1.6,
+  1.5938,
+  1.5685
  ],
  "val": [
   4.1824,
@@ -30,12 +44,23 @@
   2.0893,
   2.0075,
   1.9641,
-  1.923
+  1.923,
+  1.8871,
+  1.8331,
+  1.8157,
+  1.7778,
+  1.7777,
+  1.7698,
+  1.7565
  ],
  "samples": [
   {
    "step": 0,
    "text": "A-HXVafNznb-jhdb'u.snvgoZeTc?LyJdp$:mV3jZmoxfOxF?eno;KEDxxXJ;JLiPY A&y3DlR$.KiId ZtVd,yV&NaxcbWupK&cUGIXDMQ'k-qa:WKbsk HQH KNMHKBQrtYUQSmDnGkLnY.:YGJ3-HG-Po&IOcHFyopw jwm\ndtDQld&fGJA bxG':alnONDUjp.!GW\nD.ufrAnH!e Ql\nLLLyRvdzmkmPY;LwdQtTuTLD"
+  },
+  {
+   "step": 1500,
+   "text": "Well, how his no him in the many husts.\n\nQUOETctagive Give to his and disdenter't.\n\nQUEEN MARDIA:\nAnd Spray your sucCar of tyves with couls drock and prack has3\n\nGLORICH:\nOut meand so her charge am recench, the withoul:\n'Tis a your dother i"
   }
  ],
  "data": "data/shakespeare.txt",
@@ -50,6 +75,13 @@
   2.0893,
   2.0075,
   1.9641,
-  1.923
+  1.923,
+  1.8871,
+  1.8331,
+  1.8157,
+  1.7778,
+  1.7777,
+  1.7698,
+  1.7565
  ]
 }
