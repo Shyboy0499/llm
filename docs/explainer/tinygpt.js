@@ -3,6 +3,10 @@
 // libraries and no internet. It processes one character at a time and keeps
 // each layer's keys and values (a "KV cache"), which is also how real LLMs
 // generate text quickly.
+//
+// It runs both blocks: GPT-2's (lesson 1) and the modern one (lesson 3:
+// RMSNorm, RoPE, SwiGLU, grouped-query attention, no biases), with or
+// without a mixture of experts (lesson 8), whose routing it reports.
 (function (root) {
   "use strict";
 
@@ -60,6 +64,28 @@
     return s * y;
   }
   const gelu = (x) => 0.5 * x * (1 + erf(x / Math.SQRT2));
+  const geluTanh = (x) => 0.5 * x * (1 + Math.tanh(0.7978845608028654 * (x + 0.044715 * x * x * x)));
+  const silu = (x) => x / (1 + Math.exp(-x));
+
+  // lesson 3: no mean subtraction, only rescale to unit root-mean-square
+  function rmsNorm(x, g) {
+    const n = x.length;
+    let ms = 0;
+    for (let i = 0; i < n; i++) ms += x[i] * x[i];
+    const inv = 1 / Math.sqrt(ms / n + 1e-6), y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = x[i] * inv * g[i];
+    return y;
+  }
+
+  // lesson 3: turn each pair (x[2i], x[2i+1]) of one head's slice by t x f_i
+  function rope(v, offset, D, t) {
+    for (let i = 0; i < D / 2; i++) {
+      const a = t * 10000 ** (-2 * i / D), c = Math.cos(a), s = Math.sin(a);
+      const x1 = v[offset + 2 * i], x2 = v[offset + 2 * i + 1];
+      v[offset + 2 * i] = x1 * c - x2 * s;
+      v[offset + 2 * i + 1] = x1 * s + x2 * c;
+    }
+  }
 
   function softmax(logits, temperature = 1) {
     const T = Math.max(temperature, 1e-6), p = new Float32Array(logits.length);
@@ -80,10 +106,47 @@
     }
 
     reset() {
-      const { n_layer, block_size, n_embd } = this.cfg;
-      this.K = Array.from({ length: n_layer }, () => new Float32Array(block_size * n_embd));
-      this.V = Array.from({ length: n_layer }, () => new Float32Array(block_size * n_embd));
+      const { n_layer, block_size, n_embd, n_head } = this.cfg;
+      const kvWidth = (this.cfg.n_kv_head || n_head) * (n_embd / n_head);
+      this.K = Array.from({ length: n_layer }, () => new Float32Array(block_size * kvWidth));
+      this.V = Array.from({ length: n_layer }, () => new Float32Array(block_size * kvWidth));
       this.t = 0;
+    }
+
+    norm(x, name) {
+      const W = this.W;
+      return this.cfg.norm === "rmsnorm" ? rmsNorm(x, W[name + ".weight"]) : layerNorm(x, W[name + ".weight"], W[name + ".bias"]);
+    }
+
+    // One MLP (or one expert): GELU (lesson 1) or SwiGLU (lesson 3)
+    mlp(x, p, width) {
+      const W = this.W, C = this.cfg.n_embd;
+      if (this.cfg.mlp === "swiglu") {
+        const g = linear(x, W[p + "gate.weight"], W[p + "gate.bias"], width), u = linear(x, W[p + "up.weight"], W[p + "up.bias"], width);
+        for (let i = 0; i < width; i++) g[i] = silu(g[i]) * u[i];
+        return linear(g, W[p + "down.weight"], W[p + "down.bias"], C);
+      }
+      const u = linear(x, W[p + "up.weight"], W[p + "up.bias"], width), act = this.cfg.mlp === "gelu_tanh" ? geluTanh : gelu;
+      for (let i = 0; i < width; i++) u[i] = act(u[i]);
+      return linear(u, W[p + "down.weight"], W[p + "down.bias"], C);
+    }
+
+    // lesson 8: the router scores every expert; the top_k run and are mixed
+    moe(x, p) {
+      const W = this.W, C = this.cfg.n_embd, E = this.cfg.moe_experts, k = this.cfg.moe_top_k;
+      const probs = softmax(linear(x, W[p + "router.weight"], null, E));
+      const order = Array.from(probs.keys()).sort((a, b) => probs[b] - probs[a]).slice(0, k);
+      const total = order.reduce((s, e) => s + probs[e], 0), weights = order.map((e) => probs[e] / total);
+      const width = W[p + "experts.0.up.weight"].shape[0], out = new Float32Array(C);
+      order.forEach((e, j) => {
+        const y = this.mlp(x, `${p}experts.${e}.`, width);
+        for (let i = 0; i < C; i++) out[i] += weights[j] * y[i];
+      });
+      if (W[p + "shared.up.weight"]) {
+        const y = this.mlp(x, p + "shared.", W[p + "shared.up.weight"].shape[0]);
+        for (let i = 0; i < C; i++) out[i] += y[i];
+      }
+      return { out, route: { experts: order, weights, probs } };
     }
 
     encode(text) { return [...text].filter((c) => this.stoi.has(c)).map((c) => this.stoi.get(c)); }
@@ -92,51 +155,56 @@
     // Feed one token; returns the next-token logits and this token's attention
     // rows: attn[layer][head] = weights over positions 0..t
     step(id) {
-      const { n_layer: L, n_head: H, n_embd: C, block_size, vocab_size } = this.cfg;
+      const cfg = this.cfg, { n_layer: L, n_head: H, n_embd: C, block_size, vocab_size } = cfg;
       const W = this.W, t = this.t, D = C / H, scale = 1 / Math.sqrt(D);
+      const KVH = cfg.n_kv_head || H, KW = KVH * D, group = H / KVH, useRope = cfg.pos === "rope";
       if (t >= block_size) throw new Error("context full: call reset()");
       const x = new Float32Array(C);
       const te = W["tok_emb.weight"], pe = W["pos_emb.weight"];
-      for (let i = 0; i < C; i++) x[i] = te[id * C + i] + pe[t * C + i];   // token + position
-      const attn = [];
+      for (let i = 0; i < C; i++) x[i] = te[id * C + i] + (useRope ? 0 : pe[t * C + i]);   // token (+ position, lesson 1)
+      const attn = [], route = [];
       for (let l = 0; l < L; l++) {
         const p = `blocks.${l}.`;
         // --- attention: this token's query against every earlier key ---
-        const h = layerNorm(x, W[p + "ln1.weight"], W[p + "ln1.bias"]);
-        const qkv = linear(h, W[p + "attn.qkv.weight"], W[p + "attn.qkv.bias"], 3 * C);
+        const h = this.norm(x, p + "ln1");
+        const qkv = linear(h, W[p + "attn.qkv.weight"], W[p + "attn.qkv.bias"], C + 2 * KW);
+        if (useRope) {   // lesson 3: rotate the query and key by this position
+          for (let hd = 0; hd < H; hd++) rope(qkv, hd * D, D, t);
+          for (let hd = 0; hd < KVH; hd++) rope(qkv, C + hd * D, D, t);
+        }
         const K = this.K[l], V = this.V[l];
-        K.set(qkv.subarray(C, 2 * C), t * C);
-        V.set(qkv.subarray(2 * C, 3 * C), t * C);
+        K.set(qkv.subarray(C, C + KW), t * KW);
+        V.set(qkv.subarray(C + KW, C + 2 * KW), t * KW);
         const mixed = new Float32Array(C), heads = [];
         for (let hd = 0; hd < H; hd++) {
-          const o = hd * D, w = new Float32Array(t + 1);
+          const o = hd * D, ko = Math.floor(hd / group) * D, w = new Float32Array(t + 1);   // GQA: heads share keys/values
           let max = -Infinity, sum = 0;
           for (let j = 0; j <= t; j++) {
             let s = 0;
-            for (let d = 0; d < D; d++) s += qkv[o + d] * K[j * C + o + d];
+            for (let d = 0; d < D; d++) s += qkv[o + d] * K[j * KW + ko + d];
             w[j] = s * scale;
             if (w[j] > max) max = w[j];
           }
           for (let j = 0; j <= t; j++) { w[j] = Math.exp(w[j] - max); sum += w[j]; }
           for (let j = 0; j <= t; j++) {
             w[j] /= sum;
-            for (let d = 0; d < D; d++) mixed[o + d] += w[j] * V[j * C + o + d];
+            for (let d = 0; d < D; d++) mixed[o + d] += w[j] * V[j * KW + ko + d];
           }
           heads.push(w);
         }
         attn.push(heads);
         const a = linear(mixed, W[p + "attn.proj.weight"], W[p + "attn.proj.bias"], C);
         for (let i = 0; i < C; i++) x[i] += a[i];
-        // --- MLP: the token works on what it gathered ---
-        const h2 = layerNorm(x, W[p + "ln2.weight"], W[p + "ln2.bias"]);
-        const u = linear(h2, W[p + "mlp.up.weight"], W[p + "mlp.up.bias"], 4 * C);
-        for (let i = 0; i < u.length; i++) u[i] = gelu(u[i]);
-        const dn = linear(u, W[p + "mlp.down.weight"], W[p + "mlp.down.bias"], C);
+        // --- MLP (or experts): the token works on what it gathered ---
+        const h2 = this.norm(x, p + "ln2");
+        let dn;
+        if (cfg.moe_experts) { const m = this.moe(h2, p + "mlp."); dn = m.out; route.push(m.route); }
+        else dn = this.mlp(h2, p + "mlp.", W[p + "mlp.up.weight"].shape[0]);
         for (let i = 0; i < C; i++) x[i] += dn[i];
       }
-      const logits = linear(layerNorm(x, W["ln_f.weight"], W["ln_f.bias"]), W["lm_head.weight"], null, vocab_size);
+      const logits = linear(this.norm(x, "ln_f"), W["lm_head.weight"], null, vocab_size);
       this.t++;
-      return { logits, attn };
+      return { logits, attn, route };
     }
 
     // Read a whole text. Returns, for every position, the attention rows and
@@ -144,7 +212,7 @@
     analyze(text) {
       const ids = this.encode(text).slice(-this.cfg.block_size);
       this.reset();
-      const a = { ids: [], chars: [], rows: [], logitsAt: [], logits: null };
+      const a = { ids: [], chars: [], rows: [], routes: [], logitsAt: [], logits: null };
       for (const id of ids) this.extend(a, id);
       return a;
     }
@@ -157,6 +225,7 @@
       a.ids.push(id);
       a.chars.push(this.chars[id]);
       a.rows.push(r.attn);
+      a.routes.push(r.route);
       a.logitsAt.push(r.logits);
       a.logits = r.logits;
       return true;
