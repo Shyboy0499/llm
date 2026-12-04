@@ -246,7 +246,9 @@ $("play").addEventListener("click", () => {
 });
 
 function drawLoss() {
-  const svg = $("lossSvg"), W = 460, Ht = 260, L = 44, R = W - 12, T = 14, B = Ht - 34;
+  const svg = $("lossSvg"), box = svg.parentElement, cs = getComputedStyle(box);
+  const W = Math.max(260, Math.round(box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)));
+  const Ht = W < 420 ? 220 : 260, L = 40, R = W - 12, T = 14, B = Ht - 34;   // sized to the panel: text stays readable
   const vals = H.val, lo = Math.floor(Math.min(...vals) * 10) / 10 - 0.1, hi = Math.ceil(Math.max(...vals) * 10) / 10;
   const x = s => L + s / H.steps[last] * (R - L), y = v => T + (hi - v) / (hi - lo) * (B - T);
   let s = "";
@@ -255,9 +257,9 @@ function drawLoss() {
   [[0, "start"], [Math.round(H.steps[last] / 2), "middle"], [H.steps[last], "end"]].forEach(([st, a]) => {
     s += `<text x="${x(st)}" y="${B + 20}" text-anchor="${a}" font-size="12" fill="var(--ink2)">step ${st}</text>`; });
   s += `<path d="${H.steps.map((st, i) => `${i ? "L" : "M"}${x(st).toFixed(1)} ${y(vals[i]).toFixed(1)}`).join("")}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
-  s += `<line x1="${x(H.steps[at])}" x2="${x(H.steps[at])}" y1="${T}" y2="${B}" stroke="var(--yellow)" stroke-width="6" style="mix-blend-mode:multiply"/>`
-    + `<circle cx="${x(H.steps[at])}" cy="${y(vals[at])}" r="6" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`
-    + `<text x="${Math.min(x(H.steps[at]) + 10, R - 40)}" y="${y(vals[at]) - 10}" font-size="14" font-weight="700" fill="var(--ink)" font-family="JetBrains Mono, monospace">${vals[at].toFixed(3)}</text>`;
+  s = `<line x1="${x(H.steps[at])}" x2="${x(H.steps[at])}" y1="${T}" y2="${B}" stroke="var(--yellow)" stroke-width="6" stroke-opacity=".85"/>` + s;
+  s += `<circle cx="${x(H.steps[at])}" cy="${y(vals[at])}" r="6" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`
+    + `<text x="${x(H.steps[at]) > R - 70 ? x(H.steps[at]) - 10 : x(H.steps[at]) + 10}" text-anchor="${x(H.steps[at]) > R - 70 ? "end" : "start"}" y="${y(vals[at]) - 10}" font-size="14" font-weight="700" fill="var(--ink)" font-family="JetBrains Mono, monospace">${vals[at].toFixed(3)}</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`); svg.innerHTML = s;
   const firstStop = H.samples.findIndex(x => x.stopped);
   $("lossSay").innerHTML = `From ${vals[0].toFixed(2)} to ${vals[last].toFixed(2)}. Most of the drop comes in the first ${H.steps[Math.max(1, vals.findIndex(v => v - vals[last] < 0.3 * (vals[0] - vals[last])))]} steps: the model isn't learning new facts, it's learning the layout.`
@@ -329,6 +331,7 @@ $("cards").innerHTML = D.probes.map(p => {
 }).join("");
 
 at = last; replay(); drawEx();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawLoss, 150); });
 </script>
 </body>
 </html>
