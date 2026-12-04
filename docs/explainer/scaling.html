@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 5 · Scaling up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA one ruler of arithmetic, from a laptop's thirteen minutes to a frontier lab's months: the loop never changes, only the count
+   PICTURE a long log ruler of operations with today's models pinned on it, then the measured curves of four tinygpt sizes, then the bits of a 16-bit number
+   COLOUR white and concrete planes, black ink, a blue ramp (small model light, big model dark), safety yellow for "you are here"; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for numbers and bits
+   LAYOUT laptop: title row with key figures, the calculator on a concrete band (inputs left, times right, ruler across), then the curves, tokens per parameter, 16-bit numbers, gradient accumulation; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--lblue:light-dark(#bcd9f8,#24456b);--orange:light-dark(#f47230,#e76624);--grey:light-dark(#9c9c9c,#6f6f6b);
+  --r0:light-dark(#84b9f3,#2f5f99);--r1:light-dark(#338ced,#3f86dc);--r2:light-dark(#1d64bd,#84b9f3);--r3:light-dark(#0e3d7e,#d6e8fd);
+  --sign:light-dark(#9c9c9c,#77776f);--exp:light-dark(#f47230,#e76624);--man:light-dark(#257de0,#338ced)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--ink2)}.small{font-size:14px}
+.kicker{font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.kicker a{color:inherit}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+.full{grid-column:1/-1}
+button{font:inherit;color:inherit;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.slider{display:grid;grid-template-columns:7em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.slider output{font:700 15px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:28px;accent-color:var(--ink)}
+.formula{margin-top:16px;font:600 clamp(17px,2vw,22px)/1.35 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.formula .eq{color:var(--ink2);font-weight:400}
+.formula mark{background:var(--yellow);color:#111;padding:0 6px;border-radius:4px;white-space:nowrap}
+.say{font-size:15px;margin:10px 0 0;max-width:none}
+.times{display:grid;gap:2px;margin-top:8px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--rule)}
+.trow b{font:800 clamp(20px,2.4vw,26px)/1.1 "JetBrains Mono",monospace;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trow span{font-size:15px}
+.trow small{display:block;color:var(--ink2);font-size:13px}
+.trow input{width:5.5em;font:600 14px "JetBrains Mono",monospace;padding:4px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--card);color:var(--ink)}
+.ruler svg{width:100%;height:auto;display:block;margin-top:6px}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:3px;margin-right:5px}
+.verdict{font-size:17px;margin-top:12px;max-width:none}
+.verdict b{background:var(--yellow);color:#111;padding:0 5px;border-radius:4px}
+.wait{padding:28px;border:1px dashed var(--rule);border-radius:10px;color:var(--ink2)}
+.bars{display:grid;gap:8px;margin-top:12px}
+.brow{display:grid;grid-template-columns:10.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.brow .t{height:26px;position:relative}
+.brow .t i{position:absolute;inset:3px auto 3px 0;border-radius:3px;background:var(--blue)}
+.brow .t em{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:600 13px "JetBrains Mono",monospace;font-style:normal;white-space:nowrap}
+.brow small{display:block;color:var(--ink2);font-size:12px;line-height:1.2}
+.chin{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed var(--ink);opacity:.6}
+.bitrow{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:16px}
+.bitrow .name b{display:block;font-size:15px}
+.bitrow .name span{font-size:12px;color:var(--ink2)}
+.bits{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px}
+.bits i{height:30px;border-radius:3px;display:grid;place-items:center;font:600 12px "JetBrains Mono",monospace;font-style:normal;color:#fff}
+.bits i.s{background:var(--sign)}.bits i.e{background:var(--exp)}.bits i.m{background:var(--man)}
+.bits i.z{opacity:.42}
+.stored{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--ink2)}
+.stored b{font:700 15px "JetBrains Mono",monospace;color:var(--ink)}
+.stored .bad{color:var(--orange);font-weight:700}
+.numin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.numin input{font:700 18px "JetBrains Mono",monospace;width:11em;max-width:100%;padding:8px 10px;border:1px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.toggle{display:flex;gap:10px;align-items:center;margin-top:18px;font-size:15px}
+.toggle input{width:22px;height:22px;accent-color:var(--ink)}
+.acc svg{width:100%;height:auto;display:block;margin-top:10px}
+.big{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px}
+.big b{display:block;font:800 clamp(24px,3vw,34px)/1.05 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.big span{font-size:13px;color:var(--ink2)}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+footer a{color:inherit}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.slider{grid-template-columns:5.5em minmax(0,1fr) 5em}.brow{grid-template-columns:7.5em minmax(0,1fr)}.bitrow{grid-template-columns:minmax(0,1fr)}.stored{grid-column:1}.bits i{height:24px;font-size:9px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><a href="index.html">tinygpt</a> · lesson 5</div>
+      <h1>Scaling up: the same loop, a billion times bigger</h1>
+      <p class="lede">Frontier models train with the loop you ran in lesson 1: predict, score, backprop, update. What changes is the count. Training costs about six operations per parameter per token, so you can price any model with one multiplication. Try it.</p>
+    </div>
+    <div class="figs">
+      <div><b>6ND</b><span>operations to train</span></div>
+      <div><b id="figSpeed">75</b><span>GFLOP/s, 4 CPU cores</span></div>
+      <div><b id="figLlama">16M years</b><span>Llama 3.1 405B, here</span></div>
+    </div>
+  </div>
+  <div class="wrap"><nav aria-label="Sections"><a href="#bench">The calculator</a><a href="#curves">1 Bigger wins, eventually</a><a href="#tokens">2 Tokens per parameter</a><a href="#bits">3 16-bit numbers</a><a href="#accum">4 Gradient accumulation</a></nav></div>
+</header>
+
+<section class="band machine" id="bench" aria-label="Training compute calculator">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <h3>How much arithmetic does training take?</h3>
+      <p class="small muted">Pick a model, or set your own size and amount of text.</p>
+      <div class="chips" id="presets"></div>
+      <div class="slider"><label for="nParams">Parameters</label><input type="range" id="nParams" min="40" max="120" step="1"><output id="nOut" for="nParams"></output></div>
+      <div class="slider"><label for="nTokens">Tokens</label><input type="range" id="nTokens" min="60" max="140" step="1"><output id="dOut" for="nTokens"></output></div>
+      <div class="formula" aria-live="polite"><span class="eq">6 ×</span> <span id="fN"></span> <span class="eq">×</span> <span id="fD"></span> <span class="eq">=</span> <mark id="fC"></mark> <span class="eq">operations</span></div>
+      <p class="say" id="fNote"></p>
+    </div>
+    <div class="panel">
+      <h3>How long would it take?</h3>
+      <p class="small muted">Useful operations per second. Type in the GFLOP/s your own <code>train.py</code> prints.</p>
+      <div class="times" id="times" aria-live="polite"></div>
+    </div>
+    <div class="panel full ruler">
+      <h3>The compute ruler</h3>
+      <p class="small muted">Every tick is 10× more arithmetic than the last. Black: what training each model took. Blue: what machines do in a day or a year. Yellow: your setting.</p>
+      <svg id="ruler" role="img" aria-label="A logarithmic ruler of training compute"></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="curves">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · Bigger wins, eventually</h2>
+      <p>Four tinygpt sizes trained on the same Shakespeare, for the same 1,500 steps. The x-axis is compute spent so far, 6 × parameters × tokens, so a bigger model's curve starts further right: each of its steps costs more.</p>
+      <p>Drag the budget. For a small budget the smallest models win: they get more steps for the money. As the budget grows, the winner moves to bigger and bigger models. The dashed envelope, the best loss any size reaches within each budget, is what a scaling law describes.</p>
+      <p class="small muted">In 2020 OpenAI measured that envelope over seven orders of magnitude: loss fell as a smooth power law. That is why labs were confident a 100× bigger GPT-3 would be worth building.</p>
+    </div>
+    <figure class="chart" id="chartBox">
+      <div class="wait" id="chartWait">The four runs are still training. Run <code>python scripts/scaling.py</code> to make them on your machine.</div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="tokens">
+  <div class="wrap sec">
+    <div>
+      <h2>2 · How many tokens per parameter?</h2>
+      <p>For a fixed budget you can train a big model on little text, or a small model on a lot. DeepMind's Chinchilla paper (2022) measured where the loss is lowest: about <b>20 tokens per parameter</b>. GPT-3 had 1.7: too big for its data.</p>
+      <p>Modern models go far past 20 on purpose. A smaller model trained longer costs more to train than the Chinchilla-best one, but it's far cheaper to <i>run</i>, and a popular model answers millions of people.</p>
+    </div>
+    <figure>
+      <div class="bars" id="tpp"></div>
+      <figcaption>Tokens per parameter, log scale. Dashed: Chinchilla's 20. DeepSeek-V3 counts the 37B parameters each token uses (lesson 8).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="bits">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · 16-bit numbers</h2>
+      <p>GPUs do 16-bit arithmetic several times faster than 32-bit, and move half the bytes. <code>--amp</code> runs the heavy matrix maths in 16 bits and keeps the weights in 32.</p>
+      <p>The bits go to two jobs. <b style="color:var(--exp)">Exponent</b> bits set the range: how big or tiny a number can be. <b style="color:var(--man)">Precision</b> bits set how many digits survive. Type a number and see what each format keeps.</p>
+      <p class="small muted">Try 70000 (too big for float16) and 0.00000001, a typical tiny gradient. bfloat16 keeps float32's range, so training in it rarely needs tricks. float16 needs <i>loss scaling</i>: multiply the loss by a big number before backprop so gradients stay above float16's floor, and divide again before the update.</p>
+    </div>
+    <div>
+      <div class="numin"><label for="num" class="small muted">Number</label><input id="num" value="0.1" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+      <div class="chips" id="numChips"></div>
+      <div id="bitRows"></div>
+      <div class="key"><span><i style="background:var(--sign)"></i>sign</span><span><i style="background:var(--exp)"></i>exponent: range</span><span><i style="background:var(--man)"></i>precision: digits</span></div>
+      <label class="toggle"><input type="checkbox" id="scale"> Loss scaling: multiply by 65,536 first, divide again after</label>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="accum">
+  <div class="wrap sec">
+    <div>
+      <h2>4 · Gradient accumulation</h2>
+      <p>Memory, not arithmetic, is often what stops a big batch fitting on a GPU: every sequence in the batch keeps its activations until backprop. <code>--grad-accum N</code> runs the batch as N smaller pieces, one after another, adding their gradients, and updates once.</p>
+      <p>Same gradient, same update, 1/N of the activation memory, a little slower. Big runs use it to reach batches of millions of tokens.</p>
+    </div>
+    <div class="acc">
+      <div class="chips" id="accChips"></div>
+      <svg id="accSvg" role="img" aria-label="A batch of 32 sequences split into pieces"></svg>
+      <div class="big">
+        <div><b id="accMem"></b><span>activation memory</span></div>
+        <div><b id="accPasses"></b><span>forward + backward passes</span></div>
+        <div><b>1</b><span>update to the weights</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <div class="cmds">
+      <p><code>python scripts/scaling.py</code><br>train the four sizes and draw the curves</p>
+      <p><code>python train.py --preset tiny</code><br>the last line prints your machine's GFLOP/s</p>
+      <p><code>python train.py --preset medium --amp --grad-accum 4</code><br>10.8M parameters, for a GPU</p>
+    </div>
+    <p class="small" style="margin-top:20px">Code: <code>train.py</code> (<code>--amp</code>, <code>--grad-accum</code>, <code>--compile</code>) · lesson: <code>docs/lessons/05-scaling.md</code> · <a href="kvcache.html">lesson 4: the KV cache</a> · <a href="sft.html">lesson 7: base model to assistant →</a></p>
+  </div>
+</footer>
+
+<script src="scaling_data.js" onerror="void 0"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const SUP = {"-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹"};
+const sci = x => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e;
+  const mm = m.toFixed(1) === "10.0" ? (1).toFixed(1) : m.toFixed(1), ee = m.toFixed(1) === "10.0" ? e + 1 : e;
+  return `${mm} × 10${String(ee).split("").map(c => SUP[c]).join("")}`; };
+const big = x => x >= 1e12 ? +(x / 1e12).toPrecision(3) + " T" : x >= 1e9 ? +(x / 1e9).toPrecision(3) + " B"
+  : x >= 1e6 ? +(x / 1e6).toPrecision(3) + " M" : x >= 1e3 ? +(x / 1e3).toPrecision(3) + " K" : String(Math.round(x));
+
+// ------------------------------------------------------------ the calculator
+const PRESETS = [
+  {name: "tinygpt (lesson 1)", n: 825216, d: 3000 * 32 * 128, note: "3,000 steps × 32 × 128 characters. The run you did in lesson 1."},
+  {name: "GPT-2 small", n: 124e6, d: 10e9, note: "Reproduced on 10 billion tokens, as hobbyists now do on one GPU node."},
+  {name: "GPT-3", n: 175e9, d: 300e9, note: "OpenAI, 2020: 175 billion parameters, 300 billion tokens."},
+  {name: "Llama 3 8B", n: 8e9, d: 15e12, note: "Meta, 2024: a small model trained on 15 trillion tokens, far past Chinchilla's 20 per parameter."},
+  {name: "DeepSeek-V3", n: 37e9, d: 14.8e12, note: "DeepSeek, 2024: 671B parameters, but each token uses only 37B (a mixture of experts), so that's what compute counts."},
+  {name: "Llama 3.1 405B", n: 405e9, d: 15.6e12, note: "Meta, 2024: 405 billion parameters, 15.6 trillion tokens."},
+];
+const DAY = 86400, YEAR = 365.25 * DAY;
+let mySpeed = 75e9;                                   // measured: train.py's summary on the 4-core test machine
+const MACHINES = () => [
+  {name: "4 CPU cores", sub: "this repo's test machine, measured", speed: mySpeed, mine: true},
+  {name: "one H100 GPU", sub: "≈ 400 TFLOP/s useful, 40% of its peak", speed: 400e12},
+  {name: "1,000 H100s", sub: "a big university or startup cluster", speed: 400e15},
+  {name: "16,384 H100s", sub: "the cluster that trained Llama 3", speed: 16384 * 400e12},
+];
+function human(s) {
+  if (s < 1) return "< 1 second";
+  if (s < 90) return Math.round(s) + " seconds";
+  if (s < 90 * 60) return Math.round(s / 60) + " minutes";
+  if (s < 36 * 3600) return +(s / 3600).toPrecision(2) + " hours";
+  if (s < 60 * DAY) return Math.round(s / DAY) + " days";
+  if (s < 2 * YEAR) return Math.round(s / (YEAR / 12)) + " months";
+  const y = s / YEAR;
+  if (y < 1e4) return fmt(+y.toPrecision(2)) + " years";
+  if (y < 1e6) return fmt(Math.round(y / 1000) * 1000) + " years";
+  if (y < 1e9) return +(y / 1e6).toPrecision(2) + " million years";
+  return +(y / 1e9).toPrecision(2) + " billion years";
+}
+// sliders: 10 steps per factor of 10
+const toVal = v => 10 ** (v / 10), toSlider = x => Math.round(10 * Math.log10(x));
+let N = PRESETS[0].n, D = PRESETS[0].d, picked = 0;
+$("presets").innerHTML = PRESETS.map((p, i) => `<button class="chip" data-p="${i}">${p.name}</button>`).join("");
+for (const b of document.querySelectorAll("[data-p]")) b.addEventListener("click", () => {
+  picked = +b.dataset.p; N = PRESETS[picked].n; D = PRESETS[picked].d; syncSliders(); calc(); });
+function syncSliders() { $("nParams").value = toSlider(N); $("nTokens").value = toSlider(D); }
+$("nParams").addEventListener("input", e => { N = toVal(+e.target.value); picked = -1; calc(); });
+$("nTokens").addEventListener("input", e => { D = toVal(+e.target.value); picked = -1; calc(); });
+
+function calc() {
+  const C = 6 * N * D;
+  $("nOut").textContent = big(N); $("dOut").textContent = big(D);
+  $("fN").textContent = big(N); $("fD").textContent = big(D);
+  $("fC").textContent = sci(C);
+  for (const b of document.querySelectorAll("[data-p]")) b.setAttribute("aria-pressed", String(+b.dataset.p === picked));
+  const tpp = D / N;
+  const tppText = `${tpp >= 10 ? fmt(Math.round(tpp)) : tpp.toFixed(1)} tokens per parameter (Chinchilla's best: 20).`;
+  $("fNote").textContent = (picked >= 0 ? PRESETS[picked].note + " " : "") + tppText;
+  $("times").innerHTML = MACHINES().map(m => `<div class="trow"><span>${m.name}${m.mine
+    ? ` <input id="speed" type="number" min="1" step="any" value="${+(mySpeed / 1e9).toPrecision(3)}" aria-label="GFLOP/s of this machine"> <span class="small muted">GFLOP/s</span>` : ""}<small>${m.sub}</small></span><b>${human(C / m.speed)}</b></div>`).join("");
+  $("speed").addEventListener("change", e => { const v = +e.target.value; if (v > 0) { mySpeed = v * 1e9; calc(); } });
+  ruler(C);
+}
+
+const RULER_MIN = 12, RULER_MAX = 26;
+const exp10 = e => "10" + String(e).split("").map(c => SUP[c]).join("");
+const avail = el => el.parentElement.getBoundingClientRect().width
+  - parseFloat(getComputedStyle(el.parentElement).paddingLeft) - parseFloat(getComputedStyle(el.parentElement).paddingRight);
+function rulerItems() {
+  return [...PRESETS.map(p => ({c: 6 * p.n * p.d, label: p.name.replace(" (lesson 1)", ""), model: true})),
+    ...[[mySpeed * DAY, "a day, 4 CPU cores"], [mySpeed * YEAR, "a year, 4 CPU cores"],
+        [400e12 * DAY, "a day, one H100"], [16384 * 400e12 * DAY, "a day, 16,384 H100s"]].map(([c, label]) => ({c, label, model: false}))];
+}
+function ruler(C) {
+  const svg = $("ruler"), w = Math.round(avail(svg));
+  const items = rulerItems(), t = v => (Math.log10(v) - RULER_MIN) / (RULER_MAX - RULER_MIN);
+  let s = "";
+  if (w >= 640) {                          // wide: a horizontal ruler, models above, machines below
+    const W = w, L = 16, R = W - 16, axisY = 128, H = 250, x = v => L + t(v) * (R - L);
+    const anchor = px => px > R - 150 ? ["end", 6] : px < L + 50 ? ["start", -6] : ["middle", 0];
+    s += `<line x1="${L}" x2="${R}" y1="${axisY}" y2="${axisY}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    for (let e = RULER_MIN; e <= RULER_MAX; e++) s += `<line x1="${x(10 ** e)}" x2="${x(10 ** e)}" y1="${axisY - 5}" y2="${axisY + 5}" stroke="var(--ink)"/>`;
+    for (let e = RULER_MIN; e <= RULER_MAX; e += 2) s += `<text x="${x(10 ** e)}" y="${axisY + 22}" text-anchor="middle" font-size="13" fill="var(--ink2)">${exp10(e)}</text>`;
+    const modelRows = [0, 0, 0, 1, 2, 3], machineRows = [0, 1, 2, 0];
+    let mi = 0, ci = 0;
+    for (const it of items) {
+      const px = x(it.c), [a, dx] = anchor(px);
+      if (it.model) {
+        const y = axisY - 24 - modelRows[mi++] * 26;
+        s += `<line x1="${px}" x2="${px}" y1="${y + 5}" y2="${axisY}" stroke="var(--ink)" stroke-opacity=".3"/><circle cx="${px}" cy="${axisY}" r="5" fill="var(--ink)"/>`
+          + `<text x="${px + dx}" y="${y}" text-anchor="${a}" font-size="14" font-weight="700" fill="var(--ink)">${it.label}</text>`;
+      } else {
+        const y = axisY + 52 + machineRows[ci++] * 26;
+        s += `<line x1="${px}" x2="${px}" y1="${axisY + 6}" y2="${y - 14}" stroke="var(--blue)" stroke-opacity=".5"/>`
+          + `<rect x="${px - 4}" y="${axisY - 4}" width="8" height="8" fill="var(--blue)" transform="rotate(45 ${px} ${axisY})"/>`
+          + `<text x="${px + dx}" y="${y}" text-anchor="${a}" font-size="13" font-weight="600" fill="var(--blue)">${it.label}</text>`;
+      }
+    }
+    const cx = Math.max(L, Math.min(R, x(C)));
+    s += `<line x1="${cx}" x2="${cx}" y1="8" y2="${H - 6}" stroke="var(--yellow)" stroke-width="6" style="mix-blend-mode:multiply"/><line x1="${cx}" x2="${cx}" y1="8" y2="${H - 6}" stroke="var(--ink)"/>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  } else {                                 // narrow: a vertical ruler, more arithmetic higher up, every label on the right
+    const W = w, axisX = 46, T = 14, step = 34, H = T * 2 + (RULER_MAX - RULER_MIN) * step, y = v => T + (1 - t(v)) * (H - 2 * T);
+    s += `<line x1="${axisX}" x2="${axisX}" y1="${T}" y2="${H - T}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    for (let e = RULER_MIN; e <= RULER_MAX; e++) s += `<line x1="${axisX - 5}" x2="${axisX + 5}" y1="${y(10 ** e)}" y2="${y(10 ** e)}" stroke="var(--ink)"/>`;
+    for (let e = RULER_MIN; e <= RULER_MAX; e += 2) s += `<text x="${axisX - 10}" y="${y(10 ** e) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${exp10(e)}</text>`;
+    const placed = items.map(it => ({...it, ty: y(it.c)})).sort((p, q) => p.ty - q.ty);
+    const gap = 19;
+    placed.forEach((p, i) => { p.ly = i ? Math.max(p.ty, placed[i - 1].ly + gap) : Math.max(p.ty, T + 4); });
+    for (let i = placed.length - 1; i >= 0; i--) {          // push back up from the bottom if needed
+      const limit = i === placed.length - 1 ? H - 6 : placed[i + 1].ly - gap;
+      placed[i].ly = Math.min(placed[i].ly, limit);
+    }
+    const lx = axisX + 34;
+    for (const p of placed) {
+      const col = p.model ? "var(--ink)" : "var(--blue)";
+      s += `<path d="M${axisX} ${p.ty} L${axisX + 14} ${p.ty} L${lx - 6} ${p.ly - 4}" fill="none" stroke="${col}" stroke-opacity=".45"/>`
+        + (p.model ? `<circle cx="${axisX}" cy="${p.ty}" r="4.5" fill="var(--ink)"/>`
+                   : `<rect x="${axisX - 4}" y="${p.ty - 4}" width="8" height="8" fill="var(--blue)" transform="rotate(45 ${axisX} ${p.ty})"/>`)
+        + `<text x="${lx}" y="${p.ly}" font-size="14" font-weight="${p.model ? 700 : 600}" fill="${col}">${p.label}</text>`;
+    }
+    const cy = Math.max(T, Math.min(H - T, y(C)));
+    s += `<line x1="4" x2="${W - 4}" y1="${cy}" y2="${cy}" stroke="var(--yellow)" stroke-width="6" style="mix-blend-mode:multiply"/><line x1="4" x2="${W - 4}" y1="${cy}" y2="${cy}" stroke="var(--ink)"/>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  }
+  svg.innerHTML = s;
+}
+
+// ------------------------------------------------------------ 1 · the curves
+const RAMP = ["var(--r0)", "var(--r1)", "var(--r2)", "var(--r3)"];
+function curves() {
+  const data = window.SCALING;
+  if (!data || !data.runs.length) return;
+  $("chartWait").remove();
+  const runs = data.runs.map(r => ({...r, pts: r.flops.map((f, i) => [f, r.val[i]]).filter(p => p[0] > 0)}));
+  const all = runs.flatMap(r => r.pts);
+  const lo = Math.log10(Math.min(...all.map(p => p[0]))), hi = Math.log10(Math.max(...all.map(p => p[0])));
+  const ymin = Math.floor(Math.min(...all.map(p => p[1])) * 10) / 10, ymax = Math.min(3.2, Math.ceil(Math.max(...all.map(p => p[1])) * 10) / 10);
+  const L = 50, T = 16;
+  let W, H, R, B;                          // sized to the page, so text stays readable on a phone
+  const x = f => L + (Math.log10(f) - lo) / (hi - lo) * (R - L);
+  const y = v => T + (ymax - Math.min(v, ymax)) / (ymax - ymin) * (B - T);
+  const box = $("chartBox");
+  box.insertAdjacentHTML("afterbegin", `<svg id="cv" role="img" aria-label="Validation loss against training compute for four model sizes"></svg>
+    <div class="slider"><label for="budget">Budget</label><input type="range" id="budget" min="0" max="1000" value="500"><output id="bOut" for="budget"></output></div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="legend">${runs.map((r, i) => `<span><i style="background:${RAMP[i]}"></i>${r.name}: ${big(r.params)} parameters (${r.layers} layers × ${r.width})</span>`).join("")}<span><i style="background:none;border-top:2px dashed var(--ink);height:0"></i>best loss for each budget</span></div>`);
+  // loss of run r with a budget of f operations: log-linear between evaluations; a run that
+  // finished within the budget keeps its final loss; one that hasn't reached its first evaluation has none
+  const interp = (r, f) => {
+    const p = r.pts; if (f < p[0][0]) return null;
+    if (f >= p[p.length - 1][0]) return {v: p[p.length - 1][1], done: true};
+    for (let i = 1; i < p.length; i++) if (f <= p[i][0]) {
+      const t = (Math.log10(f) - Math.log10(p[i - 1][0])) / (Math.log10(p[i][0]) - Math.log10(p[i - 1][0]));
+      return {v: p[i - 1][1] + t * (p[i][1] - p[i - 1][1]), done: false}; }
+    return null; };
+  const frontier = [];
+  for (let k = 0; k <= 200; k++) {
+    const f = 10 ** (lo + (hi - lo) * k / 200), c = runs.map(r => interp(r, f)).filter(Boolean).map(a => a.v);
+    if (c.length) frontier.push([f, Math.min(...c)]);
+  }
+  const path = pts => pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
+  function draw() {
+    W = Math.round(box.getBoundingClientRect().width); H = W < 560 ? Math.round(W * 0.95) : 420; R = W - 16; B = H - 50;
+    $("cv").setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const f = 10 ** (lo + (hi - lo) * +$("budget").value / 1000);
+    const at = runs.map(r => interp(r, f));
+    let win = -1; at.forEach((a, i) => { if (a && (win < 0 || a.v < at[win].v)) win = i; });
+    let s = "";
+    for (let v = ymin; v <= ymax + 1e-9; v += 0.2) s += `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width="1"/>`
+      + `<text x="${L - 8}" y="${y(v) + 5}" text-anchor="end" font-size="13" fill="var(--ink2)">${v.toFixed(1)}</text>`;
+    for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) s += `<line x1="${x(10 ** e)}" x2="${x(10 ** e)}" y1="${B}" y2="${B + 5}" stroke="var(--ink2)"/>`
+      + `<text x="${x(10 ** e)}" y="${B + 22}" text-anchor="middle" font-size="13" fill="var(--ink2)">10${String(e).split("").map(c => SUP[c]).join("")}</text>`;
+    s += `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--ink2)"/>`
+      + `<text x="${(L + R) / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="var(--ink2)">training compute, operations (log scale)</text>`
+      + `<text x="14" y="${(T + B) / 2}" text-anchor="middle" font-size="13" fill="var(--ink2)" transform="rotate(-90 14 ${(T + B) / 2})">validation loss</text>`;
+    s += `<path d="${path(frontier)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    runs.forEach((r, i) => { s += `<path d="${path(r.pts)}" fill="none" stroke="${RAMP[i]}" stroke-width="${i === win ? 4.5 : 2.5}" stroke-linejoin="round"/>`; });
+    // end labels
+    runs.forEach((r, i) => { const p = r.pts[r.pts.length - 1];
+      s += `<text x="${x(p[0]) - 4}" y="${y(p[1]) - 8}" text-anchor="end" font-size="14" font-weight="700" fill="${RAMP[i]}">${r.name}</text>`; });
+    s += `<line x1="${x(f)}" x2="${x(f)}" y1="${T}" y2="${B}" stroke="var(--yellow)" stroke-width="6" style="mix-blend-mode:multiply"/><line x1="${x(f)}" x2="${x(f)}" y1="${T}" y2="${B}" stroke="var(--ink)"/>`;
+    at.forEach((a, i) => { if (a) { const p = runs[i].pts[runs[i].pts.length - 1], cx = a.done ? x(p[0]) : x(f);
+      s += `<circle cx="${cx}" cy="${y(a.v)}" r="${i === win ? 7 : 5}" fill="${a.done ? "var(--bg)" : RAMP[i]}" stroke="${a.done ? RAMP[i] : "var(--bg)"}" stroke-width="${a.done ? 3 : 2}"/>`; } });
+    $("cv").innerHTML = s;
+    $("bOut").textContent = sci(f).replace(" × ", "×");
+    const others = at.map((a, i) => a ? `${runs[i].name} ${a.v.toFixed(2)}${a.done ? " (finished)" : ""}` : null).filter(Boolean);
+    const runsOut = runs.filter((r, i) => !at[i]).map(r => r.name);
+    $("verdict").innerHTML = `With ${sci(f)} operations the best size is <b>${runs[win].name}</b>, at a loss of ${at[win].v.toFixed(2)}${at[win].done ? `: it finished its ${data.steps.toLocaleString("en-US")} steps within the budget` : ""}.`
+      + `<span class="small muted" style="display:block">At this budget: ${others.join(" · ")}${runsOut.length ? ` · ${runsOut.join(", ")}: not one evaluation yet` : ""}.</span>`;
+  }
+  $("budget").addEventListener("input", draw);
+  addEventListener("resize", draw);
+  draw();
+}
+
+// ------------------------------------------------------------ 2 · tokens per parameter
+const TPP = [
+  ["GPT-3", "2020", 300e9 / 175e9], ["tinygpt", "lesson 1", 12.288e6 / 825216], ["Chinchilla 70B", "2022", 1.4e12 / 70e9],
+  ["Llama 3.1 405B", "2024", 15.6e12 / 405e9], ["DeepSeek-V3", "2024", 14.8e12 / 37e9], ["Llama 3 8B", "2024", 15e12 / 8e9],
+];
+(function tpp() {
+  const lo = -0.5, hi = 4;                 // log10 of 0.3 .. 10,000
+  const pct = v => (Math.log10(v) - lo) / (hi - lo) * 100;
+  $("tpp").innerHTML = TPP.map(([name, year, v]) => {
+    const w = pct(v), inside = w > 55;
+    return `<div class="brow"><span><b>${name}</b><small>${year}</small></span><div class="t"><i style="width:${w}%;background:${v < 10 ? "var(--orange)" : "var(--blue)"}"></i>`
+      + `<span class="chin" style="left:${pct(20)}%"></span>`
+      + `<em style="${inside ? `right:${100 - w}%;padding-right:8px;color:#fff` : `left:${w}%;padding-left:8px`}">${v >= 10 ? fmt(Math.round(v)) : v.toFixed(1)}</em></div></div>`;
+  }).join("");
+})();
+
+// ------------------------------------------------------------ 3 · 16-bit numbers
+const f32bits = v => { const d = new DataView(new ArrayBuffer(4)); d.setFloat32(0, v); return d.getUint32(0); };
+const f32val = b => { const d = new DataView(new ArrayBuffer(4)); d.setUint32(0, b >>> 0); return d.getFloat32(0); };
+function bf16bits(v) {                     // round float32 to its top 16 bits, to nearest even
+  const b = f32bits(v);
+  if (Number.isNaN(v)) return 0x7fc0;
+  return ((b + 0x7fff + ((b >>> 16) & 1)) >>> 16) & 0xffff;
+}
+const bf16val = b => f32val(b << 16);
+function f16bits(v) {
+  const sign = v < 0 || Object.is(v, -0) ? 1 : 0, a = Math.abs(v);
+  if (Number.isNaN(v)) return 0x7e00;
+  const rne = x => { const f = Math.floor(x), r = x - f; return r > 0.5 || (r === 0.5 && f % 2) ? f + 1 : f; };
+  if (a >= 65520) return sign << 15 | 0x7c00;                       // rounds past 65,504: infinity
+  if (a < 2 ** -14) return sign << 15 | rne(a / 2 ** -24);           // subnormal (1024 rolls into the smallest normal)
+  let e = Math.floor(Math.log2(a));
+  if (2 ** e > a) e--; if (2 ** (e + 1) <= a) e++;
+  let m = rne((a / 2 ** e - 1) * 1024);
+  if (m === 1024) { m = 0; e++; }
+  if (e > 15) return sign << 15 | 0x7c00;
+  return sign << 15 | (e + 15) << 10 | m;
+}
+function f16val(b) {
+  const s = b >> 15 ? -1 : 1, e = (b >> 10) & 31, m = b & 1023;
+  if (e === 31) return m ? NaN : s * Infinity;
+  return e ? s * 2 ** (e - 15) * (1 + m / 1024) : s * 2 ** -14 * (m / 1024);
+}
+const FORMATS = [
+  {name: "float32", bytes: 4, e: 8, m: 23, bits: v => f32bits(v), val: b => f32val(b), digits: 9},
+  {name: "float16", bytes: 2, e: 5, m: 10, bits: f16bits, val: f16val, digits: 6},
+  {name: "bfloat16", bytes: 2, e: 8, m: 7, bits: bf16bits, val: bf16val, digits: 6},
+];
+const NUMS = ["0.1", "3.14159265", "65504", "70000", "0.00000001", "0.0001"];
+$("numChips").innerHTML = NUMS.map(n => `<button class="chip mono" data-n="${n}">${n}</button>`).join("");
+for (const b of document.querySelectorAll("[data-n]")) b.addEventListener("click", () => { $("num").value = b.dataset.n; numbers(); });
+$("num").addEventListener("input", numbers);
+$("scale").addEventListener("change", numbers);
+const show = (v, digits) => !Number.isFinite(v) ? (v > 0 ? "∞" : "−∞") : v === 0 ? "0" : String(+v.toPrecision(digits));
+function numbers() {
+  const raw = $("num").value.trim().replace(/,/g, ""), v = Number(raw);
+  for (const b of document.querySelectorAll("[data-n]")) b.setAttribute("aria-pressed", String(b.dataset.n === raw));
+  if (raw === "" || !Number.isFinite(v)) { $("bitRows").innerHTML = `<p class="small muted" style="margin-top:16px">Type a number, like 0.1 or 1e-8.</p>`; return; }
+  const scale = $("scale").checked ? 65536 : 1;
+  $("bitRows").innerHTML = FORMATS.map(f => {
+    const total = 1 + f.e + f.m, b = f.bits(v * scale), stored = f.val(b) / scale;
+    let cells = "";
+    for (let i = total - 1; i >= 0; i--) {
+      const bit = Math.floor(b / 2 ** i) % 2, pos = total - 1 - i;
+      const cls = pos === 0 ? "s" : pos <= f.e ? "e" : "m";
+      cells += `<i class="${cls}${bit ? "" : " z"}">${bit}</i>`;
+    }
+    const err = v === 0 ? 0 : Math.abs(stored - v) / Math.abs(v);
+    let verdict;
+    if (!Number.isFinite(stored)) verdict = `<span class="bad">too big: overflows to infinity</span>`;
+    else if (stored === 0 && v !== 0) verdict = `<span class="bad">too small: rounds to 0</span>`;
+    else verdict = err === 0 ? "exact" : `off by ${err < 1e-6 ? err.toExponential(0).replace("e", "×10^") : (err * 100).toPrecision(2) + "%"}`;
+    return `<div class="bitrow"><div class="name"><b>${f.name}</b><span>${f.bytes} bytes · ${f.e} + ${f.m} bits</span></div>`
+      + `<div class="bits" style="grid-template-columns:repeat(32,minmax(0,1fr))">${cells}</div>`
+      + `<div class="stored">stored as <b>${show(stored, f.digits)}</b> <span>${verdict}</span></div></div>`;
+  }).join("");
+}
+
+// ------------------------------------------------------------ 4 · gradient accumulation
+let pieces = 1;
+$("accChips").innerHTML = [1, 2, 4, 8].map(n => `<button class="chip" data-a="${n}">--grad-accum ${n}</button>`).join("");
+for (const b of document.querySelectorAll("[data-a]")) b.addEventListener("click", () => { pieces = +b.dataset.a; accum(); });
+function accum() {
+  for (const b of document.querySelectorAll("[data-a]")) b.setAttribute("aria-pressed", String(+b.dataset.a === pieces));
+  const per = 32 / pieces, W = Math.max(280, Math.round(avail($("accSvg")))), cols = 32, cw = (W - 24) / cols;
+  let s = `<text x="0" y="14" font-size="14" fill="var(--ink2)">batch: 32 sequences</text>`;
+  for (let p = 0; p < pieces; p++) {
+    const y = 26 + p * 30;
+    s += `<text x="0" y="${y + 17}" font-size="13" fill="var(--ink2)">${p + 1}</text>`;
+    for (let i = 0; i < cols; i++) {
+      const mine = i >= p * per && i < (p + 1) * per;
+      s += `<rect x="${24 + i * cw}" y="${y}" width="${cw - 2}" height="22" rx="2" fill="${mine ? (p === 0 ? "var(--yellow)" : "var(--blue)") : "var(--plane2)"}"/>`;
+    }
+  }
+  const y0 = 26 + pieces * 30 + 12;
+  s += `<text x="24" y="${y0 + 14}" font-size="14" fill="var(--ink)">${pieces === 1 ? "one pass over all 32, then update" : `${pieces} passes of ${per}, gradients added up, then one update`}</text>`;
+  const acc = $("accSvg"); acc.setAttribute("viewBox", `0 0 ${W} ${y0 + 26}`); acc.innerHTML = s;
+  $("accMem").textContent = pieces === 1 ? "100%" : `${(100 / pieces).toFixed(pieces === 8 ? 1 : 0)}%`;
+  $("accPasses").textContent = pieces;
+}
+
+syncSliders(); calc(); curves(); numbers(); accum();
+let resizeTimer;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { ruler(6 * N * D); accum(); }, 150); });
+$("figLlama").textContent = human(6 * 405e9 * 15.6e12 / mySpeed).replace(" million", "M");
+</script>
+</body>
+</html>

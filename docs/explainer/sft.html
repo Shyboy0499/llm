@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 7 · From base model to assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, a little playful where the reader acts
+   IDEA the same weights, a new habit: a few minutes of examples turn a text-continuer into an answerer, and you can see the habit form token by token
+   PICTURE a chat window replaying training, beside the loss falling; then one example laid out as tokens, grey where the model only reads, tinted where it's graded, the tint showing its surprise
+   COLOUR white and concrete planes, black ink; orange for GPT-2 before, blue for after; safety yellow for the selected token; night #1a1a19
+   TYPE Hanken Grotesk for words, JetBrains Mono for tokens and numbers
+   LAYOUT laptop: title row with key figures, the training replay on a concrete band (chat left, loss right), then the graded example, the before/after answers, what SFT doesn't do; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece8);--ink2:light-dark(#5b5b57,#a6a6a0);--plane:light-dark(#d8d8d4,#262624);--plane2:light-dark(#ededea,#21211f);--rule:light-dark(#c4c4bf,#3b3b38);--card:light-dark(#ffffff,#1a1a19);--yellow:#ffe600;--blue:light-dark(#257de0,#338ced);--lblue:light-dark(#bcd9f8,#24456b);--orange:light-dark(#f47230,#e76624);--lorange:light-dark(#fbd3bd,#5a2f18);--grey:light-dark(#9c9c9c,#6f6f6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-ligatures:none}
+/* JetBrains Mono would draw <| and |> as arrows; the markers must read as typed */
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.muted{color:var(--ink2)}.small{font-size:14px}
+.kicker{font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.kicker a{color:inherit}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{margin-top:12px;font-size:18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;text-align:right}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;white-space:nowrap}
+.figs span{font-size:13px;color:var(--ink2)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px}
+nav a:hover{background:var(--plane2)}
+.machine{background:var(--plane)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.before[aria-pressed=true]{background:var(--orange);border-color:var(--orange);color:#fff}
+.chip.after[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.slider{display:grid;grid-template-columns:5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.slider output{font:700 15px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:28px;accent-color:var(--ink)}
+.chat{display:grid;gap:10px;margin-top:10px;min-height:260px;align-content:start}
+.bubble{max-width:88%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.bubble.user{justify-self:end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.bubble.bot{justify-self:start;background:var(--plane2);border-bottom-left-radius:4px}
+.bubble .end{display:block;margin-top:6px;font:600 12px "JetBrains Mono",monospace;color:var(--ink2)}
+.bubble .end.ok{color:var(--blue)}
+.bubble .end.bad{color:var(--orange)}
+.who{font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:-6px}
+.who.r{justify-self:end}
+.fig svg{width:100%;height:auto;display:block}
+.say{font-size:15px;margin:10px 0 0;max-width:none}
+section.band{border-top:1px solid var(--rule)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.toks{display:flex;flex-wrap:wrap;gap:3px;margin-top:14px;align-items:center}
+.tk{display:inline-grid;place-items:center;min-width:22px;height:32px;padding:0 4px;border-radius:5px;font:600 15px "JetBrains Mono",monospace;white-space:pre;border:2px solid transparent;background:var(--plane2);color:var(--ink2)}
+.tk.g{color:var(--ink);cursor:pointer}
+.tk.g.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--yellow)}
+.tk.end{font-size:12px}
+.br{flex-basis:100%;height:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px;align-items:center}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.ramp{display:inline-block;width:90px;height:12px;border-radius:2px;vertical-align:-1px;margin:0 5px}
+.detail{margin-top:14px;padding:14px;border-radius:10px;background:var(--plane2);font-size:15px;min-height:96px}
+.detail .row2{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 10px;margin-top:6px}
+.detail b.m{font-family:"JetBrains Mono",monospace;white-space:pre}
+.big{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px}
+.big b{display:block;font:800 clamp(24px,3vw,34px)/1.05 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.big span{font-size:13px;color:var(--ink2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:16px}
+.card{border:1px solid var(--rule);border-radius:12px;padding:16px}
+.card h3{font-size:16px}
+.ans{margin-top:10px;padding-left:12px;border-left:4px solid;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.ans.before{border-color:var(--orange)}
+.ans.after{border-color:var(--blue)}
+.ans small{display:block;font:600 11px "JetBrains Mono",monospace;margin-top:4px}
+.ans.before small{color:var(--orange)}.ans.after small{color:var(--blue)}
+.lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.wait{padding:28px;border:1px dashed var(--rule);border-radius:10px;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+tr.me td{font-weight:700}
+.scroll{overflow-x:auto}
+footer{background:var(--ink);color:var(--bg)}
+footer code{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
+footer .cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:16px}
+footer p{max-width:none}
+footer a{color:inherit}
+@media(max-width:900px){.mgrid,.sec{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}.figs{text-align:left;justify-content:start}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.tk{min-width:18px;height:28px;font-size:13px}.bubble{max-width:95%}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><a href="index.html">tinygpt</a> · lesson 7</div>
+      <h1>From base model to assistant</h1>
+      <p class="lede">GPT-2 learned from web pages, so it continues text: ask it a question and it may write five more. Keep training the same model, the same way, on a few thousand questions and answers, and it starts answering. Replay the training below.</p>
+    </div>
+    <div class="figs">
+      <div><b id="figSteps">500</b><span>training steps</span></div>
+      <div><b id="figEx">4,000</b><span>examples seen</span></div>
+      <div><b>124M</b><span>parameters, all updated</span></div>
+    </div>
+  </div>
+  <div class="wrap"><nav aria-label="Sections"><a href="#bench">Replay the training</a><a href="#graded">1 What gets graded</a><a href="#compare">2 Before and after</a><a href="#doesnt">3 What SFT doesn't do</a></nav></div>
+</header>
+
+<section class="band machine" id="bench" aria-label="Replay of the fine-tuning run">
+  <div class="wrap mgrid">
+    <div class="panel">
+      <h3>The same question, asked during training</h3>
+      <p class="small muted">Every 50 steps the run asked a question that isn't in its training data. Drag through training, or press Play.</p>
+      <div class="chat" id="chat" aria-live="polite"><p class="wait">Loading…</p></div>
+      <div class="slider"><label for="step">Step</label><input type="range" id="step" min="0" max="10" value="0"><output id="stepOut" for="step"></output></div>
+      <div class="btns"><button class="btn" id="play">Play ▶</button><button class="btn ghost" id="first">Before training</button><button class="btn ghost" id="last">After</button></div>
+    </div>
+    <div class="panel fig">
+      <h3>Loss on 200 held-out answers</h3>
+      <p class="small muted">How surprised the model is by real answers it never trained on (cross-entropy per answer token).</p>
+      <svg id="lossSvg" role="img" aria-label="Validation loss during fine-tuning"></svg>
+      <p class="say" id="lossSay"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="graded">
+  <div class="wrap sec">
+    <div>
+      <h2>1 · A conversation is just a text, and only the answer is graded</h2>
+      <p>The app lays each conversation out in a fixed pattern. The model reads all of it, but the loss counts only the answer's tokens, including the final <code>&lt;|endoftext|&gt;</code>, which tells the app to stop. The question's tokens get the target −100, which the loss skips.</p>
+      <p>Each answer token is tinted by how surprised the model was to see it: its loss. Switch between GPT-2 before and after fine-tuning, and tap any tinted token.</p>
+      <p class="small muted" id="firstNote"></p>
+    </div>
+    <figure>
+      <div class="chips" id="exChips"></div>
+      <div class="chips"><button class="chip before" id="mBefore" aria-pressed="true">GPT-2 before</button><button class="chip after" id="mAfter" aria-pressed="false">after fine-tuning</button></div>
+      <div class="toks" id="toks"></div>
+      <div class="key"><span><i style="background:var(--plane2);border:1px solid var(--rule)"></i>read, not graded</span><span>graded: expected<span class="ramp" id="rampKey"></span>surprised</span></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+      <div class="big" id="sums"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>2 · Before and after</h2>
+    <p>Questions that are not in the training data, the same layout and the same random seed for both models. The answers are sampled (temperature 0.7), as in <code>python sft.py --compare</code>.</p>
+    <div class="cards" id="cards" style="margin-top:18px"></div>
+  </div>
+</section>
+
+<section class="band" id="doesnt">
+  <div class="wrap sec">
+    <div>
+      <h2>3 · What SFT doesn't do</h2>
+      <p>SFT teaches <b>form and behaviour</b>: answer the question, in this layout, then stop. It adds almost no knowledge. A few thousand short answers are nothing next to GPT-2's 40 GB of pretraining text, so the fine-tuned model is as wrong as GPT-2 about whatever GPT-2 didn't know; now it's wrong in the shape of a confident answer.</p>
+      <p>Modern assistants add more stages after SFT.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Stage</th><th>What it teaches</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>pretraining (lessons 1–6)</td><td>language and knowledge</td><td>predict the next token on trillions of tokens</td></tr>
+          <tr class="me"><td>SFT (this lesson)</td><td>the format, following instructions</td><td>predict the answers in curated conversations</td></tr>
+          <tr><td>preference training (RLHF, DPO)</td><td>which of two answers is better: helpful, honest, harmless</td><td>people, or a model guided by written principles (Anthropic's Constitutional AI), compare answers; the model is pushed toward the preferred ones</td></tr>
+          <tr><td>reinforcement learning for reasoning</td><td>to think step by step and check its work</td><td>reward answers that turn out right (maths, code), as in OpenAI's o1 and DeepSeek-R1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Run it yourself, offline</h2>
+    <div class="cmds">
+      <p><code>python sft.py --show 2</code><br>two examples, with the graded tokens coloured</p>
+      <p><code>python sft.py</code><br>fine-tune GPT-2 on your CPU</p>
+      <p><code>python sft.py --compare</code><br>the questions above, before and after</p>
+      <p><code>python chat.py --ckpt checkpoints/gpt2-chat.pt</code><br>talk to it</p>
+    </div>
+    <p class="small" style="margin-top:20px">Code: <code>sft.py</code>, <code>tinygpt/chat_template.py</code> · lesson: <code>docs/lessons/07-sft.md</code> · <a href="scaling.html">lesson 5: scaling up</a> · <a href="moe.html">lesson 8: mixture of experts →</a></p>
+  </div>
+</footer>
+
+<script src="sft_data.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const D = window.SFT;
+if (!D) { $("chat").innerHTML = `<p class="wait">The data file didn't load. Run <code>python scripts/export_sft_page.py</code>.</p>`; throw new Error("no data"); }
+const H = D.history, last = H.steps.length - 1;
+$("figSteps").textContent = fmt(D.step);
+$("figEx").textContent = fmt(D.step * 8);
+
+// ------------------------------------------------------------ replay
+const clean = t => t.replace(/\s+$/, "");
+let at = 0, timer = null;
+$("step").max = last;
+function replay() {
+  const s = H.samples[at];
+  $("step").value = at;
+  $("stepOut").textContent = `${H.steps[at]} / ${H.steps[last]}`;
+  const text = clean(s.text) || "(nothing)";
+  const end = s.stopped ? `<span class="end ok">■ wrote &lt;|endoftext|&gt;: stopped by itself</span>`
+                        : `<span class="end bad">… still going when cut off</span>`;
+  $("chat").innerHTML = `<div class="who r">you</div><div class="bubble user">${esc(D.probe)}</div>`
+    + `<div class="who">GPT-2 at step ${H.steps[at]}</div><div class="bubble bot">${esc(text)}${end}</div>`;
+  drawLoss();
+}
+$("step").addEventListener("input", e => { stop(); at = +e.target.value; replay(); });
+$("first").addEventListener("click", () => { stop(); at = 0; replay(); });
+$("last").addEventListener("click", () => { stop(); at = last; replay(); });
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play ▶"; }
+$("play").addEventListener("click", () => {
+  if (timer) return stop();
+  if (at === last) at = 0;
+  $("play").textContent = "Pause ❚❚"; replay();
+  timer = setInterval(() => { if (at >= last) return stop(); at++; replay(); }, reduce ? 1600 : 1000);
+});
+
+function drawLoss() {
+  const svg = $("lossSvg"), W = 460, Ht = 260, L = 44, R = W - 12, T = 14, B = Ht - 34;
+  const vals = H.val, lo = Math.floor(Math.min(...vals) * 10) / 10 - 0.1, hi = Math.ceil(Math.max(...vals) * 10) / 10;
+  const x = s => L + s / H.steps[last] * (R - L), y = v => T + (hi - v) / (hi - lo) * (B - T);
+  let s = "";
+  for (let v = lo; v <= hi + 1e-9; v += 0.1) s += `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>`
+    + `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v.toFixed(1)}</text>`;
+  [[0, "start"], [Math.round(H.steps[last] / 2), "middle"], [H.steps[last], "end"]].forEach(([st, a]) => {
+    s += `<text x="${x(st)}" y="${B + 20}" text-anchor="${a}" font-size="12" fill="var(--ink2)">step ${st}</text>`; });
+  s += `<path d="${H.steps.map((st, i) => `${i ? "L" : "M"}${x(st).toFixed(1)} ${y(vals[i]).toFixed(1)}`).join("")}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+  s += `<line x1="${x(H.steps[at])}" x2="${x(H.steps[at])}" y1="${T}" y2="${B}" stroke="var(--yellow)" stroke-width="6" style="mix-blend-mode:multiply"/>`
+    + `<circle cx="${x(H.steps[at])}" cy="${y(vals[at])}" r="6" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`
+    + `<text x="${Math.min(x(H.steps[at]) + 10, R - 40)}" y="${y(vals[at]) - 10}" font-size="14" font-weight="700" fill="var(--ink)" font-family="JetBrains Mono, monospace">${vals[at].toFixed(3)}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`); svg.innerHTML = s;
+  const firstStop = H.samples.findIndex(x => x.stopped);
+  $("lossSay").innerHTML = `From ${vals[0].toFixed(2)} to ${vals[last].toFixed(2)}. Most of the drop comes in the first ${H.steps[Math.max(1, vals.findIndex(v => v - vals[last] < 0.3 * (vals[0] - vals[last])))]} steps: the model isn't learning new facts, it's learning the layout.`
+    + (firstStop > 0 ? ` By step ${H.steps[firstStop]} it answers, and stops by itself.` : "");
+}
+
+// ------------------------------------------------------------ graded example
+let ex = 0, model = "before", selTok = -1;
+const show = t => t === "\n" ? "⏎" : t === "<|endoftext|>" ? "■ end" : t.replace(/\n/g, "⏎");
+$("exChips").innerHTML = D.examples.map((e, i) => `<button class="chip" data-x="${i}">example ${i + 1}</button>`).join("");
+for (const b of document.querySelectorAll("[data-x]")) b.addEventListener("click", () => { ex = +b.dataset.x; selTok = -1; drawEx(); });
+$("mBefore").addEventListener("click", () => { model = "before"; drawEx(); });
+$("mAfter").addEventListener("click", () => { model = "after"; drawEx(); });
+const MAXL = 8;
+const tint = (loss, m) => `color-mix(in srgb, var(--${m === "before" ? "orange" : "blue"}) ${Math.round(8 + 92 * Math.min(loss, MAXL) / MAXL)}%, var(--card))`;
+function drawEx() {
+  for (const b of document.querySelectorAll("[data-x]")) b.setAttribute("aria-pressed", String(+b.dataset.x === ex));
+  $("mBefore").setAttribute("aria-pressed", String(model === "before")); $("mAfter").setAttribute("aria-pressed", String(model === "after"));
+  $("rampKey").style.background = `linear-gradient(90deg, ${tint(0, model)}, ${tint(MAXL, model)})`;
+  const e = D.examples[ex];
+  if (selTok < 0) selTok = e.graded.indexOf(true);
+  let h = "";
+  e.tokens.forEach((t, i) => {
+    const g = e.graded[i], r = e[model][i];
+    const style = g ? `background:${tint(r.loss, model)};${r.loss > MAXL * 0.55 ? "color:#fff" : ""}` : "";
+    h += `<span class="tk${g ? " g" : ""}${t === "<|endoftext|>" ? " end" : ""}${i === selTok ? " sel" : ""}" ${g ? `role="button" tabindex="0" data-t="${i}"` : ""} style="${style}" title="${g ? `loss ${r.loss}` : "not graded"}">${esc(show(t))}</span>`;
+    if (t.endsWith("\n") || t === "<|endoftext|>") h += `<span class="br"></span>`;
+  });
+  $("toks").innerHTML = h;
+  for (const el of document.querySelectorAll("[data-t]")) {
+    const pick = () => { selTok = +el.dataset.t; drawEx(); };
+    el.addEventListener("click", pick);
+    el.addEventListener("keydown", k => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); pick(); } });
+  }
+  drawDetail(); drawSums();
+}
+const pct = p => p >= 0.095 ? Math.round(p * 100) + "%" : p >= 0.0001 ? +(p * 100).toPrecision(2) + "%" : "under 0.01%";
+function drawDetail() {
+  const e = D.examples[ex], i = selTok, t = e.tokens[i];
+  const row = (m, name) => { const r = e[m][i], hit = r.pred === t;
+    return `<span class="lab" style="color:var(--${m === "before" ? "orange" : "blue"})">${name}</span><span>gave it <b>${pct(Math.exp(-r.loss))}</b> (loss ${r.loss.toFixed(2)}). `
+      + (hit ? `It was the top guess.` : `It expected <b class="m">${esc(show(r.pred))}</b>.`) + `</span>`; };
+  $("detail").innerHTML = `The next token is <b class="m" style="background:var(--yellow);color:#111;padding:0 4px;border-radius:3px">${esc(show(t))}</b>`
+    + `<div class="row2">${row("before", "before")}${row("after", "after")}</div>`;
+}
+function drawSums() {
+  const e = D.examples[ex], idx = e.graded.map((g, i) => g ? i : -1).filter(i => i >= 0), endI = e.tokens.lastIndexOf("<|endoftext|>");
+  const mean = m => idx.reduce((a, i) => a + e[m][i].loss, 0) / idx.length;
+  $("sums").innerHTML = `<div><b style="color:var(--orange)">${mean("before").toFixed(2)}</b><span>average loss before</span></div>`
+    + `<div><b style="color:var(--blue)">${mean("after").toFixed(2)}</b><span>average loss after</span></div>`
+    + (endI >= 0 ? `<div><b>${pct(Math.exp(-e.before[endI].loss))} → ${pct(Math.exp(-e.after[endI].loss))}</b><span>chance it gives the stop token</span></div>` : "");
+}
+// what GPT-2 expected first, before fine-tuning
+(function () {
+  const firsts = D.examples.map(e => { const i = e.graded.indexOf(true); return [e.before[i].pred, e.after[i].pred]; });
+  const echoes = D.examples.filter(e => { const i = e.graded.indexOf(true), q = e.tokens.findIndex(t => t === "\n");
+    return e.before[i].pred.trim() && e.tokens[q + 1] && e.tokens[q + 1].trim() === e.before[i].pred.trim(); }).length;
+  if (echoes) $("firstNote").textContent = `A clue to what GPT-2 expected: ${echoes === D.examples.length ? `in all ${echoes} examples` : `in ${echoes} of these ${D.examples.length} examples`}, its top guess for the answer's first token was the question's first word (${firsts.map(f => `“${f[0].trim()}”`).join(", ")}). It expected the question to be repeated, as on many web pages.`;
+})();
+
+// ------------------------------------------------------------ before and after
+$("cards").innerHTML = D.probes.map(p => {
+  const a = (m, name) => { const r = p[m], text = clean(r.text) || "(nothing)", cut = text.length > 360 ? text.slice(0, 360) + "…" : text;
+    return `<div class="ans ${m}"><span class="lab" style="color:var(--${m === "before" ? "orange" : "blue"})">${name}</span><br>${esc(cut)}<small>${r.stopped ? "■ stopped by itself" : "… cut off at 80 tokens"}</small></div>`; };
+  return `<div class="card"><h3>${esc(p.q)}</h3>${a("before", "GPT-2")}${a("after", "after SFT")}</div>`;
+}).join("");
+
+at = last; replay(); drawEx();
+</script>
+</body>
+</html>
