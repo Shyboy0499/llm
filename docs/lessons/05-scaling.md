@@ -37,7 +37,25 @@ training goes:
 
 ![Loss against compute for four model sizes](../images/scaling.png)
 
-SCALING_RESULTS
+| | parameters | final loss | compute used |
+|---|---|---|---|
+| XS | 34 K | 1.99 | 1.2 × 10¹² |
+| S | 167 K | 1.87 | 6.1 × 10¹² |
+| M | 826 K | 1.76 | 3.1 × 10¹³ |
+| L | 2.7 M | 1.63 | 1.0 × 10¹⁴ |
+
+Three things to see:
+
+- **Same data, same steps: bigger is better** (right). Each step up in size,
+  3 to 5 times the parameters, lowers the final loss by 0.11 to 0.13.
+- **But not at first** (left). A bigger model's steps cost more, so for
+  the same compute it has taken fewer of them. Early on, a small model that
+  has finished beats a big one that has barely started.
+- **The envelope** (dashed: the best loss any size reaches within each
+  budget) steps down from size to size. Each bigger model overtakes the
+  smaller one's best after spending 2 to 3 times as much compute in total.
+  With many more sizes and far more compute, that envelope becomes the
+  smooth line of a scaling law.
 
 The x-axis is **compute**: how many arithmetic operations training has done
 so far. For a transformer it's well approximated by
@@ -57,16 +75,16 @@ compute, model size and data. That's why labs were confident that GPT-3,
 ## 2 · Where the compute goes
 
 `train.py` now ends with a compute summary. On this repo's 4-core test
-machine the default model trains at about 75 billion operations per second
-(75 GFLOP/s). At that speed:
+machine the default model trains at about 85 billion operations per second
+(85 GFLOP/s). At that speed:
 
 | model | parameters | training tokens | compute (6ND) | on this laptop |
 |---|---|---|---|---|
-| tinygpt (lesson 1) | 0.83 M | 12 M | 6 × 10¹³ | 13 minutes |
+| tinygpt (lesson 1) | 0.83 M | 12 M | 6 × 10¹³ | 12 minutes |
 | GPT-2 small, reproduced on 10B tokens | 124 M | 10 B | 7 × 10¹⁸ | 3 years |
-| GPT-3 (2020) | 175 B | 300 B | 3 × 10²³ | 130,000 years |
-| DeepSeek-V3 (2024), 37B active | 671 B | 14.8 T | 3 × 10²⁴ | 1.4 million years |
-| Llama 3.1 405B (2024) | 405 B | 15.6 T | 4 × 10²⁵ | 16 million years |
+| GPT-3 (2020) | 175 B | 300 B | 3 × 10²³ | 120,000 years |
+| DeepSeek-V3 (2024), 37B active | 671 B | 14.8 T | 3 × 10²⁴ | 1.2 million years |
+| Llama 3.1 405B (2024) | 405 B | 15.6 T | 4 × 10²⁵ | 14 million years |
 
 One H100 GPU does around 400 trillion useful operations per second in
 bfloat16 (about 40% of its peak), roughly 5,000 times this laptop.
@@ -144,7 +162,9 @@ The loop itself, `predict → score → backprop → update`, is the one in
 ## Exercises
 
 1. **Your machine's speed.** Run `python train.py --preset tiny` and read the
-   GFLOP/s in the last line. How long would GPT-3 take?
+   GFLOP/s in the last line, then the default model. The tiny one is slower
+   per operation (51 against 85 GFLOP/s here): small matrices keep the CPU
+   less busy. How long would GPT-3 take?
 2. **Same compute, different size.** Train L for 500 steps and S for 1,500.
    Roughly equal compute: which ends lower?
 3. **Mixed precision on CPU.** Time `python train.py --preset tiny` with and

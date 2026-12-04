@@ -120,8 +120,8 @@ footer a{color:inherit}
     </div>
     <div class="figs">
       <div><b>6ND</b><span>operations to train</span></div>
-      <div><b id="figSpeed">75</b><span>GFLOP/s, 4 CPU cores</span></div>
-      <div><b id="figLlama">16M years</b><span>Llama 3.1 405B, here</span></div>
+      <div><b id="figSpeed">85</b><span>GFLOP/s, 4 CPU cores</span></div>
+      <div><b id="figLlama">14M years</b><span>Llama 3.1 405B, here</span></div>
     </div>
   </div>
   <div class="wrap"><nav aria-label="Sections"><a href="#bench">The calculator</a><a href="#curves">1 Bigger wins, eventually</a><a href="#tokens">2 Tokens per parameter</a><a href="#bits">3 16-bit numbers</a><a href="#accum">4 Gradient accumulation</a></nav></div>
@@ -242,7 +242,7 @@ const big = x => x >= 1e12 ? +(x / 1e12).toPrecision(3) + " T" : x >= 1e9 ? +(x 
 
 // ------------------------------------------------------------ the calculator
 const PRESETS = [
-  {name: "tinygpt (lesson 1)", n: 825216, d: 3000 * 32 * 128, note: "3,000 steps × 32 × 128 characters. The run you did in lesson 1."},
+  {name: "tinygpt (lesson 1)", n: 826368, d: 3000 * 32 * 128, note: "3,000 steps × 32 × 128 characters. The run you did in lesson 1."},
   {name: "GPT-2 small", n: 124e6, d: 10e9, note: "Reproduced on 10 billion tokens, as hobbyists now do on one GPU node."},
   {name: "GPT-3", n: 175e9, d: 300e9, note: "OpenAI, 2020: 175 billion parameters, 300 billion tokens."},
   {name: "Llama 3 8B", n: 8e9, d: 15e12, note: "Meta, 2024: a small model trained on 15 trillion tokens, far past Chinchilla's 20 per parameter."},
@@ -250,7 +250,7 @@ const PRESETS = [
   {name: "Llama 3.1 405B", n: 405e9, d: 15.6e12, note: "Meta, 2024: 405 billion parameters, 15.6 trillion tokens."},
 ];
 const DAY = 86400, YEAR = 365.25 * DAY;
-let mySpeed = 75e9;                                   // measured: train.py's summary on the 4-core test machine
+let mySpeed = 85e9;                                   // measured: train.py's summary on the 4-core test machine
 const MACHINES = () => [
   {name: "4 CPU cores", sub: "this repo's test machine, measured", speed: mySpeed, mine: true},
   {name: "one H100 GPU", sub: "≈ 400 TFLOP/s useful, 40% of its peak", speed: 400e12},
@@ -432,7 +432,7 @@ function curves() {
 
 // ------------------------------------------------------------ 2 · tokens per parameter
 const TPP = [
-  ["GPT-3", "2020", 300e9 / 175e9], ["tinygpt", "lesson 1", 12.288e6 / 825216], ["Chinchilla 70B", "2022", 1.4e12 / 70e9],
+  ["GPT-3", "2020", 300e9 / 175e9], ["tinygpt", "lesson 1", 12.288e6 / 826368], ["Chinchilla 70B", "2022", 1.4e12 / 70e9],
   ["Llama 3.1 405B", "2024", 15.6e12 / 405e9], ["DeepSeek-V3", "2024", 14.8e12 / 37e9], ["Llama 3 8B", "2024", 15e12 / 8e9],
 ];
 (function tpp() {
