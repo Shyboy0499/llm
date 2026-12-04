@@ -17,6 +17,11 @@ python sft.py --compare                # the same questions, before and after
 python chat.py --ckpt checkpoints/gpt2-chat.pt
 ```
 
+> **Interactive version:** open [`docs/explainer/sft.html`](../explainer/sft.html)
+> in a browser (it works offline). Replay the fine-tuning run, see one
+> example token by token with what's graded and how surprised each model is
+> by every answer token, and read both models' answers side by side.
+
 ---
 
 ## 1 · A conversation is just a text
@@ -113,7 +118,7 @@ It's `train.py`'s loop again, with three differences:
 1. it starts from GPT-2's weights instead of random ones,
 2. the learning rate is small (5 × 10⁻⁵, about a tenth of pretraining's),
    so the model adapts without forgetting what it knows,
-3. it's short: SFT_STEPS steps of 8 examples, about a quarter of the data, once.
+3. it's short: 500 steps of 8 examples: 4,000 examples, about a third of the data, seen once.
 
 Every 50 steps it asks the model a question it hasn't seen:
 

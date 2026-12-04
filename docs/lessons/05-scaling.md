@@ -14,6 +14,12 @@ python train.py --preset medium --amp --out checkpoints/medium.pt   # 10.8M para
 python train.py --preset medium --amp --grad-accum 4 --out checkpoints/medium.pt   # 1/4 of the memory
 ```
 
+> **Interactive version:** open [`docs/explainer/scaling.html`](../explainer/scaling.html)
+> in a browser (it works offline). Price any model's training with 6ND and
+> see it on a ruler from tinygpt to Llama 3.1; drag a compute budget across
+> the scaling curves; type a number and see which bits float16 and bfloat16
+> keep.
+
 ---
 
 ## 1 · Bigger is better, eventually
