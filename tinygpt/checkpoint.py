@@ -20,7 +20,8 @@ from .tokenizer import tokenizer_from_dict
 
 
 def save_checkpoint(path: str | Path, model: GPT, tokenizer,
-                    history: dict | None = None, optimizer=None, step: int = 0) -> None:
+                    history: dict | None = None, optimizer=None, step: int = 0,
+                    about: dict | None = None) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -30,6 +31,8 @@ def save_checkpoint(path: str | Path, model: GPT, tokenizer,
         "history": history or {},
         "step": step,
     }
+    if about:  # e.g. for GPT-2 (lesson 6): where it came from, how chat.py should use it
+        payload["about"] = about
     if optimizer is not None:
         payload["optimizer"] = optimizer.state_dict()
     tmp = path.with_suffix(path.suffix + ".tmp")

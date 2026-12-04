@@ -22,10 +22,13 @@ The data flow, top to bottom:
 
 Read the classes in this order: CausalSelfAttention -> MLP -> Block -> GPT.
 
-The defaults build GPT-2's design (2019). Three later lessons add switches:
+The defaults build GPT-2's design (2019). Later lessons add switches:
   lesson 3, the modern block: RMSNorm, SwiGLU, RoPE and grouped-query
             attention, as in Llama, DeepSeek, Qwen and Kimi (GPTConfig.modern)
   lesson 4, the KV cache: generation that doesn't redo work (KVCache)
+  lesson 6, GPT-2's own weights: tied embeddings and the tanh GELU, so
+            OpenAI's released model loads into this exact code
+  lesson 8, mixture of experts: many small MLPs and a router (MoE)
 """
 
 from __future__ import annotations
@@ -49,11 +52,21 @@ class GPTConfig:
     # Lesson 3. The defaults are GPT-2; GPTConfig.modern() switches to the
     # recipe used by Llama, DeepSeek, Qwen and Kimi.
     norm: str = "layernorm"  # "layernorm" or "rmsnorm"
-    mlp: str = "gelu"        # "gelu" or "swiglu"
+    mlp: str = "gelu"        # "gelu", "swiglu", or "gelu_tanh" (GPT-2's original GELU formula)
     pos: str = "learned"     # "learned" (a table of position vectors) or "rope" (rotations)
     n_kv_head: int = 0       # heads that keep their own keys/values; 0 = all of them.
                              # Fewer = grouped-query attention (GQA), a smaller KV cache
     bias: bool = True        # modern models drop the bias vectors of linear layers
+    # Lesson 6. GPT-2 uses one matrix both to read tokens in (tok_emb) and to
+    # score them on the way out (lm_head): "tied embeddings".
+    tie_embeddings: bool = False
+    # Lesson 8. Mixture of experts: replace each MLP by moe_experts smaller
+    # MLPs ("experts") and a router that sends every token to moe_top_k of
+    # them. 0 = a normal (dense) MLP.
+    moe_experts: int = 0
+    moe_top_k: int = 2
+    moe_shared: int = 0        # 1 = also one expert that every token uses (DeepSeek, Kimi)
+    moe_aux: float = 0.01      # weight of the load-balancing loss
 
     @classmethod
     def modern(cls, **kwargs) -> "GPTConfig":
@@ -252,14 +265,19 @@ class MLP(nn.Module):
     than the model, a convention that goes back to the original 2017 paper.
     """
 
-    def __init__(self, cfg: GPTConfig):
+    def __init__(self, cfg: GPTConfig, hidden: int | None = None):
         super().__init__()
-        self.up = nn.Linear(cfg.n_embd, 4 * cfg.n_embd, bias=cfg.bias)
-        self.down = nn.Linear(4 * cfg.n_embd, cfg.n_embd, bias=cfg.bias)
+        hidden = hidden or 4 * cfg.n_embd
+        self.up = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
+        self.down = nn.Linear(hidden, cfg.n_embd, bias=cfg.bias)
         self.dropout = nn.Dropout(cfg.dropout)
+        self.approximate = cfg.mlp == "gelu_tanh"
 
     def forward(self, x):
-        return self.dropout(self.down(F.gelu(self.up(x))))
+        # GPT-2 was trained with a tanh approximation of GELU; to run its
+        # weights exactly (lesson 6) we use the same formula.
+        approximate = "tanh" if self.approximate else "none"
+        return self.dropout(self.down(F.gelu(self.up(x), approximate=approximate)))
 
 
 class SwiGLU(nn.Module):
@@ -273,9 +291,9 @@ class SwiGLU(nn.Module):
     8/3 as wide (instead of 4x) to keep the parameter count the same.
     """
 
-    def __init__(self, cfg: GPTConfig):
+    def __init__(self, cfg: GPTConfig, hidden: int | None = None):
         super().__init__()
-        hidden = 8 * ((8 * cfg.n_embd // 3 + 7) // 8)  # 8/3 x width, rounded up to a multiple of 8
+        hidden = hidden or swiglu_width(cfg.n_embd)
         self.gate = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.up = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.down = nn.Linear(hidden, cfg.n_embd, bias=cfg.bias)
@@ -283,6 +301,63 @@ class SwiGLU(nn.Module):
 
     def forward(self, x):
         return self.dropout(self.down(F.silu(self.gate(x)) * self.up(x)))
+
+
+def swiglu_width(n_embd: int) -> int:
+    return 8 * ((8 * n_embd // 3 + 7) // 8)  # 8/3 x width, rounded up to a multiple of 8
+
+
+class MoE(nn.Module):
+    """
+    LESSON 8. Mixture of experts, as in DeepSeek-V3, Kimi K2, Qwen3-MoE and Mixtral.
+
+    Instead of one MLP that every token goes through, there are several
+    smaller MLPs, the "experts", and a router: a linear layer that scores
+    every expert for every token. Each token goes only to its top_k experts,
+    and their outputs are mixed with the router's weights.
+
+    Each expert here is 1/top_k as wide as the dense MLP, so a token does
+    about the same arithmetic as before, while the model holds
+    n_experts/top_k times more MLP parameters. That's the trick behind
+    DeepSeek-V3: 671B parameters, of which only 37B are used per token.
+
+    Left alone, a router tends to send everything to a few favourite
+    experts. A small extra loss (from the Switch Transformer paper) pushes
+    it to spread tokens evenly.
+    """
+
+    def __init__(self, cfg: GPTConfig):
+        super().__init__()
+        self.top_k = cfg.moe_top_k
+        make = SwiGLU if cfg.mlp == "swiglu" else MLP
+        dense = swiglu_width(cfg.n_embd) if cfg.mlp == "swiglu" else 4 * cfg.n_embd
+        hidden = max(8, dense // cfg.moe_top_k)
+        self.experts = nn.ModuleList([make(cfg, hidden) for _ in range(cfg.moe_experts)])
+        self.shared = make(cfg, hidden) if cfg.moe_shared else None
+        self.router = nn.Linear(cfg.n_embd, cfg.moe_experts, bias=False)
+        self.aux_loss = None     # set by forward, added to the loss while training
+        self.last_choice = None  # [B, T, top_k] the experts each token went to (moe_lab.py)
+
+    def forward(self, x):
+        B, T, C = x.shape
+        flat = x.reshape(-1, C)                                   # every token in the batch
+        probs = F.softmax(self.router(flat), dim=-1)              # [tokens, experts]
+        weights, chosen = probs.topk(self.top_k, dim=-1)          # each token's top_k experts
+        weights = weights / weights.sum(-1, keepdim=True)         # mix them, summing to 1
+        out = torch.zeros_like(flat)
+        for e, expert in enumerate(self.experts):
+            rows, slot = (chosen == e).nonzero(as_tuple=True)     # the tokens that picked expert e
+            if rows.numel():
+                out.index_add_(0, rows, weights[rows, slot, None] * expert(flat[rows]))
+        if self.shared is not None:                               # DeepSeek-style: one expert for all
+            out = out + self.shared(flat)
+        # Load balancing: (share of tokens sent to e) x (average router probability
+        # of e), summed. It is smallest when both are even across experts.
+        n = len(self.experts)
+        share = F.one_hot(chosen, n).float().sum(1).mean(0) / self.top_k
+        self.aux_loss = n * (share * probs.mean(0)).sum()
+        self.last_choice = chosen.view(B, T, self.top_k).detach()
+        return out.view(B, T, C)
 
 
 class Block(nn.Module):
@@ -301,7 +376,10 @@ class Block(nn.Module):
         self.ln1 = make_norm(cfg)
         self.attn = CausalSelfAttention(cfg)
         self.ln2 = make_norm(cfg)
-        self.mlp = SwiGLU(cfg) if cfg.mlp == "swiglu" else MLP(cfg)
+        if cfg.moe_experts:
+            self.mlp = MoE(cfg)
+        else:
+            self.mlp = SwiGLU(cfg) if cfg.mlp == "swiglu" else MLP(cfg)
 
     def forward(self, x, return_attention: bool = False, rope=None, cache=None):
         attn_out, attention = self.attn(self.ln1(x), return_attention, rope, cache)
@@ -334,6 +412,8 @@ class GPT(nn.Module):
         self.ln_f = make_norm(cfg)
         # Turns each final vector into one score ("logit") per vocabulary entry.
         self.lm_head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=False)
+        if cfg.tie_embeddings:  # lesson 6: the same weights in and out
+            self.lm_head.weight = self.tok_emb.weight
 
         self.apply(self._init_weights)
         # GPT-2 trick: shrink the layers that write into the residual stream,
@@ -354,6 +434,15 @@ class GPT(nn.Module):
 
     def num_params(self) -> int:
         return sum(p.numel() for p in self.parameters())
+
+    def active_params(self) -> int:
+        """Parameters used for one token: with MoE, only top_k experts per block run."""
+        total = self.num_params()
+        for block in self.blocks:
+            if isinstance(block.mlp, MoE):
+                per_expert = sum(p.numel() for p in block.mlp.experts[0].parameters())
+                total -= per_expert * (len(block.mlp.experts) - block.mlp.top_k)
+        return total
 
     def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None,
                 return_attention: bool = False, caches: list[KVCache] | None = None):
@@ -396,11 +485,16 @@ class GPT(nn.Module):
             # averaged over every position in the batch. A model that guesses
             # uniformly among 65 characters scores ln(65) = 4.17.
             loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1))
+            if self.training and self.cfg.moe_experts:
+                # Lesson 8: nudge the routers to use all their experts.
+                aux = sum(block.mlp.aux_loss for block in self.blocks) / len(self.blocks)
+                loss = loss + self.cfg.moe_aux * aux
         return logits, loss, attention_maps
 
     @torch.no_grad()
     def generate(self, idx: torch.Tensor, max_new_tokens: int,
-                 temperature: float = 1.0, top_k: int | None = None, use_cache: bool = True):
+                 temperature: float = 1.0, top_k: int | None = None, use_cache: bool = True,
+                 top_p: float | None = None):
         """
         Write text one token at a time. Yields each new token id as soon as
         it is chosen, so callers can print it immediately.
@@ -428,7 +522,7 @@ class GPT(nn.Module):
             else:
                 # Every later step: only the newest token goes through the model.
                 logits, _, _ = self(idx[:, -1:], caches=caches)
-            next_id = sample_next(logits[:, -1, :], temperature, top_k)
+            next_id = sample_next(logits[:, -1, :], temperature, top_k, top_p)
             idx = torch.cat([idx, next_id], dim=1)
             yield int(next_id[0, 0])
             if caches is not None and caches[0].length >= block:
@@ -440,25 +534,35 @@ class GPT(nn.Module):
 
 
 def next_token_probs(logits: torch.Tensor, temperature: float = 1.0,
-                     top_k: int | None = None) -> torch.Tensor:
+                     top_k: int | None = None, top_p: float | None = None) -> torch.Tensor:
     """
     Scores -> probabilities.
 
     temperature < 1 sharpens the distribution (safer, more repetitive),
     temperature > 1 flattens it (more surprising, more mistakes).
     top_k keeps only the k most likely tokens and renormalises.
+    top_p ("nucleus sampling", lesson 6) keeps the fewest most-likely tokens
+    whose probabilities add up to p: few candidates when the model is sure,
+    many when it isn't.
     """
     logits = logits / max(temperature, 1e-6)
     if top_k is not None and top_k < logits.size(-1):
         kth_best = torch.topk(logits, top_k).values[..., -1, None]
         logits = logits.masked_fill(logits < kth_best, float("-inf"))
-    return F.softmax(logits, dim=-1)
+    probs = F.softmax(logits, dim=-1)
+    if top_p is not None and top_p < 1.0:
+        sorted_probs, order = probs.sort(dim=-1, descending=True)
+        before = sorted_probs.cumsum(-1) - sorted_probs   # total of the tokens ranked above
+        sorted_probs[before >= top_p] = 0.0               # already reached p without them
+        probs = torch.zeros_like(probs).scatter(-1, order, sorted_probs)
+        probs = probs / probs.sum(-1, keepdim=True)
+    return probs
 
 
 def sample_next(logits: torch.Tensor, temperature: float = 1.0,
-                top_k: int | None = None) -> torch.Tensor:
+                top_k: int | None = None, top_p: float | None = None) -> torch.Tensor:
     """Pick one token per row: [B, vocab] scores -> [B, 1] ids."""
     if temperature == 0:  # greedy: always take the single most likely token
         return logits.argmax(dim=-1, keepdim=True)
-    probs = next_token_probs(logits, temperature, top_k)
+    probs = next_token_probs(logits, temperature, top_k, top_p)
     return torch.multinomial(probs, num_samples=1)

@@ -59,6 +59,11 @@ def parse_args():
     p.add_argument("--n-kv-head", type=int, default=0,
                    help="key/value heads; fewer than --n-head = grouped-query attention (lesson 3)")
     # Anything below overrides the preset.
+    p.add_argument("--moe", type=int, default=0, metavar="N",
+                   help="lesson 8: replace each MLP by N experts and a router (0 = dense)")
+    p.add_argument("--moe-top-k", type=int, default=2, help="experts per token")
+    p.add_argument("--moe-shared", type=int, default=0, choices=[0, 1], help="1 = add an expert every token uses")
+    p.add_argument("--moe-aux", type=float, default=0.01, help="weight of the load-balancing loss (0 = off)")
     p.add_argument("--n-layer", type=int)
     p.add_argument("--n-head", type=int)
     p.add_argument("--n-embd", type=int)
@@ -79,7 +84,8 @@ def parse_args():
         if getattr(args, key) is None:
             setattr(args, key, value)
     if args.out is None:
-        suffix = ("-bpe" if args.tokenizer == "bpe" else "") + ("-modern" if args.arch == "modern" else "")
+        suffix = ("-bpe" if args.tokenizer == "bpe" else "") + ("-modern" if args.arch == "modern" else "") \
+                 + (f"-moe{args.moe}" if args.moe else "")
         args.out = f"checkpoints/shakespeare{suffix}.pt"
     return args
 
@@ -89,7 +95,8 @@ def build_config(tokenizer, args) -> GPTConfig:
     parts = {k: getattr(args, k) for k in ("norm", "mlp", "pos") if getattr(args, k)}
     return make(vocab_size=tokenizer.vocab_size, block_size=args.block_size, n_layer=args.n_layer,
                 n_head=args.n_head, n_embd=args.n_embd, dropout=args.dropout,
-                n_kv_head=args.n_kv_head, **parts)
+                n_kv_head=args.n_kv_head, moe_experts=args.moe, moe_top_k=args.moe_top_k,
+                moe_shared=args.moe_shared, moe_aux=args.moe_aux, **parts)
 
 
 def build_tokenizer(text: str, args):
@@ -166,6 +173,10 @@ def print_header(model, tokenizer, args, device, n_train, n_val, start_step, cha
     kv = f", {cfg.kv_heads} key/value heads (GQA)" if cfg.kv_heads != cfg.n_head else ""
     bias = "" if cfg.bias else ", no biases"
     print(f"  block     {cfg.norm}, {cfg.mlp} MLP, {cfg.pos} positions{kv}{bias}")
+    if cfg.moe_experts:
+        shared = " + 1 shared" if cfg.moe_shared else ""
+        print(f"  experts   {cfg.moe_experts} per block{shared}, each token uses {cfg.moe_top_k} -> "
+              f"{model.active_params():,} of the parameters are active per token")
     print(f"  training  steps {start_step}->{args.max_iters}, batch {args.batch_size}, "
           f"peak lr {args.lr}, device {device}")
     baseline = math.log(tokenizer.vocab_size)

@@ -2,17 +2,47 @@
  "steps": [
   0,
   250,
-  500
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
  ],
  "train": [
   4.228,
   1.8413,
-  1.594
+  1.594,
+  1.5013,
+  1.4479,
+  1.411,
+  1.381,
+  1.3482,
+  1.3365,
+  1.3138,
+  1.3067,
+  1.3011,
+  1.2863
  ],
  "val": [
   4.2228,
   1.9346,
-  1.7861
+  1.7861,
+  1.6943,
+  1.6343,
+  1.6093,
+  1.5725,
+  1.5563,
+  1.5399,
+  1.5261,
+  1.534,
+  1.5066,
+  1.5098
  ],
  "samples": [
   {
@@ -22,6 +52,26 @@
   {
    "step": 500,
    "text": "\nMENENIUS:\nIs nor most to he be tops made the time but he\nseal sir!\n\nSIDINIUS:\nAnd be the is master, 'Tis let not poorth,\nThe were the sind the before then thee world,\nIn my shall so the long prince the soul thee;\nHasself of my shall not bu"
+  },
+  {
+   "step": 1000,
+   "text": "That I think of a man shall recries in the ign,\nWill she I am envemies, and and come to hear.\n\nDUCHESS OF YORK:\nCall me, You wilt I may foes direction.\n\nMERCUTIO:\nMarry, and were to your people acces\nThe heart and mile the king; I say you e"
+  },
+  {
+   "step": 1500,
+   "text": "The villainst professings.\n\nKING RICHARD III:\nThat is the father slaughter.\n\nMENENIUS:\nBe seem her miseraction,\nMy minish'd in his sway the profess upon the place.\nI may, say, all all queen, and my head,\nAnd commandame sons to every earth c"
+  },
+  {
+   "step": 2000,
+   "text": "\nShould be thy shall be head and some weap,\nAs now a dishonour in my breathe world.\n\nServant:\nFie! and shall shall not fear, how a scarced in\nthe and a common words in undering a breath,\nShall now would be a leave the house.\nO, in lord, com"
+  },
+  {
+   "step": 2500,
+   "text": "The duke of his strip like my justice and not?\n\nGLOUCESTER:\nAnd not thou wast not a lips and good more.\n\nSecond Murderer:\nWill you go:\nMark you the noble quarrel, look your power: if\nyou be your lord, with our mother fares in John,\nA very l"
+  },
+  {
+   "step": 3000,
+   "text": "Messenger:\nIt is not by load.\n\nCAMILLO:\nWhat's the face of priest.\n\nFLORIZEL:\nSeek you have King Henry is any of my lord,\nAnd I will not be to such a time to know.\n\nKING RICHARD III:\nCome, good sir, and her, Queen, fair Times,\nHold from the"
   }
  ],
  "data": "data/shakespeare.txt",
@@ -30,6 +80,16 @@
  "val_per_char": [
   4.2228,
   1.9346,
-  1.7861
+  1.7861,
+  1.6943,
+  1.6343,
+  1.6093,
+  1.5725,
+  1.5563,
+  1.5399,
+  1.5261,
+  1.534,
+  1.5066,
+  1.5098
  ]
 }

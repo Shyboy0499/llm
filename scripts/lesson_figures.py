@@ -247,7 +247,7 @@ def modern_vs_gpt2():
         ax.plot(h["steps"][1:], h["val"][1:], color=colour, lw=2, label=label)
         ax.plot(h["steps"][-1], h["val"][-1], "o", color=colour, ms=6, mec="white", mew=1.5)
         ax.annotate(f"{h['val'][-1]:.3f}", (h["steps"][-1], h["val"][-1]),
-                    xytext=(-6, 8 if h is new else -16), textcoords="offset points", ha="right", fontsize=10)
+                    xytext=(-6, -16 if h is new else 8), textcoords="offset points", ha="right", fontsize=10)
     gap = old["val"][-1] - new["val"][-1]
     ax.set_xlabel("training step")
     ax.set_ylabel("validation loss (characters)")
@@ -256,6 +256,45 @@ def modern_vs_gpt2():
     ax.legend(frameon=False)
     fig.tight_layout()
     save(fig, "modern_vs_gpt2.png")
+
+
+ABLATIONS = [("shakespeare", "GPT-2 block (lesson 1)"), ("ablation-rmsnorm", "+ RMSNorm only"),
+             ("ablation-swiglu", "+ SwiGLU only"), ("ablation-rope", "+ RoPE only"),
+             ("shakespeare-modern", "modern block (all of them)")]
+
+
+def ablations():
+    """Which change matters? GPT-2's block with one modern part swapped in at a time."""
+    runs = [(history(name), label) for name, label in ABLATIONS
+            if (ROOT / "checkpoints" / f"{name}.json").exists()]
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), gridspec_kw={"width_ratios": [1.1, 1]})
+    ax = axes[0]
+    colours = {ABLATIONS[0][1]: NEUTRAL, ABLATIONS[-1][1]: ORANGE}
+    for h, label in runs:
+        c = colours.get(label, BLUE)
+        lw, alpha = (2.2, 1.0) if label in colours or "RoPE" in label else (1.4, 0.55)
+        ax.plot(h["steps"][1:], h["val"][1:], color=c, lw=lw, alpha=alpha, label=label)
+    ax.set_xlabel("training step")
+    ax.set_ylabel("validation loss (characters)")
+    ax.set_title("Validation loss while training")
+    ax.legend(frameon=False, fontsize=9)
+    ax = axes[1]
+    finals = [h["val"][-1] for h, _ in runs]
+    labels = [label for _, label in runs]
+    ys = np.arange(len(runs))[::-1]
+    bars = ax.barh(ys, finals, color=[colours.get(l, BLUE) for l in labels], height=0.6)
+    for y, v in zip(ys, finals):
+        ax.text(v + 0.003, y, f"{v:.3f}", va="center", fontsize=10)
+    ax.set_yticks(ys, labels)
+    lo = min(finals) - 0.08
+    ax.set_xlim(lo, max(finals) + 0.04)
+    ax.set_xlabel("final validation loss (lower is better)")
+    ax.grid(axis="y", visible=False)
+    best = min(runs[1:-1], key=lambda r: r[0]["val"][-1], default=None)
+    if best:
+        ax.set_title(f"{best[1].replace('+ ', '').replace(' only', '')} alone gives most of the gain")
+    fig.tight_layout()
+    save(fig, "modern_ablations.png")
 
 
 # ---------------------------------------------------------------- lesson 4 --
@@ -326,6 +365,7 @@ def cache_speed():
         ax.text(b.get_width(), b.get_y() + b.get_height() / 2, f"  {t:.1f} s", va="center", fontsize=11)
     ax.set_xlim(0, max(totals) * 1.25)
     ax.set_xlabel("seconds to write 1,000 tokens (CPU)")
+    ax.set_axisbelow(True)
     ax.set_title(f"{totals[0] / totals[1]:.1f}x faster for 1,000 tokens")
     ax.grid(axis="y", visible=False)
     fig.tight_layout()
@@ -344,6 +384,7 @@ def main():
         block_svg()
         if (ROOT / "checkpoints/shakespeare-modern.json").exists():
             modern_vs_gpt2()
+            ablations()
     if "4" in lessons:
         cache_work()
         print("cache speed (s):", cache_speed())

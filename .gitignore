@@ -12,3 +12,7 @@ checkpoints/*
 !checkpoints/shakespeare-bpe.json
 !checkpoints/shakespeare-modern.pt
 !checkpoints/shakespeare-modern.json
+
+# Downloaded models (lesson 6): large, and re-downloadable
+models/
+data/downloads/

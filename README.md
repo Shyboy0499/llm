@@ -4,11 +4,13 @@ Claude, GPT, DeepSeek and Kimi are all *decoder-only transformers*. This repo
 builds one from scratch, small enough to read in an evening and train on a
 laptop CPU in about 10 minutes, and makes every step visible.
 
-- **`tinygpt/model.py`**: the whole model in ~290 commented lines of PyTorch
+- **`tinygpt/model.py`**: the whole model in commented PyTorch, GPT-2's design plus the modern switches
 - **`train.py`**: train it from scratch and watch the loss fall in your terminal
 - **`chat.py`**: talk to it in your terminal, no internet
 - **`peek.py`**: X-ray it: tokens, attention heatmaps and probabilities, drawn in the terminal
 - **`tokenizer_lab.py`**: see text cut into tokens the way GPT and Llama do it (lesson 2)
+- **`kv_cache_race.py`**: generation with and without a KV cache, racing (lesson 4)
+- **`gpt2_lab.py`**: OpenAI's GPT-2 running in this code: watch its answer form layer by layer (lesson 6)
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
@@ -100,6 +102,9 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | Lesson | What you build | Try |
 |---|---|---|
 | [2 · A real tokenizer](docs/lessons/02-tokenizer.md) | byte-pair encoding, as in GPT, Llama, DeepSeek | `python tokenizer_lab.py --explain " gentleman"` · [interactive page](docs/explainer/tokenizer.html) |
+| [3 · The modern block](docs/lessons/03-modern-block.md) | RMSNorm, SwiGLU, RoPE, grouped-query attention | `python train.py --arch modern` |
+| [4 · The KV cache](docs/lessons/04-kv-cache.md) | generation that doesn't redo work | `python kv_cache_race.py` |
+| [6 · Running GPT-2](docs/lessons/06-gpt2.md) | OpenAI's 124M-parameter model, in our code, offline | `python gpt2_lab.py lens` |
 
 ## Train on anything
 
@@ -128,7 +133,8 @@ python scripts/export_explainer.py  # docs/explainer/model.js
 tinygpt/
   tokenizer.py     characters <-> ids
   bpe.py           byte-pair encoding: sub-word tokens (lesson 2)
-  model.py         the transformer: attention, MLP, block, GPT, generation
+  model.py         the transformer: attention, MLP, block, GPT, KV cache, generation
+  gpt2.py          load OpenAI's GPT-2 weights and tokenizer (lesson 6)
   data.py          text -> training batches
   checkpoint.py    save / load a trained model
   term.py          terminal drawing: heatmaps, bars, sparklines
@@ -136,12 +142,15 @@ train.py           train from scratch or resume
 chat.py            talk to a model in the terminal
 peek.py            look inside a model in the terminal
 tokenizer_lab.py   watch text become tokens (lesson 2)
-scripts/           figures for the guide and lessons, data for the interactive pages
+kv_cache_race.py   generation with and without a KV cache (lesson 4)
+gpt2_lab.py        inside GPT-2: logit lens, facts, sampling strategies (lesson 6)
+scripts/           figures, data for the interactive pages, GPT-2 download and conversion
 docs/GUIDE.md      the guide (lesson 1)
 docs/lessons/      lessons 2 onward
 docs/explainer/    interactive pages (open index.html or tokenizer.html; run offline)
 data/              Tiny Shakespeare (public domain, 1.1 MB)
-checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3)
+checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3);
+                   gpt2.pt appears here after lesson 6's download (not in git: 500 MB)
 tests/             python -m unittest discover tests
 ```
 
@@ -152,10 +161,10 @@ the big models work:
 
 1. ✅ **A tiny GPT from scratch**: character tokens, attention, training, generation
 2. ✅ **A real tokenizer**: write byte-pair encoding (BPE) and see why big models use it ([lesson](docs/lessons/02-tokenizer.md))
-3. **Modernise the block**: RoPE, RMSNorm and SwiGLU, the Llama / DeepSeek recipe
-4. **Faster generation**: a KV cache in Python (the explainer's JavaScript already has one)
+3. ✅ **Modernise the block**: RoPE, RMSNorm, SwiGLU and GQA, the Llama / DeepSeek recipe ([lesson](docs/lessons/03-modern-block.md))
+4. ✅ **Faster generation**: a KV cache in Python ([lesson](docs/lessons/04-kv-cache.md))
 5. **Scale up**: more data, a bigger model, training on a GPU (Colab or Apple Silicon)
-6. **Load real weights**: run GPT-2 (124M) in *our* code, fully offline
+6. ✅ **Load real weights**: run GPT-2 (124M) in *our* code, fully offline ([lesson](docs/lessons/06-gpt2.md))
 7. **From base model to assistant**: fine-tune on conversations (SFT)
 8. **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token
 
