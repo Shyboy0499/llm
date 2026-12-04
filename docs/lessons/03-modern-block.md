@@ -180,7 +180,29 @@ everything else fixed, measure.
 
 ![GPT-2's block with one modern part at a time](../images/modern_ablations.png)
 
-ABLATION_NOTES
+All five have between 808 and 831 thousand parameters and trained on the same
+text for the same 3,000 steps.
+
+- **RoPE gives the most: 62% of the gain on its own**, and it gives it
+  earliest (loss 2.06 at step 250, against 2.38). With RoPE the model doesn't
+  have to learn a table of 128 positions first: "3 characters back" comes
+  built in, in every layer.
+- **SwiGLU gives half the gain.** The gate lets each hidden feature switch
+  itself on or off depending on the input, and that is worth more than the
+  same number of parameters in a plain MLP.
+- **RMSNorm gives almost nothing**: its curve lies on top of GPT-2's, and
+  its 0.015 at the end is about as big as the wobble between evaluations
+  (GPT-2's own run went from 1.619 to 1.630 in its last 250 steps). That's
+  expected. Models switched to RMSNorm because it's *cheaper* and just as
+  good, not because it's better.
+- **The parts don't add up.** 0.015 + 0.061 + 0.074 = 0.150, but all of them
+  together give 0.120. Improvements overlap: once RoPE has made the early
+  steps easy, SwiGLU has less left to fix. This is why researchers test each
+  change in the full recipe, not only alone.
+
+One run each, with one random seed: differences under about 0.01 here are
+noise. Real labs run ablations like these at several sizes before they
+choose a recipe for a model that costs millions to train.
 
 ## 8 · In the code
 

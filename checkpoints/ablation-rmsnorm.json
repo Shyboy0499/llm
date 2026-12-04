@@ -11,7 +11,8 @@
   2000,
   2250,
   2500,
-  2750
+  2750,
+  3000
  ],
  "train": [
   4.183,
@@ -25,7 +26,8 @@
   1.5055,
   1.4673,
   1.4529,
-  1.4354
+  1.4354,
+  1.4344
  ],
  "val": [
   4.1813,
@@ -39,7 +41,8 @@
   1.697,
   1.6718,
   1.6354,
-  1.6254
+  1.6254,
+  1.6145
  ],
  "samples": [
   {
@@ -65,6 +68,10 @@
   {
    "step": 2500,
    "text": "Upon deserved; sir, his godds, did hands\nThe prince of depated.\n\nBUCKINGHAM:\nSir, thou wast is madam. What I have the gate from it:\nYouw night of else injust to him.\nAnd it is good your lives: and so fearful\nWithout not rest to pair suffect"
+  },
+  {
+   "step": 3000,
+   "text": "The daughter's gates, my injurums enrought,\nAnd so be thee what as the thinks, being such death--\nWe shame counshing you subber fortunes:\nAnd one of you homeor they do I may keeper with\nCome to you with me the hount of him thy son,\nAnd powe"
   }
  ],
  "data": "data/shakespeare.txt",
@@ -82,6 +89,7 @@
   1.697,
   1.6718,
   1.6354,
-  1.6254
+  1.6254,
+  1.6145
  ]
 }

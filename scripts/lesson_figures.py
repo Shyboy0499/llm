@@ -32,6 +32,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+PURPLE = "#8e5bd6"
 INK, INK2, GRID, AXIS, NEUTRAL = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#9c9c9c"
 YELLOW = "#ffe600"
 RAMP = LinearSegmentedColormap.from_list(
@@ -267,38 +268,38 @@ def ablations():
     """Which change matters? GPT-2's block with one modern part swapped in at a time."""
     runs = [(history(name), label) for name, label in ABLATIONS
             if (ROOT / "checkpoints" / f"{name}.json").exists()]
+    palette = [NEUTRAL, AQUA, PURPLE, BLUE, ORANGE]
+    colours = {label: palette[i] for i, (_, label) in enumerate(ABLATIONS)}
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), gridspec_kw={"width_ratios": [1.1, 1]})
     ax = axes[0]
-    colours = {ABLATIONS[0][1]: NEUTRAL, ABLATIONS[-1][1]: ORANGE}
-    singles = [r for r in runs if r[1] not in colours]
-    best = min(singles, key=lambda r: r[0]["val"][-1], default=None)
     for h, label in runs:
-        c = colours.get(label, BLUE)
-        lw, alpha = (2.2, 1.0) if label in colours or (best and label == best[1]) else (1.4, 0.55)
-        ax.plot(h["steps"][1:], h["val"][1:], color=c, lw=lw, alpha=alpha, label=label)
+        ax.plot(h["steps"][1:], h["val"][1:], color=colours[label], lw=2, label=label)
     ax.set_xlabel("training step")
     ax.set_ylabel("validation loss (characters)")
     ax.set_title("Validation loss while training")
     ax.legend(frameon=False, fontsize=9)
+
+    # right: how far below the GPT-2 block each one ends, from zero
+    base = next((h["val"][-1] for h, label in runs if label == ABLATIONS[0][1]), None)
+    if base is None:
+        return
+    others = [(label, base - h["val"][-1]) for h, label in runs if label != ABLATIONS[0][1]]
+    full = dict(others).get(ABLATIONS[-1][1])
     ax = axes[1]
-    finals = [h["val"][-1] for h, _ in runs]
-    labels = [label for _, label in runs]
-    ys = np.arange(len(runs))[::-1]
-    bars = ax.barh(ys, finals, color=[colours.get(l, BLUE) for l in labels], height=0.6)
-    for y, v in zip(ys, finals):
-        ax.text(v + 0.003, y, f"{v:.3f}", va="center", fontsize=10)
-    ax.set_yticks(ys, labels)
-    lo = min(finals) - 0.08
-    ax.set_xlim(lo, max(finals) + 0.04)
-    ax.set_xlabel("final validation loss (lower is better)")
+    ys = np.arange(len(others))[::-1]
+    ax.barh(ys, [g for _, g in others], color=[colours[l] for l, _ in others], height=0.6)
+    for y, (label, g) in zip(ys, others):
+        note = f"{g:.3f}" + (f"  ({g / full:.0%} of the full gain)" if full and label != ABLATIONS[-1][1] else "")
+        ax.text(g + 0.002, y, note, va="center", fontsize=10)
+    ax.set_yticks(ys, [l for l, _ in others])
+    ax.set_xlim(0, max(g for _, g in others) * 1.75)
+    ax.set_xlabel(f"final loss, how far below the GPT-2 block's {base:.3f}")
     ax.grid(axis="y", visible=False)
-    by_label = {label: h["val"][-1] for h, label in runs}
-    old, new = by_label.get(ABLATIONS[0][1]), by_label.get(ABLATIONS[-1][1])
-    if best and old and new and old > new:
-        share = (old - best[0]["val"][-1]) / (old - new)   # how much of the full gain one part gives
-        part = best[1].replace("+ ", "").replace(" only", "")
-        ax.set_title(f"{part} alone gives {share:.0%} of the gain" if share < 0.95 else
-                     f"{part} alone gives (almost) all the gain")
+    ax.set_axisbelow(True)
+    singles = [(l, g) for l, g in others if l != ABLATIONS[-1][1]]
+    if singles and full:
+        part, g = max(singles, key=lambda x: x[1])
+        ax.set_title(f"{part.replace('+ ', '').replace(' only', '')} alone gives {g / full:.0%} of the gain")
     fig.tight_layout()
     save(fig, "modern_ablations.png")
 
