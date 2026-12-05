@@ -373,8 +373,9 @@ Frankenstein, Jules Verne, Jekyll and Hyde, 100,000 addition sums written two
 ways, and this repo's own Python code. [data/README.md](../data/README.md) has
 the command for each one and what it wrote when we trained it.
 
-The best one for a flight: teach it to add. Written one way it never learns;
-written the other way it gets every sum right, carries and all.
+The best one for a flight: teach it to add. Written the normal way, the model
+can't even do 7+5. Written with zeros in front (`007+005=0012`), it gets every
+sum right, carries and all.
 
 ```bash
 python train.py --data data/addition_padded.txt --arch modern --out checkpoints/addition_padded.pt

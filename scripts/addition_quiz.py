@@ -179,14 +179,14 @@ def advice(all_right: bool, fmt: SumFormat, pos: str) -> list[str]:
         return ["It learned to add: every answer right, on sums it never saw."]
     if not fmt.width:
         return ["These numbers have different lengths (7, 47, 347), so the digits that belong",
-                "together are a different distance apart in every sum. Try data/addition_padded.txt,",
-                "where every number has three digits, and train with --arch modern."]
+                "together sit in different places in every sum. Ask it a short sum and a long one",
+                "(--ask 7+5, then --ask 347+589). Then try data/addition_padded.txt, where every",
+                "number has three digits, with --arch modern."]
     if pos != "rope":
-        return ["This model knows each character's place in its window, not how far apart two",
-                "characters are. Train again with --arch modern: its RoPE positions measure distance."]
+        return ["Train again with --arch modern: its RoPE positions measure how far apart two",
+                "characters are. With it, the padded sums were learned by step 500 instead of 2,000."]
     return ["Train for longer (--max-iters 6000): the loss often sits flat for a while,",
             "then drops suddenly when the model finds how adding works."]
-
 
 if __name__ == "__main__":
     main()

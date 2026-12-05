@@ -10,7 +10,7 @@ works offline. Pick a file, train on it, then talk to what you made.
 | `frankenstein.txt` | Mary Shelley: *Frankenstein* | 0.4 MB | gothic horror in letters and long sentences |
 | `verne.txt` | Jules Verne: *Twenty Thousand Leagues under the Sea* | 0.6 MB | submarines, sea creatures and Captain Nemo |
 | `jekyll.txt` | R. L. Stevenson: *The Strange Case of Dr. Jekyll and Mr. Hyde* | 0.14 MB | too small on purpose: watch the model memorise |
-| `addition.txt` | 100,000 sums like `347+589=936` and `47+5=52` | 1.2 MB | adding, written the normal way: the model never learns it |
+| `addition.txt` | 100,000 sums like `347+589=936` and `47+5=52` | 1.2 MB | adding, written the normal way: it can't even do 7+5 |
 | `addition_padded.txt` | the same sums with zeros in front: `347+589=0936`, `047+005=0052` | 1.3 MB | adding, written so a transformer can learn it |
 | `python.txt` | every Python file in this repo, one after another | 0.28 MB | a model that writes code-shaped text |
 
@@ -78,10 +78,12 @@ the commands above, on a 4-core CPU.
 
 | the sums look like | default model | `--arch modern` |
 | --- | --- | --- |
-| `347+589=936`, `47+5=52` (`addition.txt`) | 2 of 400 right | training now |
-| `347+589=0936`, `047+005=0052` (`addition_padded.txt`) | training now | **400 of 400 right** |
+| `347+589=936`, `47+5=52` (`addition.txt`) | 2 of 400 right; short sums 3 of 200 | 362 of 400 right; short sums **7 of 200** |
+| `347+589=0936`, `047+005=0052` (`addition_padded.txt`) | 372 of 400 right; short sums 190 of 200 | **400 of 400 right; short sums 200 of 200** |
 
-*400 sums the model never saw: `python scripts/addition_quiz.py --ckpt ... -n 400`.*
+*Sums the model never saw: `python scripts/addition_quiz.py --ckpt ... -n 400`
+for any numbers up to 999, and `--digits 2 -n 200` for short sums, where both
+numbers are under 100.*
 
 ![Why padding works](../docs/images/addition_padding.png)
 
@@ -91,15 +93,31 @@ because `7`, `47` and `347` have different lengths. In `addition_padded.txt`
 every number has three digits, so every digit of the answer is made from the
 digits exactly 5 and 9 characters before it, in every sum.
 
-**`--arch modern` is the other half.** The default model knows each
-character's position in its 128-character window: "this is character 37".
+**Look at the top right of the table.** The modern model on `addition.txt` got
+362 of 400, yet only 7 of 200 short sums. Most sums of numbers up to 999 are two
+3-digit numbers, where the digits happen to line up, and that is the only case
+it learned:
+
+```
+  123 + 456 = 579   right
+  7 + 5 = 81        wrong: it is 12
+  1 + 1 = 11        wrong: it is 2
+```
+
+Padding makes every sum line up, so the padded models get short sums right too.
+
+**`--arch modern` makes it fast and sure.** The default model knows each
+character's position in its 128-character window ("this is character 37").
 Training cuts the text into windows that start anywhere, so the same sum lands
 at a different position every time. The modern model uses RoPE (lesson 3),
-which measures how far apart two characters are: "this one is 5 back".
-"5 back and 9 back" is the same wherever the sum lands.
+which measures how far apart two characters are ("this one is 5 back"), and
+that is the same wherever the sum lands. In the chart, the padded sums were
+learned by step 500 with `--arch modern`, and only after step 2,000 without
+it. With a different random start, the default model may not get there within
+3,000 steps at all.
 
-**What the failures look like.** The model trained on `addition.txt` learned
-what a sum looks like, but not how to add:
+**What a model that can't add writes.** The default model on `addition.txt`
+learned what a sum looks like, and nothing more:
 
 ```
   999 + 1 = 960      wrong: it is 1000
@@ -107,7 +125,7 @@ what a sum looks like, but not how to add:
   123 + 456 = 576    wrong: it is 579
 ```
 
-The padded one gets every sum right, carries included:
+The padded modern one gets every sum right, carries included:
 
 ```
   999 + 1 = 1000     right
@@ -118,8 +136,8 @@ The padded one gets every sum right, carries included:
 **Writing the answer backwards** (`make_data.py --backwards`, units digit first,
 the way you add on paper) is a trick from research papers. We tried it too. It
 did not help the unpadded sums (0 of 20 with the default model, 5 of 400 with
-`--arch modern`). With padding and `--arch modern` it also got 400 of 400. Here,
-padding is what matters.
+`--arch modern`). Padded and backwards, `--arch modern` got 400 of 400 and the
+default model 2 of 400. Here, padding is what matters.
 
 ### The books
 

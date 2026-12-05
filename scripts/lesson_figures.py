@@ -422,9 +422,11 @@ def number_formats():
 # saw (python scripts/addition_quiz.py -n 400), for the default 3,000-step run of
 #   python train.py --data data/<file> [--arch modern]
 ADDITION_RUNS = {
-    # (file, arch): (val losses at steps 0, 250, ..., 3000, right out of 400)
-    ('addition.txt', 'gpt2'): ([2.579, 1.785, 1.706, 1.637, 1.599, 1.577, 1.569, 1.56, 1.554, 1.549, 1.546, 1.544, 1.543], 2),
-    ('addition_padded.txt', 'modern'): ([2.59, 1.626, 1.207, 1.131, 1.115, 1.114, 1.112, 1.112, 1.112, 1.11, 1.112, 1.11, 1.112], 400),
+    # (file, arch): (val losses at steps 0, 250, ..., 3000, right out of 400, right out of 200 short sums)
+    ('addition.txt', 'gpt2'): ([2.579, 1.785, 1.706, 1.637, 1.599, 1.577, 1.569, 1.56, 1.554, 1.549, 1.546, 1.544, 1.543], 2, 3),
+    ('addition.txt', 'modern'): ([2.591, 1.673, 1.594, 1.534, 1.226, 1.219, 1.214, 1.21, 1.206, 1.208, 1.206, 1.203, 1.205], 362, 7),
+    ('addition_padded.txt', 'gpt2'): ([2.576, 1.651, 1.616, 1.586, 1.558, 1.536, 1.518, 1.489, 1.308, 1.157, 1.138, 1.131, 1.127], 372, 190),
+    ('addition_padded.txt', 'modern'): ([2.59, 1.626, 1.207, 1.131, 1.115, 1.114, 1.112, 1.112, 1.112, 1.11, 1.112, 1.11, 1.112], 400, 200),
 }
 
 
@@ -483,18 +485,19 @@ def addition_figure():
     steps = list(range(0, 3001, 250))
     style = {("addition_padded.txt", "modern"): (BLUE, "-"), ("addition_padded.txt", "gpt2"): (BLUE, "--"),
              ("addition.txt", "modern"): (ORANGE, "-"), ("addition.txt", "gpt2"): (ORANGE, "--")}
-    for (file, arch), (val, right) in ADDITION_RUNS.items():
+    for (file, arch), (val, right, short) in ADDITION_RUNS.items():
         colour, dash = style[(file, arch)]
-        label = f"{file}{' --arch modern' if arch == 'modern' else ''}: {right} of 400 right"
+        label = f"{file}{' --arch modern' if arch == 'modern' else ''}: {right}/400 right, {short}/200 short sums"
         ax2.plot(steps, val, color=colour, ls=dash, lw=2.2, label=label)
     ax2.set_ylim(1.0, 2.0)
     ax2.set_xlim(0, 3000)
     ax2.set_xlabel("training step")
     ax2.set_ylabel("validation loss")
-    ax2.set_title("Only padded sums with --arch modern learn to add", loc="left", x=0.0)
-    ax2.legend(frameon=False, fontsize=9.5, loc="upper right")
-    ax2.text(3000, 1.02, "dashed: the default model (learned positions)\nsolid: --arch modern (RoPE: distances)",
-             ha="right", va="bottom", fontsize=9, color=INK2)
+    ax2.set_title("Padding + --arch modern: learned by step 500", loc="left", x=0.0)
+    ax2.legend(frameon=False, fontsize=9, loc="upper right")
+    ax2.text(3000, 1.69, "short sums: both numbers under 100, like 7+5 or 12+34\n"
+             "dashed: the default model (learned positions)\nsolid: --arch modern (RoPE: distances)",
+             ha="right", va="top", fontsize=9, color=INK2)
     save(fig, "addition_padding.png")
 
 
