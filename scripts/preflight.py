@@ -88,6 +88,10 @@ def check_included():
         path = ROOT / "checkpoints" / f"{name}.pt"
         report(OK if path.exists() else BAD, f"checkpoints/{name}.pt",
                f"{path.stat().st_size / 1e6:.1f} MB" if path.exists() else "missing: is this the right branch?")
+    texts = [n for n in ["wells", "frankenstein", "verne", "jekyll", "addition", "python"]
+             if (ROOT / "data" / f"{n}.txt").exists()]
+    report(OK if len(texts) == 6 else BAD, f"{len(texts)} practice texts to train on in data/",
+           "see data/README.md" if len(texts) == 6 else "missing: run git pull while online")
     pages = sorted((ROOT / "docs" / "explainer").glob("*.html"))
     report(OK if len(pages) >= 7 else BAD, f"{len(pages)} interactive pages in docs/explainer/",
            "open them in a browser; they work offline")

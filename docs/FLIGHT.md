@@ -368,6 +368,11 @@ when `val` turns back up, not when `train` stops falling.
 
 ⏱ 30–60 min · 🔋🔋🔋
 
+Forgot to bring text? Six ready-made files are already in `data/`: H. G. Wells,
+Frankenstein, Jules Verne, Jekyll and Hyde, 100,000 addition sums, and this
+repo's own Python code. [data/README.md](../data/README.md) has the command for
+each one and what it wrote when we trained it.
+
 ```bash
 python train.py --data data/mine.txt --out checkpoints/mine-text.pt
 python chat.py --ckpt checkpoints/mine-text.pt --mode continue
