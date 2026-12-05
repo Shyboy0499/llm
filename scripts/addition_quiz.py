@@ -1,18 +1,18 @@
 """
-Quiz a model trained on data/addition.txt: did it learn to add, or only to
-write things that look like sums?
+Quiz a model trained on sums (data/addition.txt or data/addition_padded.txt):
+did it learn to add, or only to write things that look like sums?
 
     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt          # 20 sums it never saw
     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt -n 200   # a bigger test
     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt --ask 999+1
-    python scripts/addition_quiz.py --ckpt checkpoints/addition_reversed.pt
+    python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt
 
 Every sum in the test is one the model never trained on, so a right answer
 means it worked the sum out. The model writes its answer one digit at a time,
 always taking its most likely next character, like a person writing.
 
-It works out from the training text whether the answers were written backwards
-(data/addition_reversed.txt), and turns the model's answer round before marking it.
+It works out from the training text how the sums are written (padded with zeros
+as in data/addition_padded.txt, or answers backwards) and asks the same way.
 """
 
 from __future__ import annotations
@@ -104,11 +104,12 @@ def main():
 
     if not Path(args.ckpt).exists():
         sys.exit(f"No model at {args.ckpt}. Train one first:\n"
-                 f"  python train.py --data data/addition.txt --out {args.ckpt}")
+                 f"  python train.py --data data/{'addition_padded.txt --arch modern' if 'padded' in args.ckpt else 'addition.txt'}"
+                 f" --out {args.ckpt}")
     model, tok, ckpt = load_checkpoint(args.ckpt, "cpu")
     model.eval()
     if not all(c in tok.stoi for c in "0123456789+=\n"):
-        sys.exit("This model never saw sums. Train one on data/addition.txt first.")
+        sys.exit("This model never saw sums. Train one on data/addition_padded.txt first.")
 
     data = Path(args.data or (ckpt.get("history") or {}).get("data") or "data/addition.txt")
     train_lines = []
@@ -168,13 +169,23 @@ def main():
         r, n = right[carry]
         if n:
             print(term.dim(f"    {label}: {r} of {n} ({100 * r / n:.0f}%)"))
-    if fmt.backwards:
-        print(term.dim("  Writing the answer backwards puts the units digit first, as you add on paper:"))
-        print(term.dim("  the model knows each carry before it writes the next digit."))
-    else:
-        print(term.dim("  Carrying (7+5 = 12: write 2, carry the 1) is the hard part: the model has to look"))
-        print(term.dim("  at the digits to the right before it writes each digit, and it writes left to right."))
-        print(term.dim("  Try data/addition_reversed.txt, where every answer is written backwards."))
+    for line in advice(total == args.n, fmt, (ckpt.get("config") or {}).get("pos", "learned")):
+        print(term.dim("  " + line))
+
+
+def advice(all_right: bool, fmt: SumFormat, pos: str) -> list[str]:
+    """What to try next, from what we measured (data/README.md has the table)."""
+    if all_right:
+        return ["It learned to add: every answer right, on sums it never saw."]
+    if not fmt.width:
+        return ["These numbers have different lengths (7, 47, 347), so the digits that belong",
+                "together are a different distance apart in every sum. Try data/addition_padded.txt,",
+                "where every number has three digits, and train with --arch modern."]
+    if pos != "rope":
+        return ["This model knows each character's place in its window, not how far apart two",
+                "characters are. Train again with --arch modern: its RoPE positions measure distance."]
+    return ["Train for longer (--max-iters 6000): the loss often sits flat for a while,",
+            "then drops suddenly when the model finds how adding works."]
 
 
 if __name__ == "__main__":

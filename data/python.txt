@@ -1273,20 +1273,20 @@ if __name__ == "__main__":
 
 # ==== scripts/addition_quiz.py ====
 """
-Quiz a model trained on data/addition.txt: did it learn to add, or only to
-write things that look like sums?
+Quiz a model trained on sums (data/addition.txt or data/addition_padded.txt):
+did it learn to add, or only to write things that look like sums?
 
     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt          # 20 sums it never saw
     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt -n 200   # a bigger test
     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt --ask 999+1
-    python scripts/addition_quiz.py --ckpt checkpoints/addition_reversed.pt
+    python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt
 
 Every sum in the test is one the model never trained on, so a right answer
 means it worked the sum out. The model writes its answer one digit at a time,
 always taking its most likely next character, like a person writing.
 
-It works out from the training text whether the answers were written backwards
-(data/addition_reversed.txt), and turns the model's answer round before marking it.
+It works out from the training text how the sums are written (padded with zeros
+as in data/addition_padded.txt, or answers backwards) and asks the same way.
 """
 
 from __future__ import annotations
@@ -1378,11 +1378,12 @@ def main():
 
     if not Path(args.ckpt).exists():
         sys.exit(f"No model at {args.ckpt}. Train one first:\n"
-                 f"  python train.py --data data/addition.txt --out {args.ckpt}")
+                 f"  python train.py --data data/{'addition_padded.txt --arch modern' if 'padded' in args.ckpt else 'addition.txt'}"
+                 f" --out {args.ckpt}")
     model, tok, ckpt = load_checkpoint(args.ckpt, "cpu")
     model.eval()
     if not all(c in tok.stoi for c in "0123456789+=\n"):
-        sys.exit("This model never saw sums. Train one on data/addition.txt first.")
+        sys.exit("This model never saw sums. Train one on data/addition_padded.txt first.")
 
     data = Path(args.data or (ckpt.get("history") or {}).get("data") or "data/addition.txt")
     train_lines = []
@@ -1442,13 +1443,23 @@ def main():
         r, n = right[carry]
         if n:
             print(term.dim(f"    {label}: {r} of {n} ({100 * r / n:.0f}%)"))
-    if fmt.backwards:
-        print(term.dim("  Writing the answer backwards puts the units digit first, as you add on paper:"))
-        print(term.dim("  the model knows each carry before it writes the next digit."))
-    else:
-        print(term.dim("  Carrying (7+5 = 12: write 2, carry the 1) is the hard part: the model has to look"))
-        print(term.dim("  at the digits to the right before it writes each digit, and it writes left to right."))
-        print(term.dim("  Try data/addition_reversed.txt, where every answer is written backwards."))
+    for line in advice(total == args.n, fmt, (ckpt.get("config") or {}).get("pos", "learned")):
+        print(term.dim("  " + line))
+
+
+def advice(all_right: bool, fmt: SumFormat, pos: str) -> list[str]:
+    """What to try next, from what we measured (data/README.md has the table)."""
+    if all_right:
+        return ["It learned to add: every answer right, on sums it never saw."]
+    if not fmt.width:
+        return ["These numbers have different lengths (7, 47, 347), so the digits that belong",
+                "together are a different distance apart in every sum. Try data/addition_padded.txt,",
+                "where every number has three digits, and train with --arch modern."]
+    if pos != "rope":
+        return ["This model knows each character's place in its window, not how far apart two",
+                "characters are. Train again with --arch modern: its RoPE positions measure distance."]
+    return ["Train for longer (--max-iters 6000): the loss often sits flat for a while,",
+            "then drops suddenly when the model finds how adding works."]
 
 
 if __name__ == "__main__":
@@ -2006,6 +2017,7 @@ if __name__ == "__main__":
 Figures for lessons 2-5 (docs/lessons/*.md), all from the real code and models.
 
     python scripts/lesson_figures.py 2 3 4 5   # needs matplotlib
+    python scripts/lesson_figures.py add       # the adding experiment (data/README.md)
 
 Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
 checkpoints/shakespeare-modern.pt (train them with train.py first).
@@ -2420,6 +2432,87 @@ def number_formats():
     save(fig, "number_formats.png")
 
 
+# ------------------------------------------------------- data/: adding --
+# Validation loss every 250 steps, and the score on 400 sums the model never
+# saw (python scripts/addition_quiz.py -n 400), for the default 3,000-step run of
+#   python train.py --data data/<file> [--arch modern]
+ADDITION_RUNS = {
+    # (file, arch): (val losses at steps 0, 250, ..., 3000, right out of 400)
+    ('addition.txt', 'gpt2'): ([2.579, 1.785, 1.706, 1.637, 1.599, 1.577, 1.569, 1.56, 1.554, 1.549, 1.546, 1.544, 1.543], 2),
+    ('addition_padded.txt', 'modern'): ([2.59, 1.626, 1.207, 1.131, 1.115, 1.114, 1.112, 1.112, 1.112, 1.11, 1.112, 1.11, 1.112], 400),
+}
+
+
+def addition_figure():
+    """Why 047+589=0636 is learnable and 47+589=636 is not, with the measured runs."""
+    from matplotlib.patches import FancyBboxPatch
+    place = {0: BLUE, 1: ORANGE, 2: AQUA, 3: PURPLE}       # units, tens, hundreds, thousands
+    names = {0: "units", 1: "tens", 2: "hundreds", 3: "thousands"}
+
+    def colours(line):
+        """Each digit's place value: count from the right of its own number."""
+        out, k = [], 0
+        for ch in reversed(line):
+            if ch.isdigit():
+                out.append(k)
+                k += 1
+            else:
+                out.append(None)
+                k = 0
+        return out[::-1]
+
+    fig = plt.figure(figsize=(13, 6.2))
+    ax = fig.add_axes([0.01, 0.02, 0.47, 0.96])
+    ax.axis("off")
+    ax.set_xlim(-0.5, 12.6)
+    ax.set_ylim(-1.9, 12.8)
+    ax.text(-0.45, 12.4, "Same colour = digits that are added together", fontsize=13, fontweight="bold", color=INK)
+    for k in range(4):
+        ax.add_patch(FancyBboxPatch((-0.4 + k * 3.0, 11.35), 0.5, 0.5, boxstyle="round,pad=0,rounding_size=0.1",
+                                    facecolor=place[k], alpha=0.35, lw=0))
+        ax.text(0.3 + k * 3.0, 11.6, names[k], va="center", fontsize=9.5, color=INK2)
+    blocks = [("addition.txt: numbers of different lengths", ["347+589=936", "47+589=636", "7+5=12", "60+451=511"], 10.1),
+              ("addition_padded.txt: every number the same length", ["347+589=0936", "047+589=0636", "007+005=0012", "060+451=0511"], 4.6)]
+    for title, lines, top in blocks:
+        ax.text(-0.45, top + 0.8, title, fontsize=11.5, fontweight="bold", color=INK, va="center")
+        for r, line in enumerate(lines):
+            y = top - r * 1.05
+            for x, (ch, pv) in enumerate(zip(line, colours(line))):
+                if pv is not None:
+                    ax.add_patch(FancyBboxPatch((x - 0.42, y - 0.42), 0.84, 0.84, boxstyle="round,pad=0,rounding_size=0.12",
+                                                facecolor=place[pv], alpha=0.22, lw=0))
+                ax.text(x, y, ch, ha="center", va="center", family="DejaVu Sans Mono", fontsize=15,
+                        color=place[pv] if pv is not None else INK2, fontweight="bold" if pv is not None else "normal")
+    ax.text(12.5, 6.0, "the units digits (blue) wander from sum to sum", ha="right", fontsize=9.5, color=INK2, style="italic")
+    y = 4.6 - 3 * 1.05 - 0.48                              # under the last padded sum
+    for back, depth in ((5, 0.55), (9, 0.95)):
+        ax.annotate("", xy=(11 - back, y), xytext=(11, y),
+                    arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.3, shrinkA=2, shrinkB=2,
+                                    connectionstyle=f"arc3,rad={-2 * depth / back}"))
+        ax.text(11 - back - 0.3, y - 0.3, f"{back} back", ha="right", va="center", fontsize=9.5, color=INK)
+    ax.text(12.5, -1.75, "In every padded sum, each answer digit comes from the digits\n"
+            "exactly 5 and 9 places back (plus a carry from the right).",
+            ha="right", va="bottom", fontsize=9.5, color=INK2, style="italic")
+
+    ax2 = fig.add_axes([0.56, 0.1, 0.42, 0.78])
+    steps = list(range(0, 3001, 250))
+    style = {("addition_padded.txt", "modern"): (BLUE, "-"), ("addition_padded.txt", "gpt2"): (BLUE, "--"),
+             ("addition.txt", "modern"): (ORANGE, "-"), ("addition.txt", "gpt2"): (ORANGE, "--")}
+    for (file, arch), (val, right) in ADDITION_RUNS.items():
+        colour, dash = style[(file, arch)]
+        label = f"{file}{' --arch modern' if arch == 'modern' else ''}: {right} of 400 right"
+        ax2.plot(steps, val, color=colour, ls=dash, lw=2.2, label=label)
+    ax2.set_ylim(1.0, 2.0)
+    ax2.set_xlim(0, 3000)
+    ax2.set_xlabel("training step")
+    ax2.set_ylabel("validation loss")
+    ax2.set_title("Only padded sums with --arch modern learn to add", loc="left", x=0.0)
+    ax2.legend(frameon=False, fontsize=9.5, loc="upper right")
+    ax2.text(3000, 1.02, "dashed: the default model (learned positions)\nsolid: --arch modern (RoPE: distances)",
+             ha="right", va="bottom", fontsize=9, color=INK2)
+    save(fig, "addition_padding.png")
+
+
 # ---------------------------------------------------------------- lesson 8 --
 def moe_figure():
     """Dense block against 8 experts with top-2 routing: same work per token."""
@@ -2479,6 +2572,8 @@ def main():
         number_formats()
     if "8" in lessons and (ROOT / "checkpoints/shakespeare-modern-moe8.json").exists():
         moe_figure()
+    if "add" in lessons:
+        addition_figure()
     if "4" in lessons:
         cache_work()
         print("cache speed (s):", cache_speed())
@@ -2492,17 +2587,19 @@ if __name__ == "__main__":
 """
 Make practice texts to train on, offline. Two experiments that books can't give you:
 
-    python scripts/make_data.py              # writes data/addition.txt, data/addition_reversed.txt, data/python.txt
-    python scripts/make_data.py --digits 2   # easier sums (0-99): learned faster
-    python scripts/make_data.py --digits 4   # harder sums (0-9999)
+    python scripts/make_data.py               # writes data/addition.txt, data/addition_padded.txt, data/python.txt
+    python scripts/make_data.py --digits 2    # easier sums (0-99)
+    python scripts/make_data.py --digits 4    # harder sums (0-9999)
+    python scripts/make_data.py --backwards   # every answer written backwards, units digit first
 
 data/addition.txt   lines like "347+589=936". Can a transformer learn to add from
                     examples alone, with no rules? Train on it, then test it with
                     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt
-data/addition_reversed.txt
-                    the same sums with each answer written backwards: "347+589=639".
-                    The model then writes the units digit first, the way you add on
-                    paper, so it knows the carry before it writes the next digit.
+data/addition_padded.txt
+                    the same sums with zeros in front, so every number has the same
+                    length: "047+589=0636". Now each digit of the answer is made from
+                    the digits exactly 5 and 9 characters before it, in every sum.
+                    Trained with --arch modern, the model gets them all right.
 data/python.txt     every Python file in this repo, one after another. Train on it
                     and the model writes code-shaped text: indents, def, self, colons.
 
@@ -2519,15 +2616,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def addition_lines(n: int, digits: int, seed: int = 0, reverse: bool = False) -> list[str]:
-    """n sums with numbers below 10**digits. reverse: write each answer backwards."""
+def addition_lines(n: int, digits: int, seed: int = 0, pad: bool = False, reverse: bool = False) -> list[str]:
+    """n sums with numbers below 10**digits.
+    pad: zeros in front, so the numbers have `digits` digits and the answer one more.
+    reverse: write each answer backwards."""
     rng = random.Random(seed)
     top = 10 ** digits
     lines = []
     for _ in range(n):
         a, b = rng.randrange(top), rng.randrange(top)
-        total = str(a + b)
-        lines.append(f"{a}+{b}={total[::-1] if reverse else total}")
+        if pad:
+            question, total = f"{a:0{digits}d}+{b:0{digits}d}", str(a + b).zfill(digits + 1)
+        else:
+            question, total = f"{a}+{b}", str(a + b)
+        lines.append(f"{question}={total[::-1] if reverse else total}")
     return lines
 
 
@@ -2542,14 +2644,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--digits", type=int, default=3, help="biggest number in a sum has this many digits (default 3)")
     p.add_argument("--lines", type=int, default=100_000, help="how many sums (default 100,000)")
+    p.add_argument("--backwards", action="store_true", help="write every answer backwards, units digit first")
     args = p.parse_args()
 
-    for name, reverse in (("addition.txt", False), ("addition_reversed.txt", True)):
+    for name, pad in (("addition.txt", False), ("addition_padded.txt", True)):
         out = ROOT / "data" / name
-        out.write_text("\n".join(addition_lines(args.lines, args.digits, reverse=reverse)) + "\n",
-                       encoding="utf-8", newline="\n")
+        lines = addition_lines(args.lines, args.digits, pad=pad, reverse=args.backwards)
+        out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {out.relative_to(ROOT)}: {args.lines:,} sums up to {10 ** args.digits - 1:,}"
-              + (", answers backwards" if reverse else "") + f", {out.stat().st_size / 1e6:.1f} MB")
+              + (", answers backwards" if args.backwards else "")
+              + f", {out.stat().st_size / 1e6:.1f} MB   e.g. {lines[2]}")
 
     out = ROOT / "data" / "python.txt"
     out.write_text(python_text(), encoding="utf-8", newline="\n")
@@ -3006,7 +3110,7 @@ def check_included():
         path = ROOT / "checkpoints" / f"{name}.pt"
         report(OK if path.exists() else BAD, f"checkpoints/{name}.pt",
                f"{path.stat().st_size / 1e6:.1f} MB" if path.exists() else "missing: is this the right branch?")
-    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_reversed", "python"]
+    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded", "python"]
     texts = [n for n in names if (ROOT / "data" / f"{n}.txt").exists()]
     report(OK if len(texts) == len(names) else BAD, f"{len(texts)} practice texts to train on in data/",
            "see data/README.md" if len(texts) == len(names) else "missing: run git pull while online")
@@ -3672,7 +3776,7 @@ class TestShippedTexts(unittest.TestCase):
 
     def test_generated_texts_are_there(self):
         self.assertTrue((ROOT / "data" / "addition.txt").exists())
-        self.assertTrue((ROOT / "data" / "addition_reversed.txt").exists())
+        self.assertTrue((ROOT / "data" / "addition_padded.txt").exists())
         self.assertTrue((ROOT / "data" / "python.txt").exists())
 
 
@@ -3687,12 +3791,21 @@ class TestMakeData(unittest.TestCase):
             self.assertEqual(int(a) + int(b), int(total))
             self.assertLess(int(a), 1000)
 
-    def test_reversed_lines_are_the_same_sums_written_backwards(self):
+    def test_padded_lines_are_the_same_sums_lined_up(self):
         from make_data import addition_lines
-        plain, backwards = addition_lines(300, 3), addition_lines(300, 3, reverse=True)
-        for p, b in zip(plain, backwards):
-            sum_, total = p.split("=")
-            self.assertEqual(b, f"{sum_}={total[::-1]}")
+        plain, padded = addition_lines(300, 3), addition_lines(300, 3, pad=True)
+        for p, q in zip(plain, padded):
+            self.assertEqual(len(q), len("123+456=0579"))           # every line the same length
+            self.assertEqual([int(x) for x in q.replace("=", "+").split("+")],
+                             [int(x) for x in p.replace("=", "+").split("+")])
+        self.assertEqual(addition_lines(3, 3, pad=True, reverse=True)[2], "430+041=1740")
+
+    def test_quiz_advice_follows_what_we_measured(self):
+        from addition_quiz import SumFormat, advice
+        self.assertIn("learned to add", advice(True, SumFormat(), "learned")[0])
+        self.assertIn("addition_padded.txt", " ".join(advice(False, SumFormat(), "rope")))
+        self.assertIn("--arch modern", " ".join(advice(False, SumFormat(width=3), "learned")))
+        self.assertIn("--max-iters", " ".join(advice(False, SumFormat(width=3), "rope")))
 
     def test_quiz_works_out_how_the_sums_are_written(self):
         from addition_quiz import SumFormat, sum_format

@@ -23,7 +23,7 @@ class TestShippedTexts(unittest.TestCase):
 
     def test_generated_texts_are_there(self):
         self.assertTrue((ROOT / "data" / "addition.txt").exists())
-        self.assertTrue((ROOT / "data" / "addition_reversed.txt").exists())
+        self.assertTrue((ROOT / "data" / "addition_padded.txt").exists())
         self.assertTrue((ROOT / "data" / "python.txt").exists())
 
 
@@ -38,12 +38,21 @@ class TestMakeData(unittest.TestCase):
             self.assertEqual(int(a) + int(b), int(total))
             self.assertLess(int(a), 1000)
 
-    def test_reversed_lines_are_the_same_sums_written_backwards(self):
+    def test_padded_lines_are_the_same_sums_lined_up(self):
         from make_data import addition_lines
-        plain, backwards = addition_lines(300, 3), addition_lines(300, 3, reverse=True)
-        for p, b in zip(plain, backwards):
-            sum_, total = p.split("=")
-            self.assertEqual(b, f"{sum_}={total[::-1]}")
+        plain, padded = addition_lines(300, 3), addition_lines(300, 3, pad=True)
+        for p, q in zip(plain, padded):
+            self.assertEqual(len(q), len("123+456=0579"))           # every line the same length
+            self.assertEqual([int(x) for x in q.replace("=", "+").split("+")],
+                             [int(x) for x in p.replace("=", "+").split("+")])
+        self.assertEqual(addition_lines(3, 3, pad=True, reverse=True)[2], "430+041=1740")
+
+    def test_quiz_advice_follows_what_we_measured(self):
+        from addition_quiz import SumFormat, advice
+        self.assertIn("learned to add", advice(True, SumFormat(), "learned")[0])
+        self.assertIn("addition_padded.txt", " ".join(advice(False, SumFormat(), "rope")))
+        self.assertIn("--arch modern", " ".join(advice(False, SumFormat(width=3), "learned")))
+        self.assertIn("--max-iters", " ".join(advice(False, SumFormat(width=3), "rope")))
 
     def test_quiz_works_out_how_the_sums_are_written(self):
         from addition_quiz import SumFormat, sum_format

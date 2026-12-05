@@ -133,7 +133,7 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 ## Train on anything
 
 New to the terminal? [docs/TRAINING.md](docs/TRAINING.md) walks through all of this one line at a time.
-Nothing to train on? [data/](data/README.md) has seven ready-made texts: books, addition sums (two ways round), and Python code.
+Nothing to train on? [data/](data/README.md) has seven ready-made texts: books, addition sums (written two ways), and Python code.
 
 ```bash
 python train.py --preset tiny                              # 1-2 minutes, to see the whole loop

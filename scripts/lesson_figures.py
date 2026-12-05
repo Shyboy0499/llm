@@ -2,6 +2,7 @@
 Figures for lessons 2-5 (docs/lessons/*.md), all from the real code and models.
 
     python scripts/lesson_figures.py 2 3 4 5   # needs matplotlib
+    python scripts/lesson_figures.py add       # the adding experiment (data/README.md)
 
 Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
 checkpoints/shakespeare-modern.pt (train them with train.py first).
@@ -416,6 +417,87 @@ def number_formats():
     save(fig, "number_formats.png")
 
 
+# ------------------------------------------------------- data/: adding --
+# Validation loss every 250 steps, and the score on 400 sums the model never
+# saw (python scripts/addition_quiz.py -n 400), for the default 3,000-step run of
+#   python train.py --data data/<file> [--arch modern]
+ADDITION_RUNS = {
+    # (file, arch): (val losses at steps 0, 250, ..., 3000, right out of 400)
+    ('addition.txt', 'gpt2'): ([2.579, 1.785, 1.706, 1.637, 1.599, 1.577, 1.569, 1.56, 1.554, 1.549, 1.546, 1.544, 1.543], 2),
+    ('addition_padded.txt', 'modern'): ([2.59, 1.626, 1.207, 1.131, 1.115, 1.114, 1.112, 1.112, 1.112, 1.11, 1.112, 1.11, 1.112], 400),
+}
+
+
+def addition_figure():
+    """Why 047+589=0636 is learnable and 47+589=636 is not, with the measured runs."""
+    from matplotlib.patches import FancyBboxPatch
+    place = {0: BLUE, 1: ORANGE, 2: AQUA, 3: PURPLE}       # units, tens, hundreds, thousands
+    names = {0: "units", 1: "tens", 2: "hundreds", 3: "thousands"}
+
+    def colours(line):
+        """Each digit's place value: count from the right of its own number."""
+        out, k = [], 0
+        for ch in reversed(line):
+            if ch.isdigit():
+                out.append(k)
+                k += 1
+            else:
+                out.append(None)
+                k = 0
+        return out[::-1]
+
+    fig = plt.figure(figsize=(13, 6.2))
+    ax = fig.add_axes([0.01, 0.02, 0.47, 0.96])
+    ax.axis("off")
+    ax.set_xlim(-0.5, 12.6)
+    ax.set_ylim(-1.9, 12.8)
+    ax.text(-0.45, 12.4, "Same colour = digits that are added together", fontsize=13, fontweight="bold", color=INK)
+    for k in range(4):
+        ax.add_patch(FancyBboxPatch((-0.4 + k * 3.0, 11.35), 0.5, 0.5, boxstyle="round,pad=0,rounding_size=0.1",
+                                    facecolor=place[k], alpha=0.35, lw=0))
+        ax.text(0.3 + k * 3.0, 11.6, names[k], va="center", fontsize=9.5, color=INK2)
+    blocks = [("addition.txt: numbers of different lengths", ["347+589=936", "47+589=636", "7+5=12", "60+451=511"], 10.1),
+              ("addition_padded.txt: every number the same length", ["347+589=0936", "047+589=0636", "007+005=0012", "060+451=0511"], 4.6)]
+    for title, lines, top in blocks:
+        ax.text(-0.45, top + 0.8, title, fontsize=11.5, fontweight="bold", color=INK, va="center")
+        for r, line in enumerate(lines):
+            y = top - r * 1.05
+            for x, (ch, pv) in enumerate(zip(line, colours(line))):
+                if pv is not None:
+                    ax.add_patch(FancyBboxPatch((x - 0.42, y - 0.42), 0.84, 0.84, boxstyle="round,pad=0,rounding_size=0.12",
+                                                facecolor=place[pv], alpha=0.22, lw=0))
+                ax.text(x, y, ch, ha="center", va="center", family="DejaVu Sans Mono", fontsize=15,
+                        color=place[pv] if pv is not None else INK2, fontweight="bold" if pv is not None else "normal")
+    ax.text(12.5, 6.0, "the units digits (blue) wander from sum to sum", ha="right", fontsize=9.5, color=INK2, style="italic")
+    y = 4.6 - 3 * 1.05 - 0.48                              # under the last padded sum
+    for back, depth in ((5, 0.55), (9, 0.95)):
+        ax.annotate("", xy=(11 - back, y), xytext=(11, y),
+                    arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.3, shrinkA=2, shrinkB=2,
+                                    connectionstyle=f"arc3,rad={-2 * depth / back}"))
+        ax.text(11 - back - 0.3, y - 0.3, f"{back} back", ha="right", va="center", fontsize=9.5, color=INK)
+    ax.text(12.5, -1.75, "In every padded sum, each answer digit comes from the digits\n"
+            "exactly 5 and 9 places back (plus a carry from the right).",
+            ha="right", va="bottom", fontsize=9.5, color=INK2, style="italic")
+
+    ax2 = fig.add_axes([0.56, 0.1, 0.42, 0.78])
+    steps = list(range(0, 3001, 250))
+    style = {("addition_padded.txt", "modern"): (BLUE, "-"), ("addition_padded.txt", "gpt2"): (BLUE, "--"),
+             ("addition.txt", "modern"): (ORANGE, "-"), ("addition.txt", "gpt2"): (ORANGE, "--")}
+    for (file, arch), (val, right) in ADDITION_RUNS.items():
+        colour, dash = style[(file, arch)]
+        label = f"{file}{' --arch modern' if arch == 'modern' else ''}: {right} of 400 right"
+        ax2.plot(steps, val, color=colour, ls=dash, lw=2.2, label=label)
+    ax2.set_ylim(1.0, 2.0)
+    ax2.set_xlim(0, 3000)
+    ax2.set_xlabel("training step")
+    ax2.set_ylabel("validation loss")
+    ax2.set_title("Only padded sums with --arch modern learn to add", loc="left", x=0.0)
+    ax2.legend(frameon=False, fontsize=9.5, loc="upper right")
+    ax2.text(3000, 1.02, "dashed: the default model (learned positions)\nsolid: --arch modern (RoPE: distances)",
+             ha="right", va="bottom", fontsize=9, color=INK2)
+    save(fig, "addition_padding.png")
+
+
 # ---------------------------------------------------------------- lesson 8 --
 def moe_figure():
     """Dense block against 8 experts with top-2 routing: same work per token."""
@@ -475,6 +557,8 @@ def main():
         number_formats()
     if "8" in lessons and (ROOT / "checkpoints/shakespeare-modern-moe8.json").exists():
         moe_figure()
+    if "add" in lessons:
+        addition_figure()
     if "4" in lessons:
         cache_work()
         print("cache speed (s):", cache_speed())

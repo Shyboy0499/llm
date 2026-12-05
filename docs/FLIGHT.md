@@ -21,15 +21,15 @@ PyTorch.
 
 ## Before you board (with internet, about 20 minutes)
 
-**1. Get the code.** For now it is on the branch `claude/gracious-heisenberg-azmwdr`:
+**1. Get the code.**
 
 ```bash
-git clone -b claude/gracious-heisenberg-azmwdr https://github.com/Shyboy0499/llm.git
+git clone https://github.com/Shyboy0499/llm.git
 cd llm
 ```
 
-No git? Download
-[the ZIP](https://github.com/Shyboy0499/llm/archive/refs/heads/claude/gracious-heisenberg-azmwdr.zip),
+Already have it? Run `git pull` in the `llm` folder to get the newest files.
+No git? Download [the ZIP](https://github.com/Shyboy0499/llm/archive/refs/heads/main.zip),
 unzip it, and open a terminal in the folder.
 
 **2. Install.** You need Python 3.9 or newer. On macOS or Linux:
@@ -368,10 +368,18 @@ when `val` turns back up, not when `train` stops falling.
 
 ⏱ 30–60 min · 🔋🔋🔋
 
-Forgot to bring text? Six ready-made files are already in `data/`: H. G. Wells,
-Frankenstein, Jules Verne, Jekyll and Hyde, 100,000 addition sums, and this
-repo's own Python code. [data/README.md](../data/README.md) has the command for
-each one and what it wrote when we trained it.
+Forgot to bring text? Seven ready-made files are already in `data/`: H. G. Wells,
+Frankenstein, Jules Verne, Jekyll and Hyde, 100,000 addition sums written two
+ways, and this repo's own Python code. [data/README.md](../data/README.md) has
+the command for each one and what it wrote when we trained it.
+
+The best one for a flight: teach it to add. Written one way it never learns;
+written the other way it gets every sum right, carries and all.
+
+```bash
+python train.py --data data/addition_padded.txt --arch modern --out checkpoints/addition_padded.pt
+python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt
+```
 
 ```bash
 python train.py --data data/mine.txt --out checkpoints/mine-text.pt
@@ -539,6 +547,7 @@ on a `.md` file.
 - [ ] Make training print "worse than random guessing!"
 - [ ] Train a model that only knows one sentence
 - [ ] Train on your own text and get something that sounds like you (or your friends)
+- [ ] Teach a model to add: 20 of 20 on `scripts/addition_quiz.py`
 - [ ] Find a word that's 1 token and a word that's 5 or more
 - [ ] Find the layer where GPT-2 first thinks of "Paris"
 - [ ] Get the fine-tuned GPT-2 to be confidently wrong

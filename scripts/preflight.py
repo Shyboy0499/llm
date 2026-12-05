@@ -88,7 +88,7 @@ def check_included():
         path = ROOT / "checkpoints" / f"{name}.pt"
         report(OK if path.exists() else BAD, f"checkpoints/{name}.pt",
                f"{path.stat().st_size / 1e6:.1f} MB" if path.exists() else "missing: is this the right branch?")
-    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_reversed", "python"]
+    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded", "python"]
     texts = [n for n in names if (ROOT / "data" / f"{n}.txt").exists()]
     report(OK if len(texts) == len(names) else BAD, f"{len(texts)} practice texts to train on in data/",
            "see data/README.md" if len(texts) == len(names) else "missing: run git pull while online")

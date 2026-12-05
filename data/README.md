@@ -10,14 +10,14 @@ works offline. Pick a file, train on it, then talk to what you made.
 | `frankenstein.txt` | Mary Shelley: *Frankenstein* | 0.4 MB | gothic horror in letters and long sentences |
 | `verne.txt` | Jules Verne: *Twenty Thousand Leagues under the Sea* | 0.6 MB | submarines, sea creatures and Captain Nemo |
 | `jekyll.txt` | R. L. Stevenson: *The Strange Case of Dr. Jekyll and Mr. Hyde* | 0.14 MB | too small on purpose: watch the model memorise |
-| `addition.txt` | 100,000 sums like `347+589=936` | 1.2 MB | can a transformer learn to add from examples alone? |
-| `addition_reversed.txt` | the same sums with each answer written backwards: `347+589=639` | 1.2 MB | does setting the sum out differently help it learn? |
-| `python.txt` | every Python file in this repo, one after another | 0.27 MB | a model that writes code-shaped text |
+| `addition.txt` | 100,000 sums like `347+589=936` and `47+5=52` | 1.2 MB | adding, written the normal way: the model never learns it |
+| `addition_padded.txt` | the same sums with zeros in front: `347+589=0936`, `047+005=0052` | 1.3 MB | adding, written so a transformer can learn it |
+| `python.txt` | every Python file in this repo, one after another | 0.28 MB | a model that writes code-shaped text |
 
 ## The commands
 
-Each one is three steps: train, then use. Swap the file name for any other.
-Training the default model takes about 13 minutes on a 4-core laptop.
+Each one is two or three lines: train, then use. Swap the file name for any
+other. Training the default model takes about 13 minutes on a 4-core laptop.
 
 **A book** (the same for `wells`, `frankenstein`, `verne`):
 
@@ -37,25 +37,23 @@ never trained on).
 python train.py --data data/jekyll.txt --out checkpoints/jekyll.pt
 ```
 
-**Learning to add:**
+**Teaching it to add** (the one that works):
+
+```
+python train.py --data data/addition_padded.txt --arch modern --out checkpoints/addition_padded.pt
+python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt
+python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt --ask 999+1
+```
+
+The quiz asks 20 sums the model never saw and marks each answer. `--ask` asks
+one sum of your own. Type the numbers normally: the quiz adds the zeros.
+
+**Watching it fail to add** (the same sums, written the normal way):
 
 ```
 python train.py --data data/addition.txt --out checkpoints/addition.pt
 python scripts/addition_quiz.py --ckpt checkpoints/addition.pt
-python scripts/addition_quiz.py --ckpt checkpoints/addition.pt --ask 999+1
 ```
-
-The quiz asks 20 sums the model never saw and marks each answer.
-
-**Learning to add, the easier way round:**
-
-```
-python train.py --data data/addition_reversed.txt --out checkpoints/addition_reversed.pt
-python scripts/addition_quiz.py --ckpt checkpoints/addition_reversed.pt
-```
-
-Each answer is written backwards, units digit first, as you add on paper. The
-quiz turns the model's answers the right way round before it marks them.
 
 **Writing code:**
 
@@ -67,8 +65,70 @@ python chat.py --ckpt checkpoints/python.pt --mode continue
 Type `def ` or `class ` and press Enter.
 
 **Change the sums** (offline, a few seconds): `python scripts/make_data.py --digits 2`
-for easier ones, `--digits 4` for harder ones. It rewrites `addition.txt`,
-`addition_reversed.txt` and `python.txt`.
+for easier ones, `--digits 4` for harder ones, `--backwards` to write every
+answer units digit first. It rewrites `addition.txt`, `addition_padded.txt` and
+`python.txt`.
+
+## What we got
+
+Every run below is the default model trained for its full 3,000 steps, with
+the commands above, on a 4-core CPU.
+
+### Teaching it to add
+
+| the sums look like | default model | `--arch modern` |
+| --- | --- | --- |
+| `347+589=936`, `47+5=52` (`addition.txt`) | 2 of 400 right | training now |
+| `347+589=0936`, `047+005=0052` (`addition_padded.txt`) | training now | **400 of 400 right** |
+
+*400 sums the model never saw: `python scripts/addition_quiz.py --ckpt ... -n 400`.*
+
+![Why padding works](../docs/images/addition_padding.png)
+
+**The left picture is the whole trick.** Digits of the same colour are the ones
+you add together. In `addition.txt` they sit in different places in every sum,
+because `7`, `47` and `347` have different lengths. In `addition_padded.txt`
+every number has three digits, so every digit of the answer is made from the
+digits exactly 5 and 9 characters before it, in every sum.
+
+**`--arch modern` is the other half.** The default model knows each
+character's position in its 128-character window: "this is character 37".
+Training cuts the text into windows that start anywhere, so the same sum lands
+at a different position every time. The modern model uses RoPE (lesson 3),
+which measures how far apart two characters are: "this one is 5 back".
+"5 back and 9 back" is the same wherever the sum lands.
+
+**What the failures look like.** The model trained on `addition.txt` learned
+what a sum looks like, but not how to add:
+
+```
+  999 + 1 = 960      wrong: it is 1000
+  1 + 1 = 106        wrong: it is 2
+  123 + 456 = 576    wrong: it is 579
+```
+
+The padded one gets every sum right, carries included:
+
+```
+  999 + 1 = 1000     right
+  7 + 5 = 12         right
+  695 + 321 = 1016   right
+```
+
+**Writing the answer backwards** (`make_data.py --backwards`, units digit first,
+the way you add on paper) is a trick from research papers. We tried it too. It
+did not help the unpadded sums (0 of 20 with the default model, 5 of 400 with
+`--arch modern`). With padding and `--arch modern` it also got 400 of 400. Here,
+padding is what matters.
+
+### The books
+
+| file | validation loss | what it wrote |
+| --- | --- | --- |
+| `wells.txt` | 1.46 | *The Martians and traced by somethings blooken in the dim intence of its cartianted known at the bottle road for an even perhaps terror* |
+
+The text is never perfect English: a 13-minute model gets the spelling of
+common words, the punctuation and the voice, and makes up the rest.
 
 ## Where the texts come from
 
@@ -78,4 +138,5 @@ The books are public domain. They come from Project Gutenberg (ebooks #35, #36,
 collection. Project Gutenberg's header and licence text were removed, and curly
 quotes and long dashes were changed to plain `'` `"` and `--` so that what you
 type matches what the model saw. `shakespeare.txt` is Andrej Karpathy's Tiny
-Shakespeare. `addition.txt`, `addition_reversed.txt` and `python.txt` are made by `scripts/make_data.py`.
+Shakespeare. `addition.txt`, `addition_padded.txt` and `python.txt` are made by
+`scripts/make_data.py`.
