@@ -256,6 +256,9 @@ python chat.py --ckpt checkpoints/mine.pt
 python play.py --ckpt checkpoints/mine.pt
 ```
 
+Never trained a model before? [TRAINING.md](TRAINING.md) walks through this
+one line at a time, including what every number on the screen means.
+
 In a hurry? `python train.py --preset tiny --out checkpoints/tiny.pt` takes
 about 30 seconds, with 0.1M parameters, and reaches a loss of about 2.1.
 

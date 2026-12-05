@@ -17,6 +17,7 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
+- **`docs/TRAINING.md`**: how to train your own model, line by line, for complete beginners
 - **`docs/FLIGHT.md`**: a 10-hour offline plan (for a flight): 13 hands-on stations, from games to breaking the model on purpose
 
 Trained models (in `checkpoints/`, trained on Shakespeare) are included, so
@@ -131,6 +132,8 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 
 ## Train on anything
 
+New to the terminal? [docs/TRAINING.md](docs/TRAINING.md) walks through all of this one line at a time.
+
 ```bash
 python train.py --preset tiny                              # 1-2 minutes, to see the whole loop
 python train.py --data my_text.txt --out checkpoints/mine.pt
@@ -174,6 +177,7 @@ moe_lab.py         which expert each token goes to (lesson 8)
 scripts/           figures, the scaling experiment, data for the interactive pages, downloads,
                    preflight.py (get ready to work offline)
 docs/GUIDE.md      the guide (lesson 1)
+docs/TRAINING.md   training, step by step, for complete beginners
 docs/FLIGHT.md     a 10-hour offline plan
 docs/lessons/      lessons 2 onward
 docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html, scaling.html, sft.html, moe.html; offline)
