@@ -18,6 +18,14 @@ _SPARK = "▁▂▃▄▅▆▇█"
 _EIGHTHS = " ▏▎▍▌▋▊▉█"
 _SHADES = " ░▒▓█"
 
+# A Windows terminal whose output goes to a file or a pipe may not be able to
+# encode the bars and boxes above: print "?" for them rather than crash.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 def use_color(stream=sys.stdout) -> bool:
     if os.environ.get("NO_COLOR"):

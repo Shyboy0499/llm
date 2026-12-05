@@ -8,6 +8,7 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`train.py`**: train it from scratch and watch the loss fall in your terminal
 - **`chat.py`**: talk to it in your terminal, no internet
 - **`peek.py`**: X-ray it: tokens, attention heatmaps and probabilities, drawn in the terminal
+- **`play.py`**: a game: you against the model, guessing the next character of Shakespeare
 - **`tokenizer_lab.py`**: see text cut into tokens the way GPT and Llama do it (lesson 2)
 - **`kv_cache_race.py`**: generation with and without a KV cache, racing (lesson 4)
 - **`gpt2_lab.py`**: OpenAI's GPT-2 running in this code: watch its answer form layer by layer (lesson 6)
@@ -16,6 +17,7 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
+- **`docs/FLIGHT.md`**: a 10-hour offline plan (for a flight): 13 hands-on stations, from games to breaking the model on purpose
 
 Trained models (in `checkpoints/`, trained on Shakespeare) are included, so
 everything works right after cloning.
@@ -37,6 +39,22 @@ Then open `docs/explainer/index.html` in a browser for the interactive version.
 
 Python 3.9+ and PyTorch 2.1+. A GPU (NVIDIA or Apple Silicon) is used
 automatically if PyTorch can see one, but isn't needed.
+
+## Taking it offline (a flight, say)
+
+Everything runs without internet once it's installed. Before you lose the
+connection, run the pre-flight check:
+
+```bash
+python scripts/preflight.py     # fetches GPT-2 for lessons 6-7, runs every tool offline, times your laptop
+```
+
+Then follow [**docs/FLIGHT.md**](docs/FLIGHT.md), a plan for 10 hours on a plane:
+
+- play the model at its own game (`python play.py`);
+- train your own and break it on purpose (with what happened when we did);
+- train it on your own text;
+- turn GPT-2 into an assistant.
 
 ## What you'll see
 
@@ -147,13 +165,16 @@ tinygpt/
 train.py           train from scratch or resume
 chat.py            talk to a model in the terminal
 peek.py            look inside a model in the terminal
+play.py            a game: you against the model, guessing the next character
 tokenizer_lab.py   watch text become tokens (lesson 2)
 kv_cache_race.py   generation with and without a KV cache (lesson 4)
 gpt2_lab.py        inside GPT-2: logit lens, facts, sampling strategies (lesson 6)
 sft.py             fine-tune GPT-2 on questions and answers (lesson 7)
 moe_lab.py         which expert each token goes to (lesson 8)
-scripts/           figures, the scaling experiment, data for the interactive pages, downloads
+scripts/           figures, the scaling experiment, data for the interactive pages, downloads,
+                   preflight.py (get ready to work offline)
 docs/GUIDE.md      the guide (lesson 1)
+docs/FLIGHT.md     a 10-hour offline plan
 docs/lessons/      lessons 2 onward
 docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html, scaling.html, sft.html, moe.html; offline)
 data/              Tiny Shakespeare (public domain, 1.1 MB)

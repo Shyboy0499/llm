@@ -198,15 +198,21 @@ def report(step, losses, elapsed, vocab_size, chars_per_token, args):
     val = losses["val"]
     per_char = val / chars_per_token
     # exp(loss) = how many tokens the model is effectively choosing between.
-    choices = math.exp(val)
+    choices = math.exp(min(val, 700))
     unit = "chars" if chars_per_token == 1.0 else "tokens"
+    shown = f"{choices:5.1f}" if choices < 1e5 else f"{choices:.0e}"
+    if val > 1.05 * math.log(vocab_size):     # it got worse than knowing nothing: training blew up
+        unit += " (worse than random guessing!)"
+    if math.isnan(val):
+        unit += " (the loss is NaN, not a number: training broke)"
     # A rough 0..1 gauge: from random guessing down to 1.0 nats per character.
     progress = 1 - (per_char - 1.0) / (math.log(vocab_size) / chars_per_token - 1.0)
+    progress = 0.0 if math.isnan(progress) else progress
     gauge = term.paint(term.bar(progress, 20), rgb=term.viridis(progress))
     extra = "" if chars_per_token == 1.0 else f"per char {per_char:.3f} │ "
     print(f"  step {step:>5}/{args.max_iters} │ train {losses['train']:.3f} │ "
           f"val {term.bold(f'{val:.3f}')} │ {extra}{gauge} like choosing among "
-          f"{choices:5.1f} {unit} │ {elapsed:5.0f}s", flush=True)
+          f"{shown} {unit} │ {elapsed:5.0f}s", flush=True)
 
 
 def main():
