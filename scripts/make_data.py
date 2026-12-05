@@ -1,13 +1,17 @@
 """
 Make practice texts to train on, offline. Two experiments that books can't give you:
 
-    python scripts/make_data.py              # writes data/addition.txt and data/python.txt
+    python scripts/make_data.py              # writes data/addition.txt, data/addition_reversed.txt, data/python.txt
     python scripts/make_data.py --digits 2   # easier sums (0-99): learned faster
     python scripts/make_data.py --digits 4   # harder sums (0-9999)
 
 data/addition.txt   lines like "347+589=936". Can a transformer learn to add from
                     examples alone, with no rules? Train on it, then test it with
                     python scripts/addition_quiz.py --ckpt checkpoints/addition.pt
+data/addition_reversed.txt
+                    the same sums with each answer written backwards: "347+589=639".
+                    The model then writes the units digit first, the way you add on
+                    paper, so it knows the carry before it writes the next digit.
 data/python.txt     every Python file in this repo, one after another. Train on it
                     and the model writes code-shaped text: indents, def, self, colons.
 
@@ -24,13 +28,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def addition_lines(n: int, digits: int, seed: int = 0) -> list[str]:
+def addition_lines(n: int, digits: int, seed: int = 0, reverse: bool = False) -> list[str]:
+    """n sums with numbers below 10**digits. reverse: write each answer backwards."""
     rng = random.Random(seed)
     top = 10 ** digits
     lines = []
     for _ in range(n):
         a, b = rng.randrange(top), rng.randrange(top)
-        lines.append(f"{a}+{b}={a + b}")
+        total = str(a + b)
+        lines.append(f"{a}+{b}={total[::-1] if reverse else total}")
     return lines
 
 
@@ -47,10 +53,12 @@ def main():
     p.add_argument("--lines", type=int, default=100_000, help="how many sums (default 100,000)")
     args = p.parse_args()
 
-    out = ROOT / "data" / "addition.txt"
-    out.write_text("\n".join(addition_lines(args.lines, args.digits)) + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {out.relative_to(ROOT)}: {args.lines:,} sums up to {10 ** args.digits - 1:,}, "
-          f"{out.stat().st_size / 1e6:.1f} MB")
+    for name, reverse in (("addition.txt", False), ("addition_reversed.txt", True)):
+        out = ROOT / "data" / name
+        out.write_text("\n".join(addition_lines(args.lines, args.digits, reverse=reverse)) + "\n",
+                       encoding="utf-8", newline="\n")
+        print(f"wrote {out.relative_to(ROOT)}: {args.lines:,} sums up to {10 ** args.digits - 1:,}"
+              + (", answers backwards" if reverse else "") + f", {out.stat().st_size / 1e6:.1f} MB")
 
     out = ROOT / "data" / "python.txt"
     out.write_text(python_text(), encoding="utf-8", newline="\n")

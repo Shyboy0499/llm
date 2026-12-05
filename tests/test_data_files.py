@@ -23,6 +23,7 @@ class TestShippedTexts(unittest.TestCase):
 
     def test_generated_texts_are_there(self):
         self.assertTrue((ROOT / "data" / "addition.txt").exists())
+        self.assertTrue((ROOT / "data" / "addition_reversed.txt").exists())
         self.assertTrue((ROOT / "data" / "python.txt").exists())
 
 
@@ -36,6 +37,20 @@ class TestMakeData(unittest.TestCase):
             a, b = sum_.split("+")
             self.assertEqual(int(a) + int(b), int(total))
             self.assertLess(int(a), 1000)
+
+    def test_reversed_lines_are_the_same_sums_written_backwards(self):
+        from make_data import addition_lines
+        plain, backwards = addition_lines(300, 3), addition_lines(300, 3, reverse=True)
+        for p, b in zip(plain, backwards):
+            sum_, total = p.split("=")
+            self.assertEqual(b, f"{sum_}={total[::-1]}")
+
+    def test_quiz_tells_which_way_round_answers_are(self):
+        from addition_quiz import written_backwards
+        from make_data import addition_lines
+        self.assertFalse(written_backwards(addition_lines(200, 3)))
+        self.assertTrue(written_backwards(addition_lines(200, 3, reverse=True)))
+        self.assertFalse(written_backwards(["To be, or not to be", ""]))
 
     def test_needs_carry(self):
         from addition_quiz import needs_carry
