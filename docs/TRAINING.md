@@ -9,6 +9,7 @@ the same guide as the online doc, kept here so you can read it on a plane.)
 - [Reading the screen](#reading-the-screen)
 - [Stop, resume, and use your model](#stop-resume-and-use-your-model)
 - [Train it on your own text](#train-it-on-your-own-text)
+- [Ready-made texts to train on](#ready-made-texts-to-train-on)
 - [Turning the knobs](#turning-the-knobs)
 - [What train.py does, line by line](#what-trainpy-does-line-by-line)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -316,6 +317,163 @@ python chat.py --ckpt checkpoints/mine-text.pt --mode continue
 
 Type the start of something the way your text looks. For a chat export, that
 might be a date and a name, and it writes the message.
+
+## Ready-made texts to train on
+
+No text of your own? Seven files are already in the `data` folder. They came
+with the repo, so they work without internet.
+
+| file | what's in it |
+| --- | --- |
+| `wells.txt` | four H. G. Wells novels, including *The War of the Worlds* |
+| `frankenstein.txt` | Mary Shelley's *Frankenstein* |
+| `verne.txt` | Jules Verne's *Twenty Thousand Leagues under the Sea* |
+| `jekyll.txt` | *Dr. Jekyll and Mr. Hyde*: a short book, so the model memorises it |
+| `addition_padded.txt` | 100,000 sums like `047+589=0636`: the model learns to add |
+| `addition.txt` | the same sums written normally, `47+589=636`: it can't even do 7+5 |
+| `python.txt` | this repo's own Python code |
+
+Every command below is one line. Type it, press Enter, and wait about 13
+minutes for the training.
+
+### Train on a book
+
+**Step 1. Train.**
+
+```
+python train.py --data data/wells.txt --out checkpoints/wells.pt
+```
+
+`--data data/wells.txt` is the book to learn from. `--out checkpoints/wells.pt`
+is where the model is saved. Give each model its own name, or the next run
+overwrites it.
+
+**Step 2. Let it write.**
+
+```
+python chat.py --ckpt checkpoints/wells.pt --mode continue
+```
+
+Type the start of a sentence, such as `The Martians`, and press Enter. Ours
+wrote:
+
+```
+The Martians and traced by somethings blooken in the
+dim intence of its cartianted known at the bottle road for an even
+perhaps terror, reached getry.
+```
+
+It has Wells's voice and makes up words: that is what 13 minutes of training
+gets. For another book, change `wells` to `frankenstein` or `verne` in both
+lines.
+
+### Teach it to add
+
+This is the best experiment in the folder: the same sums, written two ways.
+Written the normal way, the model can't even do 7+5; written with zeros in
+front, it gets every sum right.
+
+**Step 1. Train on the padded sums.**
+
+```
+python train.py --data data/addition_padded.txt --arch modern --out checkpoints/addition_padded.pt
+```
+
+`--arch modern` trains the modern model from lesson 3 instead of the default.
+Here it matters; the picture below shows why.
+
+**Step 2. Give it a test.**
+
+```
+python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt
+```
+
+This asks 20 sums the model never saw and marks each one. Ours got 20 of 20,
+and 400 of 400 on a bigger test (`-n 400`).
+
+**Step 3. Ask it your own sum.**
+
+```
+python scripts/addition_quiz.py --ckpt checkpoints/addition_padded.pt --ask 999+1
+```
+
+Type the numbers normally (up to 999); the quiz adds the zeros.
+
+**Step 4. Now watch it fail.** Train on the same sums without the zeros, with
+the default model:
+
+```
+python train.py --data data/addition.txt --out checkpoints/addition.pt
+python scripts/addition_quiz.py --ckpt checkpoints/addition.pt
+```
+
+Ours got 2 of 400. It learned what a sum looks like and not how to add:
+`1+1` came out as `106`.
+
+![Why padding works](images/addition_padding.png)
+
+**Why.** On the left, digits of the same colour are the ones you add together.
+Without zeros they sit in different places in every sum, because `7`, `47` and
+`347` have different lengths. With zeros, every digit of the answer comes from
+the digits exactly 5 and 9 places before it, in every sum.
+
+`--arch modern` helps because its RoPE measures how far apart two characters
+are ("this one is 5 back"), which stays the same wherever the sum lands in the
+training window. The default model only knows positions ("this is character
+37"). With padding, both models learned to add, but the modern one did it by
+step 500 and got every sum right; the default one took until step 2,000 and got
+93%. [data/README.md](../data/README.md) has all four combinations, including
+the strange one: plain sums with `--arch modern` get long sums right and short
+ones wrong (`7+5 = 81`).
+
+### Watch it memorise a small book
+
+```
+python train.py --data data/jekyll.txt --out checkpoints/jekyll.pt
+```
+
+Jekyll and Hyde is only 139,000 characters, an eighth of the Shakespeare file.
+Ours finished with `train` 1.13 and `val` 1.52: the biggest gap of any file in
+the folder, because the model has started learning these pages by heart.
+
+`val` levels off but does not climb, thanks to dropout (10% of the signals
+inside the model switched off at random while training, which makes memorising
+harder). Turn it off and watch `val` climb:
+
+```
+python train.py --data data/jekyll.txt --dropout 0 --out checkpoints/jekyll-memorise.pt
+```
+
+```
+  step   500/3000 │ train 1.868 │ val 1.928
+  step  1250/3000 │ train 1.273 │ val 1.666     ← val is lowest here
+  step  2000/3000 │ train 0.823 │ val 1.951
+  step  3000/3000 │ train 0.469 │ val 2.609
+```
+
+After step 1,250, `train` keeps falling and `val` climbs: the model is learning
+these pages, not how to write. Started at the first line of chapter 1, `Mr.
+Utterson the lawyer was a man of a rugged`, it carries on with the book's next word,
+`countenance`, then loses its way.
+
+### Teach it to write code
+
+```
+python train.py --data data/python.txt --out checkpoints/python.pt
+python chat.py --ckpt checkpoints/python.pt --mode continue
+```
+
+Type `def ` (with the space) and press Enter. Ours wrote:
+
+```
+def token_probs(context: list[int, : int]) -> str:
+     """Same as repeak values as how ith for it a returns it the model runs the
+```
+
+It has learned what Python looks like: `def`, brackets, a type hint, a
+docstring under the function. It has not learned what any of it means, so none
+of it would run. Code gets the lowest loss of all the files (val 1.21), because
+code repeats itself: the same names come back again and again.
 
 ## Turning the knobs
 

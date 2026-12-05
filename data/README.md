@@ -34,8 +34,12 @@ never trained on).
 **Memorising a small book:**
 
 ```
-python train.py --data data/jekyll.txt --out checkpoints/jekyll.pt
+python train.py --data data/jekyll.txt --dropout 0 --out checkpoints/jekyll.pt
 ```
+
+Watch `val`: it falls until about step 1,250, then climbs while `train` keeps
+falling. `--dropout 0` turns off dropout, the trick that normally slows
+memorising down.
 
 **Teaching it to add** (the one that works):
 
@@ -139,14 +143,95 @@ did not help the unpadded sums (0 of 20 with the default model, 5 of 400 with
 `--arch modern`). Padded and backwards, `--arch modern` got 400 of 400 and the
 default model 2 of 400. Here, padding is what matters.
 
-### The books
+### The books and the code
 
-| file | validation loss | what it wrote |
-| --- | --- | --- |
-| `wells.txt` | 1.46 | *The Martians and traced by somethings blooken in the dim intence of its cartianted known at the bottle road for an even perhaps terror* |
+| file | size | train loss | val loss | gap |
+| --- | --- | --- | --- | --- |
+| `wells.txt` | 1.0 MB | 1.40 | 1.46 | 0.06 |
+| `verne.txt` | 0.6 MB | 1.33 | 1.38 | 0.05 |
+| `frankenstein.txt` | 0.4 MB | 1.27 | 1.38 | 0.11 |
+| `python.txt` | 0.28 MB | 0.93 | 1.21 | 0.28 |
+| `jekyll.txt` | 0.14 MB | 1.13 | 1.52 | **0.40** |
 
-The text is never perfect English: a 13-minute model gets the spelling of
-common words, the punctuation and the voice, and makes up the rest.
+*The loss after 3,000 steps. A run on its own took about 10 minutes on a 4-core CPU.*
+
+**The gap is the thing to look at.** `train` is the loss on the text the model
+learns from; `val` is the loss on the last 10%, which it never sees. The
+smaller the file, the bigger the gap: on a small file the model starts to
+learn the text itself (memorise it) instead of how such text is written.
+
+Jekyll and Hyde, the smallest, has the biggest gap. Its `val` levels off but
+does not climb, because of dropout: while training, 10% of the signals inside
+the model are switched off at random, which makes learning the text by heart
+harder. With `--dropout 0` it climbs:
+
+```
+  step   500/3000 │ train 1.868 │ val 1.928
+  step  1250/3000 │ train 1.273 │ val 1.666     ← val is lowest here
+  step  2000/3000 │ train 0.823 │ val 1.951
+  step  3000/3000 │ train 0.469 │ val 2.609
+```
+
+Started at the first line of chapter 1, `Mr. Utterson the lawyer was a man of
+a rugged`, that model carries on with the book's next word, `countenance`, then
+loses its way.
+
+**What each one wrote**, from `chat.py --mode continue` and the start we typed:
+
+`The Martians` (Wells):
+
+```
+The Martians and traced by somethings blooken in the
+dim intence of its cartianted known at the bottle road for an even
+perhaps terror, reached getry.
+```
+
+`I beheld the wretch` (Frankenstein):
+
+```
+I beheld the wretched it the come of the same
+most and passion of Several being broken and said. In the shoulders of
+proceeded me, and I am began the murderer, which placed his part and
+regreed. I do not believe made my heart
+```
+
+`Captain Nemo` (Verne):
+
+```
+Captain Nemo surface to the
+Red Sea, the _Nautilus_ came 61° leathern's intering more fathoms.
+```
+
+`Mr. Utterson the lawyer` (Jekyll):
+
+```
+Mr. Utterson the lawyer like a little worder terror; and the lawyer, which
+was alass, in the doctor's eyes.
+```
+
+`def ` (this repo's Python code):
+
+```
+def token_probs(context: list[int, : int]) -> str:
+     """Same as repeak values as how ith for it a returns it the model runs the
+```
+
+and after `class `:
+
+```
+    self.assertEqual(tok.encode(model, idx))
+
+
+def width():
+     print(f"   {max(text:.2f}% ")
+    return {name}
+```
+
+None of it is perfect: a 13-minute model gets common words, punctuation, names
+and the voice right, and makes up the rest. The code model has learned what
+Python looks like (`def`, a docstring under it, `self.`, indents, `return`),
+not what it means; none of its code would run. Its loss is the lowest because
+code repeats itself: the same names come back again and again.
 
 ## Where the texts come from
 
