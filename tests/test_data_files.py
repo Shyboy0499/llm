@@ -45,12 +45,18 @@ class TestMakeData(unittest.TestCase):
             sum_, total = p.split("=")
             self.assertEqual(b, f"{sum_}={total[::-1]}")
 
-    def test_quiz_tells_which_way_round_answers_are(self):
-        from addition_quiz import written_backwards
+    def test_quiz_works_out_how_the_sums_are_written(self):
+        from addition_quiz import SumFormat, sum_format
         from make_data import addition_lines
-        self.assertFalse(written_backwards(addition_lines(200, 3)))
-        self.assertTrue(written_backwards(addition_lines(200, 3, reverse=True)))
-        self.assertFalse(written_backwards(["To be, or not to be", ""]))
+        self.assertEqual(sum_format(addition_lines(200, 3)), SumFormat(backwards=False, width=0))
+        self.assertEqual(sum_format(addition_lines(200, 3, reverse=True)), SumFormat(backwards=True, width=0))
+        padded = [f"{a:03d}+{b:03d}={str(a + b).zfill(4)[::-1]}" for a, b in [(864, 394), (430, 41), (7, 5)] * 9]
+        fmt = sum_format(padded)
+        self.assertEqual(fmt, SumFormat(backwards=True, width=3))
+        self.assertEqual(fmt.question(7, 5), "007+005=")
+        self.assertEqual(fmt.read("2100"), "12")
+        self.assertEqual(SumFormat().read("1x"), "1x")      # nonsense comes back as it was written
+        self.assertEqual(sum_format(["To be, or not to be", ""]), SumFormat())
 
     def test_needs_carry(self):
         from addition_quiz import needs_carry

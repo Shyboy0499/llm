@@ -1294,6 +1294,7 @@ from __future__ import annotations
 import argparse
 import random
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import torch
@@ -1305,10 +1306,48 @@ from tinygpt import load_checkpoint, term  # noqa: E402
 from tinygpt.data import split_text  # noqa: E402
 
 
+@dataclass
+class SumFormat:
+    """How the training text writes a sum."""
+    backwards: bool = False   # answer written units digit first: 347+589=639
+    width: int = 0            # numbers padded with zeros to this many digits: 047+589=0636 (0: no padding)
+
+    def question(self, a: int, b: int) -> str:
+        if self.width:
+            return f"{a:0{self.width}d}+{b:0{self.width}d}="
+        return f"{a}+{b}="
+
+    def written(self, total: int) -> str:
+        """How the training text writes this answer."""
+        digits = str(total).zfill(self.width + 1) if self.width else str(total)
+        return digits[::-1] if self.backwards else digits
+
+    def read(self, wrote: str) -> str:
+        """What the model wrote, turned the normal way round, padding zeros taken off."""
+        digits = wrote[::-1] if self.backwards else wrote
+        return (digits.lstrip("0") or "0") if self.width and digits.isdigit() else digits
+
+
+def sum_format(lines: list[str]) -> SumFormat:
+    """Work out from some training lines which way they write their sums."""
+    parsed = []
+    for line in lines[:300]:
+        try:
+            left, _ = line.split("=")
+            x, y = left.split("+")
+            parsed.append((line, int(x), int(y), len(x)))
+        except ValueError:
+            continue
+    candidates = [SumFormat(backwards, width) for backwards in (False, True)
+                  for width in [0] + sorted({n for *_, n in parsed})]
+    return max(candidates, key=lambda f: sum(line == f.question(a, b) + f.written(a + b)
+                                             for line, a, b, _ in parsed))
+
+
 @torch.no_grad()
-def answer(model, tok, a: int, b: int) -> str:
-    """The model's answer to a+b, read up to the end of the line."""
-    ids = tok.encode(f"\n{a}+{b}=")
+def answer(model, tok, question: str) -> str:
+    """What the model writes after the question, up to the end of the line."""
+    ids = tok.encode("\n" + question)
     out = []
     for t in model.generate(torch.tensor([ids]), max_new_tokens=8, temperature=0):
         ch = tok.decode([int(t)])
@@ -1316,20 +1355,6 @@ def answer(model, tok, a: int, b: int) -> str:
             break
         out.append(ch)
     return "".join(out)
-
-
-def written_backwards(lines: list[str]) -> bool:
-    """True if these training lines write each answer backwards ("347+589=639")."""
-    forwards = backwards = 0
-    for line in lines[:200]:
-        try:
-            left, total = line.split("=")
-            a, b = (int(x) for x in left.split("+"))
-        except ValueError:
-            continue
-        forwards += total == str(a + b)
-        backwards += total == str(a + b)[::-1]
-    return backwards > forwards
 
 
 def needs_carry(a: int, b: int) -> bool:
@@ -1364,15 +1389,18 @@ def main():
     if data.exists():
         train_text, _ = split_text(data.read_text(encoding="utf-8"))
         train_lines = train_text.splitlines()
-    backwards = written_backwards(train_lines)
+    fmt = sum_format(train_lines)
 
     def ask(a: int, b: int) -> tuple[str, str]:
         """(the model's answer read the normal way round, exactly what it wrote)"""
-        wrote = answer(model, tok, a, b)
-        return (wrote[::-1] if backwards else wrote), wrote
+        wrote = answer(model, tok, fmt.question(a, b))
+        return fmt.read(wrote), wrote
 
     def as_written(wrote: str) -> str:
-        return term.dim(f"  (it wrote {wrote}: backwards)") if backwards else ""
+        if not (fmt.backwards or fmt.width):
+            return ""
+        how = " and ".join(w for w, on in (("backwards", fmt.backwards), ("padded with zeros", fmt.width)) if on)
+        return term.dim(f"  (it wrote {wrote}: {how})")
 
     if args.ask:
         a, b = (int(x) for x in args.ask.replace(" ", "").split("+"))
@@ -1382,17 +1410,17 @@ def main():
         print(f"  {a} + {b} = {got}   {mark}{as_written(wrote)}")
         return
 
-    seen = {line.split("=")[0] for line in train_lines}    # the "a+b" of every training sum
+    seen = {line.split("=")[0] for line in train_lines}    # the question part of every training sum
     rng = random.Random(args.seed)
     top = 10 ** args.digits
     sums = []
     while len(sums) < args.n:
         a, b = rng.randrange(top), rng.randrange(top)
-        if f"{a}+{b}" not in seen:
+        if fmt.question(a, b)[:-1] not in seen:
             sums.append((a, b))
 
     print(term.rule(f"addition quiz: {args.n} sums the model never saw"))
-    if backwards:
+    if fmt.backwards:
         print(term.dim("  This model writes its answers backwards; they are shown turned the right way round."))
     right = {True: [0, 0], False: [0, 0]}          # needs a carry -> [right, total]
     width = len(str(2 * top))
@@ -1414,7 +1442,7 @@ def main():
         r, n = right[carry]
         if n:
             print(term.dim(f"    {label}: {r} of {n} ({100 * r / n:.0f}%)"))
-    if backwards:
+    if fmt.backwards:
         print(term.dim("  Writing the answer backwards puts the units digit first, as you add on paper:"))
         print(term.dim("  the model knows each carry before it writes the next digit."))
     else:
@@ -3666,12 +3694,18 @@ class TestMakeData(unittest.TestCase):
             sum_, total = p.split("=")
             self.assertEqual(b, f"{sum_}={total[::-1]}")
 
-    def test_quiz_tells_which_way_round_answers_are(self):
-        from addition_quiz import written_backwards
+    def test_quiz_works_out_how_the_sums_are_written(self):
+        from addition_quiz import SumFormat, sum_format
         from make_data import addition_lines
-        self.assertFalse(written_backwards(addition_lines(200, 3)))
-        self.assertTrue(written_backwards(addition_lines(200, 3, reverse=True)))
-        self.assertFalse(written_backwards(["To be, or not to be", ""]))
+        self.assertEqual(sum_format(addition_lines(200, 3)), SumFormat(backwards=False, width=0))
+        self.assertEqual(sum_format(addition_lines(200, 3, reverse=True)), SumFormat(backwards=True, width=0))
+        padded = [f"{a:03d}+{b:03d}={str(a + b).zfill(4)[::-1]}" for a, b in [(864, 394), (430, 41), (7, 5)] * 9]
+        fmt = sum_format(padded)
+        self.assertEqual(fmt, SumFormat(backwards=True, width=3))
+        self.assertEqual(fmt.question(7, 5), "007+005=")
+        self.assertEqual(fmt.read("2100"), "12")
+        self.assertEqual(SumFormat().read("1x"), "1x")      # nonsense comes back as it was written
+        self.assertEqual(sum_format(["To be, or not to be", ""]), SumFormat())
 
     def test_needs_carry(self):
         from addition_quiz import needs_carry
