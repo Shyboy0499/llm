@@ -133,7 +133,9 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 ## Train on anything
 
 New to the terminal? [docs/TRAINING.md](docs/TRAINING.md) walks through all of this one line at a time.
-Nothing to train on? [data/](data/README.md) has seven ready-made texts: books, addition sums (written two ways), and Python code.
+Nothing to train on? [data/](data/README.md) has nine ready-made texts: books, addition sums (written four ways), and Python code.
+Don't want to wait? [trained/](trained/README.md) has a model already trained on each, and GPT-2 fine-tuned to answer questions.
+Everything in one printable file: [docs/handbook.pdf](docs/handbook.pdf).
 
 ```bash
 python train.py --preset tiny                              # 1-2 minutes, to see the whole loop
@@ -182,10 +184,11 @@ docs/TRAINING.md   training, step by step, for complete beginners
 docs/FLIGHT.md     a 10-hour offline plan
 docs/lessons/      lessons 2 onward
 docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html, scaling.html, sft.html, moe.html; offline)
-data/              Tiny Shakespeare (public domain, 1.1 MB) and seven more texts to train on (data/README.md)
-checkpoints/       the trained models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
-                   -modern-moe8 (lesson 8); gpt2.pt (lesson 6) and gpt2-chat.pt (lesson 7) appear
-                   here when you make them (not in git: 500 MB each)
+data/              Tiny Shakespeare (public domain, 1.1 MB) and eight more texts to train on (data/README.md)
+checkpoints/       the lesson models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
+                   -modern-moe8 (lesson 8), and your own training runs; gpt2.pt (lesson 6, downloaded)
+                   and gpt2-chat.pt (lesson 7, glued from trained/gpt2-chat/) appear here (not in git)
+trained/           every other model trained for the lessons, ready to use (trained/README.md)
 tests/             python -m unittest discover tests
 ```
 

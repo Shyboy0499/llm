@@ -17,6 +17,10 @@ writes a little. 🔋🔋🔋 means training, with every core busy.
 You need a laptop with macOS, Windows or Linux. A phone can't run Python and
 PyTorch.
 
+**Want it on paper, or on your phone?** This guide, the training guide and
+everything else is in one file: [handbook.pdf](handbook.pdf). Print it, or put
+it on your phone to read while the laptop trains.
+
 **Don't want to wait for training?** Every model trained for these lessons is
 already in [`trained/`](../trained/README.md): the books, the adding machines, the
 code writer, and GPT-2 that answers questions. Each station that trains
