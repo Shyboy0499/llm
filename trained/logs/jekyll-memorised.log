@@ -1,0 +1,61 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/jekyll.txt  (125,334 train / 13,925 validation characters)
+  vocab     71 characters: ⏎␣!"'(),-.012458:;?ABCDEFGHIJKLMNOPQRSTUVWY_abcdefghijklmnopqrstuvwxyzà
+  model     4 layers x 4 heads, width 128, context 128 -> 827,904 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 4.26 (= choosing among all 71 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 4.298 │ val 4.297 │                      like choosing among  73.5 chars │     3s
+  step   250/3000 │ train 2.320 │ val 2.334 │ ███████████▉         like choosing among  10.3 chars │    26s
+  step   500/3000 │ train 1.868 │ val 1.928 │ ██████████████▎      like choosing among   6.9 chars │    52s
+    sample at step 500:
+      in therest have corssent of the anenter affurhenly sereg evarty prapsed
+      the nerver thato the the fy laades it of glar perese to in the
+      glawarled that hag vis his sire ponifurs, a dand
+      hat ins and the dencess whith the wrasered fiet stains t
+  step   750/3000 │ train 1.613 │ val 1.758 │ ███████████████▍     like choosing among   5.8 chars │    78s
+  step  1000/3000 │ train 1.432 │ val 1.669 │ ███████████████▉     like choosing among   5.3 chars │   107s
+    sample at step 1000:
+      "O his not fece," said the lawyer. "It you ways intent it what had one intely of
+      pertain hand, formation this bright to dreather, but in the lighted of
+      starting of the thise attimes, and all the point at the presting the
+      moority of thiclit
+  step  1250/3000 │ train 1.273 │ val 1.666 │ ███████████████▉     like choosing among   5.3 chars │   132s
+  step  1500/3000 │ train 1.112 │ val 1.706 │ ███████████████▋     like choosing among   5.5 chars │   156s
+    sample at step 1500:
+      plints rowse sever to the pleasure, was a penite enclosure of aennighrable
+      that part in severs wise up a hearG
+      
+      "I far thought, it was to the figure. Guest? And it like no the incease, I that see
+      moment I can my appearance. Mr. Utterson, I
+  step  1750/3000 │ train 0.973 │ val 1.789 │ ███████████████▏     like choosing among   6.0 chars │   180s
+  step  2000/3000 │ train 0.823 │ val 1.951 │ ██████████████▏      like choosing among   7.0 chars │   204s
+    sample at step 2000:
+      part of the tearance formelty many draweetny, and the
+      tears of the entrais mind that the chemist, in consneer; and
+      I came that night, I would scarce be near masked the contents
+      complical and gold well accusive, always life of life, went in
+  step  2250/3000 │ train 0.699 │ val 2.100 │ █████████████▎       like choosing among   8.2 chars │   228s
+  step  2500/3000 │ train 0.605 │ val 2.279 │ ████████████▏        like choosing among   9.8 chars │   251s
+    sample at step 2500:
+      "I only say that; and you say nothing no ew light on me for this
+      describestingular, surrounded its compound for its so contents:
+      
+      "Blaswer, I am the doctor, some morning to that that I cannot be the decide. Then my
+      returned with a famh of a
+  step  2750/3000 │ train 0.521 │ val 2.461 │ ███████████          like choosing among  11.7 chars │   276s
+  step  3000/3000 │ train 0.469 │ val 2.609 │ ██████████▏          like choosing among  13.6 chars │   299s
+    sample at step 3000:
+      not with which the servant known besidess well, as wocked, he place,
+      have seen house.
+      
+      "Part I, supposed to see you. Yes, is Poole, the murderer of twelve, and all the
+      lawyer, which was more of the work. He these fose of sedreess at the
+      len
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▁▁▁▁▁▁▁▂▂▃▃  4.30 -> 2.61
+  saved to trained/jekyll-memorised.pt  (300s)
+  read 12,288,000 tokens, 41,008 per second; compute ≈ 6 × 827,904 params × tokens = 6.10e+13 FLOPs (203.7 GFLOP/s)
+  next:  python chat.py --ckpt trained/jekyll-memorised.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/jekyll-memorised.pt   look inside it

@@ -17,6 +17,11 @@ writes a little. 🔋🔋🔋 means training, with every core busy.
 You need a laptop with macOS, Windows or Linux. A phone can't run Python and
 PyTorch.
 
+**Don't want to wait for training?** Every model trained for these lessons is
+already in [`trained/`](../trained/README.md): the books, the adding machines, the
+code writer, and GPT-2 that answers questions. Each station that trains
+something also says which ready-made model to try.
+
 ---
 
 ## Before you board (with internet, about 20 minutes)
@@ -64,8 +69,8 @@ python scripts/preflight.py
 
 The check does four things:
 
-- downloads GPT-2 (550 MB) and 13 MB of question-and-answer examples (stations 10 and 11);
-- converts GPT-2 to this repo's format;
+- downloads the original GPT-2 (550 MB, station 10) and converts it to this repo's format;
+- puts the ready-made GPT-2 assistant together from its pieces in `trained/gpt2-chat/` (station 11);
 - runs every tool once, offline, the way you will on the plane;
 - measures how fast your laptop trains.
 
@@ -88,7 +93,8 @@ Every tool, once, offline
 
 If it lists something to fix, see [If something goes wrong](#if-something-goes-wrong).
 If you're short of disk space, run `python scripts/preflight.py --no-gpt2`
-instead. Everything except stations 10 and 11 needs no download. On the
+instead. Everything except station 10 and fine-tuning your own assistant in
+station 11 needs no download. On the
 plane, `python scripts/preflight.py --check` re-runs the check without
 downloading anything.
 
@@ -102,13 +108,9 @@ downloading anything.
 
 Save it as `data/mine.txt`. Training happens on your laptop, so nothing is uploaded.
 
-**5. Optional: make the assistant at home, plugged in.** Station 11 fine-tunes
-GPT-2, which runs every core for half an hour. To save battery, do it the night
-before:
-
-```bash
-python sft.py --steps 300      # about 30 min on a 4-core laptop; makes checkpoints/gpt2-chat.pt
-```
+**5. Nothing to do for the assistant.** Station 11's GPT-2 assistant is
+already made: it is in the repo, fine-tuned for 500 steps. Fine-tuning your own
+copy on the plane is optional; 100 steps take about 10 minutes.
 
 **6. Battery and comfort.**
 
@@ -368,10 +370,17 @@ when `val` turns back up, not when `train` stops falling.
 
 ⏱ 30–60 min · 🔋🔋🔋
 
-Forgot to bring text? Seven ready-made files are already in `data/`: H. G. Wells,
-Frankenstein, Jules Verne, Jekyll and Hyde, 100,000 addition sums written two
+Forgot to bring text? Nine ready-made files are already in `data/`: H. G. Wells,
+Frankenstein, Jules Verne, Jekyll and Hyde, 100,000 addition sums written four
 ways, and this repo's own Python code. [data/README.md](../data/README.md) has
-the command for each one and what it wrote when we trained it.
+the command for each one and what it wrote when we trained it. A model already
+trained on each one is in [`trained/`](../trained/README.md), so you can compare
+yours with ours, or skip the wait:
+
+```bash
+python chat.py --ckpt trained/wells.pt --mode continue
+python scripts/addition_quiz.py --ckpt trained/addition_padded-modern.pt
+```
 
 The best one for a flight: teach it to add. Written the normal way, the model
 can't even do 7+5. Written with zeros in front (`007+005=0012`), it gets every
@@ -473,16 +482,24 @@ code as the Shakespeare model: it is just bigger.
 
 ### 11 · Make GPT-2 an assistant
 
-⏱ 1 hour · 🔋🔋🔋 · needs the pre-flight download
+⏱ 1 hour · 🔋🔋🔋 · talking needs nothing; fine-tuning needs the pre-flight download
 
 GPT-2 only continues text: ask it a question and it writes more questions.
-Here you teach it to answer:
+A fine-tuned copy that answers is already in the repo. Ask it something:
+
+```bash
+python chat.py --ckpt checkpoints/gpt2-chat.pt
+```
+
+Then teach GPT-2 to answer yourself. This part starts from the original GPT-2,
+so it needs the pre-flight download, and it saves to a new name so the
+ready-made one stays:
 
 ```bash
 python sft.py --show 1           # what one training example looks like, and which tokens are graded
-python sft.py --steps 100        # about 10 minutes on 4 cores; skip it if you made one at home
-python sft.py --compare          # the same questions, before and after
-python chat.py --ckpt checkpoints/gpt2-chat.pt
+python sft.py --steps 100 --out checkpoints/my-chat.pt    # about 10 minutes on 4 cores
+python sft.py --compare --out checkpoints/my-chat.pt      # the same questions, before and after
+python chat.py --ckpt checkpoints/my-chat.pt
 ```
 
 ![Before and after fine-tuning](images/terminal_sft_compare.png)
@@ -565,7 +582,7 @@ on a `.md` file.
 | `python: command not found` | Try `python3` (macOS) or `py` (Windows) |
 | Boxes or `?` instead of bars | Use a modern terminal (Windows Terminal, iTerm2); `NO_COLOR=1` turns colours off |
 | Training is too slow, or the laptop is hot | `--preset tiny`, or `OMP_NUM_THREADS=2` (see [battery](#before-you-board-with-internet-about-20-minutes)) |
-| `No model at checkpoints/gpt2.pt` | GPT-2 wasn't downloaded before the flight. Stations 10 and 11 need it; everything else works |
+| `No model at checkpoints/gpt2.pt` | GPT-2 wasn't downloaded before the flight. Station 10 and fine-tuning in station 11 need it; everything else works, including `chat.py --ckpt checkpoints/gpt2-chat.pt` |
 | `sft.py` is killed, or out of memory | `python sft.py --batch-size 4` |
 | Training was stopped halfway | Run the same command with `--resume` to carry on |
 | Not sure what still works | `python scripts/preflight.py --check` (offline, about 2 minutes) |

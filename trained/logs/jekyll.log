@@ -1,0 +1,58 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/jekyll.txt  (125,334 train / 13,925 validation characters)
+  vocab     71 characters: ⏎␣!"'(),-.012458:;?ABCDEFGHIJKLMNOPQRSTUVWY_abcdefghijklmnopqrstuvwxyzà
+  model     4 layers x 4 heads, width 128, context 128 -> 827,904 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 4.26 (= choosing among all 71 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 4.298 │ val 4.297 │                      like choosing among  73.5 chars │     6s
+  step   250/3000 │ train 2.370 │ val 2.379 │ ███████████▌         like choosing among  10.8 chars │    59s
+  step   500/3000 │ train 1.955 │ val 2.004 │ █████████████▉       like choosing among   7.4 chars │   112s
+    sample at step 500:
+      had ye ourg hand lie, nocked fraire a know. I san thing gillear on
+      sand and ill of so be the callce. He this the hade the my murstre to
+      ones of this hissair, ch ling hught la
+      the mary with havet en lot and could of the what lite of the dick
+  step   750/3000 │ train 1.720 │ val 1.806 │ ███████████████      like choosing among   6.1 chars │   163s
+  step  1000/3000 │ train 1.572 │ val 1.701 │ ███████████████▊     like choosing among   5.5 chars │   213s
+    sample at step 1000:
+      I must of life; and and the the lasS of excersenserver a mortrust. Thee
+      dor, I some to to had upon and on exlace. Mr. Utterson, wherson teve
+      at dislong thesession, and He of the caustor ender lifet. Sown
+      that I decourse ming up the nexeal t
+  step  1250/3000 │ train 1.462 │ val 1.646 │ ████████████████     like choosing among   5.2 chars │   264s
+  step  1500/3000 │ train 1.381 │ val 1.600 │ ████████████████▍    like choosing among   5.0 chars │   316s
+    sample at step 1500:
+      "I did it, reperequied, "to less," said the will atting odd. "I been
+      go upon that," replied Mr. Enfield. "I very with I constinutess; say
+      should by the word Mr. Utterson, and the cannot but in the had a vising few
+      reman to door. But is quit
+  step  1750/3000 │ train 1.300 │ val 1.580 │ ████████████████▌    like choosing among   4.9 chars │   370s
+  step  2000/3000 │ train 1.260 │ val 1.564 │ ████████████████▌    like choosing among   4.8 chars │   426s
+    sample at step 2000:
+      Hyde had and matter his voice; sitter the was payed with a friendly
+      suppose. The fire was was this judge other this bed sugged my or
+      stamped; and the scarce with into some the than of the fire of Hyde. We
+      could saw have his man, but before
+  step  2250/3000 │ train 1.199 │ val 1.535 │ ████████████████▊    like choosing among   4.6 chars │   477s
+  step  2500/3000 │ train 1.163 │ val 1.535 │ ████████████████▊    like choosing among   4.6 chars │   526s
+    sample at step 2500:
+      every set of the possion table, which I had sat one to my
+      litting ple home, no ever hards to less the foot of the street, he had a
+      back-to for thour many swellowly to the pound of my position us he safe
+      of contriment. It was nature, he was
+  step  2750/3000 │ train 1.142 │ val 1.530 │ ████████████████▊    like choosing among   4.6 chars │   579s
+  step  3000/3000 │ train 1.125 │ val 1.521 │ ████████████████▊    like choosing among   4.6 chars │   634s
+    sample at step 3000:
+      "Well," said the lawyer, "thought I cannot have one dead opened, the back of
+      while sharped and disconsidered to the door?"
+      
+      "My doctor learn," said the restred Mr. Utterson. "What is a very man
+      field. "If you have not might in a visitor's:
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▃▂▁▁▁▁▁▁▁▁▁▁  4.30 -> 1.52
+  saved to trained/jekyll.pt  (634s)
+  read 12,288,000 tokens, 19,374 per second; compute ≈ 6 × 827,904 params × tokens = 6.10e+13 FLOPs (96.2 GFLOP/s)
+  next:  python chat.py --ckpt trained/jekyll.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/jekyll.pt   look inside it

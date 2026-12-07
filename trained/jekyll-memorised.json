@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.2983,
+  2.3199,
+  1.8679,
+  1.6131,
+  1.4321,
+  1.2733,
+  1.1115,
+  0.9725,
+  0.8232,
+  0.6995,
+  0.6047,
+  0.5213,
+  0.4692
+ ],
+ "val": [
+  4.2967,
+  2.3339,
+  1.928,
+  1.7576,
+  1.6693,
+  1.6657,
+  1.7059,
+  1.7894,
+  1.9506,
+  2.1003,
+  2.2786,
+  2.4609,
+  2.609
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "srad2?h'?T _hBjPas_x?GPosnQ8\"bRzf)SOgGnGe)LY\u00e0)10AS(rg'pry\u00e0\u00e0!8hU2v-2 8WI,\"nqoJ1?bTYDReH2YbL(Cw1yBs\u00e02-UN_Y M,:a,D?U8CmNmTjATJJR. V(AGwA!\nzcA2BOmRO1\nOMhg.k,_RhMsVdoyISEydjuScx0l\u00e0!NGBj5TML1\"T22AgG)KWmYJu0GjG'M5plw5F(1yHF:tW4M5T!8nK(4r)YWFMzHhLI"
+  },
+  {
+   "step": 500,
+   "text": "in therest have corssent of the anenter affurhenly sereg evarty prapsed\nthe nerver thato the the fy laades it of glar perese to in the\nglawarled that hag vis his sire ponifurs, a dand\nhat ins and the dencess whith the wrasered fiet stains t"
+  },
+  {
+   "step": 1000,
+   "text": "\n\"O his not fece,\" said the lawyer. \"It you ways intent it what had one intely of\npertain hand, formation this bright to dreather, but in the lighted of\nstarting of the thise attimes, and all the point at the presting the\nmoority of thiclit"
+  },
+  {
+   "step": 1500,
+   "text": "plints rowse sever to the pleasure, was a penite enclosure of aennighrable\nthat part in severs wise up a hearG\n\n\"I far thought, it was to the figure. Guest? And it like no the incease, I that see\nmoment I can my appearance. Mr. Utterson, I "
+  },
+  {
+   "step": 2000,
+   "text": "part of the tearance formelty many draweetny, and the\ntears of the entrais mind that the chemist, in consneer; and\nI came that night, I would scarce be near masked the contents\ncomplical and gold well accusive, always life of life, went in "
+  },
+  {
+   "step": 2500,
+   "text": "\"I only say that; and you say nothing no ew light on me for this\ndescribestingular, surrounded its compound for its so contents:\n\n\"Blaswer, I am the doctor, some morning to that that I cannot be the decide. Then my\nreturned with a famh of a"
+  },
+  {
+   "step": 3000,
+   "text": "not with which the servant known besidess well, as wocked, he place,\nhave seen house.\n\n\"Part I, supposed to see you. Yes, is Poole, the murderer of twelve, and all the\nlawyer, which was more of the work. He these fose of sedreess at the\nlen"
+  }
+ ],
+ "data": "data/jekyll.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.2967,
+  2.3339,
+  1.928,
+  1.7576,
+  1.6693,
+  1.6657,
+  1.7059,
+  1.7894,
+  1.9506,
+  2.1003,
+  2.2786,
+  2.4609,
+  2.609
+ ]
+}

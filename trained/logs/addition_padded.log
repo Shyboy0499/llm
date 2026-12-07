@@ -1,0 +1,69 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/addition_padded.txt  (1,170,000 train / 130,000 validation characters)
+  vocab     13 characters: ⏎+0123456789=
+  model     4 layers x 4 heads, width 128, context 128 -> 813,056 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 2.56 (= choosing among all 13 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 2.575 │ val 2.576 │                      like choosing among  13.1 chars │     8s
+  step   250/3000 │ train 1.652 │ val 1.651 │ ███████████▋         like choosing among   5.2 chars │   139s
+  step   500/3000 │ train 1.616 │ val 1.616 │ ████████████▏        like choosing among   5.0 chars │   273s
+    sample at step 500:
+      844+270=0578
+      853+773=1355
+      079+101=0626
+      647+399=0489
+      882+679=1298
+      217+880=0730
+  step   750/3000 │ train 1.586 │ val 1.586 │ ████████████▌        like choosing among   4.9 chars │   405s
+  step  1000/3000 │ train 1.558 │ val 1.558 │ ████████████▉        like choosing among   4.8 chars │   535s
+    sample at step 1000:
+      338+157=0243
+      848+243=1099
+      926+201=1058
+      439+777=1010
+      391+898=1271
+      039+895=0863
+  step  1250/3000 │ train 1.537 │ val 1.537 │ █████████████▏       like choosing among   4.6 chars │   671s
+  step  1500/3000 │ train 1.517 │ val 1.518 │ █████████████▍       like choosing among   4.6 chars │   806s
+    sample at step 1500:
+      133+085=0944
+      422+621=1173
+      630+155=0782
+      069+625=0710
+      286+361=0673
+      118+202=0346
+  step  1750/3000 │ train 1.489 │ val 1.489 │ █████████████▊       like choosing among   4.4 chars │   943s
+  step  2000/3000 │ train 1.308 │ val 1.308 │ ████████████████     like choosing among   3.7 chars │  1079s
+    sample at step 2000:
+      937+941=1776
+      001+284=0285
+      443+385=0815
+      323+336=0659
+      851+358=1200
+      927+159=1087
+  step  2250/3000 │ train 1.158 │ val 1.157 │ ██████████████████   like choosing among   3.2 chars │  1215s
+  step  2500/3000 │ train 1.139 │ val 1.138 │ ██████████████████▎  like choosing among   3.1 chars │  1348s
+    sample at step 2500:
+      993+110=1103
+      643+374=0017
+      237+712=0949
+      797+586=1383
+      871+969=1740
+      355+611=1066
+  step  2750/3000 │ train 1.132 │ val 1.131 │ ██████████████████▍  like choosing among   3.1 chars │  1479s
+  step  3000/3000 │ train 1.127 │ val 1.127 │ ██████████████████▍  like choosing among   3.1 chars │  1608s
+    sample at step 3000:
+      150+518=0668
+      566+816=1382
+      873+680=1453
+      741+197=0938
+      938+309=1247
+      529+141=0670
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▃▃▃▃▂▂▂▁▁▁▁▁  2.58 -> 1.13
+  saved to trained/addition_padded.pt  (1608s)
+  read 12,288,000 tokens, 7,642 per second; compute ≈ 6 × 813,056 params × tokens = 5.99e+13 FLOPs (37.3 GFLOP/s)
+  next:  python chat.py --ckpt trained/addition_padded.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/addition_padded.pt   look inside it

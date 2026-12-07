@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.5334,
+  2.4146,
+  2.0655,
+  1.8426,
+  1.7061,
+  1.5954,
+  1.5017,
+  1.4657,
+  1.4218,
+  1.3922,
+  1.3672,
+  1.3509,
+  1.3335
+ ],
+ "val": [
+  4.5311,
+  2.3992,
+  2.0266,
+  1.8087,
+  1.6861,
+  1.5865,
+  1.5271,
+  1.4775,
+  1.4561,
+  1.4146,
+  1.3937,
+  1.3857,
+  1.3836
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "uD0Fry[\u0152,sF2\u00a3U \"Mu)DE(\u00a3)\u00a35\nKxsXYt0)d83Z9zH'=_O\u00e6WAuGXLES\u00ef\u00efN\u00ef7X[L]Ar\u00bdPC7N\u00e8_8bV\n\u00a3&D=Lv\u0152EiwM.CYiWad(T/\u00c6.'=bvAw\u00e9wM=gnOm?RDHg\u00ef\u00b0p&BN6\u00bdw27Ux\"/z\u00b0My avYPx3\u00b0w\u00e9NCp6\"QMimdz8qhVD\"saw=\u00efM63l.D4aF:0J\u00bd\u00e8\u0153ZtP0\"TemfQ,au\u00a3\u00c6TG[O\npdMohv\u0152)4_74suq42]dZ/,\u00c6m;iI:;),R;8\u00bd"
+  },
+  {
+   "step": 500,
+   "text": "\"I dight yen the moperss re sum the am conlom. Bo hout morcay seame aplan to fighte\nfor fore us the ee sal of the _Nauted and\naing, I ER TE APTE I a sasow is comathat of feand of wis the\nsine be with simed horras sher of the pated ramn eto "
+  },
+  {
+   "step": 1000,
+   "text": "The the give of to I can the should\nbill of the _Nautilus_, which utted. The not I was finer excarcined the extrowed of more.\n\n\"It you at the sheir look and words and the sood the soun share of the\nbeibater.\"\n\n\"Ped the screate poins of For "
+  },
+  {
+   "step": 1500,
+   "text": "our spied. For this hear made atter. And with direck, the cetain must\ncontinued the short. The chalf of the _Nautilus_ water, stradge make a\ngrand gall that pursible have no opinity not became to your long him;\nbroasit our boards thes, whic"
+  },
+  {
+   "step": 2000,
+   "text": "\nCaptain Nemo down heard\nwith a cameral feet seemed the montain, did not some for that the mass\ndevoluances of The second of as the _Nautilus_. Indian. When towards _Nautilus_ again\nthe timesp of the water nature and by about Such hose\nto t"
+  },
+  {
+   "step": 2500,
+   "text": "Certain Nemo long taken the surface in the same project rest, and and\nthe _Nautilus_ was offered as the long of the continued the convircal\nof that of some interests, and made on the sleep in the Canadian, and the\nlarge of a huntern which s"
+  },
+  {
+   "step": 3000,
+   "text": "\"Conseil.\"\n\n\"And my eyes that the _Nautilus_ was according togeting.\"\n\n\"Well. This steen is not large the hand surface of the ocean and some\nto the _Nautilus_.\"\n\n\"And ready must pointed by the faul of the midst of man.\"\n\n\"Sir, Ned Land,\" re"
+  }
+ ],
+ "data": "data/verne.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.5311,
+  2.3992,
+  2.0266,
+  1.8087,
+  1.6861,
+  1.5865,
+  1.5271,
+  1.4775,
+  1.4561,
+  1.4146,
+  1.3937,
+  1.3857,
+  1.3836
+ ]
+}

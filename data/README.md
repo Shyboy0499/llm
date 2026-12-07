@@ -3,6 +3,9 @@
 Everything here is already on your laptop once you have the repo, so it all
 works offline. Pick a file, train on it, then talk to what you made.
 
+A model already trained on every file is in [`trained/`](../trained/README.md),
+so you can try the result first, or compare it with yours.
+
 | file | what it is | size | good for |
 | --- | --- | --- | --- |
 | `shakespeare.txt` | Tiny Shakespeare: 40,000 lines of plays (the included models learned from it) | 1.1 MB | the standard run |
@@ -12,6 +15,8 @@ works offline. Pick a file, train on it, then talk to what you made.
 | `jekyll.txt` | R. L. Stevenson: *The Strange Case of Dr. Jekyll and Mr. Hyde* | 0.14 MB | too small on purpose: watch the model memorise |
 | `addition.txt` | 100,000 sums like `347+589=936` and `47+5=52` | 1.2 MB | adding, written the normal way: it can't even do 7+5 |
 | `addition_padded.txt` | the same sums with zeros in front: `347+589=0936`, `047+005=0052` | 1.3 MB | adding, written so a transformer can learn it |
+| `addition_backwards.txt` | the sums of `addition.txt`, answer written units digit first: `347+589=639` | 1.2 MB | a trick from research papers (it didn't help here) |
+| `addition_padded_backwards.txt` | the padded sums, answer backwards: `347+589=6390` | 1.3 MB | padded and backwards |
 | `python.txt` | every Python file in this repo, one after another | 0.28 MB | a model that writes code-shaped text |
 
 ## The commands
@@ -69,9 +74,8 @@ python chat.py --ckpt checkpoints/python.pt --mode continue
 Type `def ` or `class ` and press Enter.
 
 **Change the sums** (offline, a few seconds): `python scripts/make_data.py --digits 2`
-for easier ones, `--digits 4` for harder ones, `--backwards` to write every
-answer units digit first. It rewrites `addition.txt`, `addition_padded.txt` and
-`python.txt`.
+for easier ones, `--digits 4` for harder ones. It rewrites the four `addition`
+files and `python.txt`; with no options it writes them back the way they came.
 
 ## What we got
 
@@ -137,11 +141,12 @@ The padded modern one gets every sum right, carries included:
   695 + 321 = 1016   right
 ```
 
-**Writing the answer backwards** (`make_data.py --backwards`, units digit first,
-the way you add on paper) is a trick from research papers. We tried it too. It
-did not help the unpadded sums (0 of 20 with the default model, 5 of 400 with
-`--arch modern`). Padded and backwards, `--arch modern` got 400 of 400 and the
-default model 2 of 400. Here, padding is what matters.
+**Writing the answer backwards** (units digit first, the way you add on paper,
+in `addition_backwards.txt` and `addition_padded_backwards.txt`) is a trick
+from research papers. We tried it too. It did not help the unpadded sums (3 of
+400 with the default model, 5 of 400 with `--arch modern`). Padded and
+backwards, `--arch modern` got 400 of 400 and the default model 2 of 400. Here,
+padding is what matters.
 
 ### The books and the code
 
@@ -241,5 +246,9 @@ The books are public domain. They come from Project Gutenberg (ebooks #35, #36,
 collection. Project Gutenberg's header and licence text were removed, and curly
 quotes and long dashes were changed to plain `'` `"` and `--` so that what you
 type matches what the model saw. `shakespeare.txt` is Andrej Karpathy's Tiny
-Shakespeare. `addition.txt`, `addition_padded.txt` and `python.txt` are made by
+Shakespeare. The four `addition` files and `python.txt` are made by
 `scripts/make_data.py`.
+
+`downloads/dolly-15k.jsonl` holds the 15,000 questions and answers that GPT-2 is
+fine-tuned on in lesson 7: [databricks-dolly-15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k)
+by Databricks, under the CC BY-SA 3.0 licence.

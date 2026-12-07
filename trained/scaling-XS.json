@@ -1,0 +1,87 @@
+{
+ "steps": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+  900,
+  1000,
+  1100,
+  1200,
+  1300,
+  1400,
+  1500
+ ],
+ "train": [
+  4.1872,
+  2.6521,
+  2.4777,
+  2.3894,
+  2.33,
+  2.248,
+  2.1889,
+  2.1413,
+  2.0851,
+  2.0387,
+  2.0002,
+  1.963,
+  1.9435,
+  1.9367,
+  1.9189,
+  1.9053
+ ],
+ "val": [
+  4.1867,
+  2.648,
+  2.4944,
+  2.394,
+  2.3306,
+  2.2857,
+  2.2223,
+  2.1831,
+  2.1429,
+  2.1091,
+  2.0792,
+  2.0481,
+  2.0429,
+  2.0141,
+  1.9973,
+  1.992
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "3JLM;XK;GurxNV XUH3aE'UoBVmCH-AspB&t!DuuADcocy-xKuJSZ Oiho?x$HbWJ$XHyLKMbS-lF;\nd3CTs!&q'fppFMxPN KTGnTG\nt-mTpA?fTsjBTwVpne.B,X&o$nei;\nUdcg;WV?QcFcJljZ!SaVUo!JNXCEdBHZ&qYPBUeRNi:BSgGu;nBQVA ZJhNbl.;ZNnkgRcouJtj$,vRMrr-uPQ.IYDn&pr'oW,QczPKD;3"
+  },
+  {
+   "step": 1500,
+   "text": "Ho dath's cannced: hall our the haves womprount,\nAnd Plach anow this yerst plovert pored.\n\nISTIS:\nBoould a spehir plain this will fooull good the strate thy sprit,\nPropled:\nThat the live?\n\nDUMIUS:\nAgay, the he bet nowne are, sir, I heappite"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.1867,
+  2.648,
+  2.4944,
+  2.394,
+  2.3306,
+  2.2857,
+  2.2223,
+  2.1831,
+  2.1429,
+  2.1091,
+  2.0792,
+  2.0481,
+  2.0429,
+  2.0141,
+  1.9973,
+  1.992
+ ]
+}

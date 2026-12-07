@@ -26,6 +26,15 @@ class TestShippedTexts(unittest.TestCase):
         self.assertTrue((ROOT / "data" / "addition_padded.txt").exists())
         self.assertTrue((ROOT / "data" / "python.txt").exists())
 
+    def test_backwards_files_match_the_padded_ones(self):
+        for plain, backwards in (("addition.txt", "addition_backwards.txt"),
+                                 ("addition_padded.txt", "addition_padded_backwards.txt")):
+            forwards = (ROOT / "data" / plain).read_text(encoding="utf-8").splitlines()[:200]
+            turned = (ROOT / "data" / backwards).read_text(encoding="utf-8").splitlines()[:200]
+            for f, t in zip(forwards, turned):
+                q, total = f.split("=")
+                self.assertEqual(t, f"{q}={total[::-1]}")
+
 
 class TestMakeData(unittest.TestCase):
     def test_addition_lines_are_right_and_repeatable(self):

@@ -4,7 +4,7 @@ You against the model: who guesses the next character better?
     python play.py                     # 10 rounds against the lesson 1 model
     python play.py --rounds 20
     python play.py --ckpt checkpoints/shakespeare-modern.pt   # a stronger opponent (lesson 3)
-    python play.py --ckpt checkpoints/scaling-XS.pt           # a weaker one (lesson 5), if you trained it
+    python play.py --ckpt trained/scaling-XS.pt               # a much weaker one (lesson 5)
 
 Each round shows a line of Shakespeare that neither of you trained on, and
 stops mid-text. Guess the next character; if you're wrong, guess again, up to

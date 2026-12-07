@@ -1,0 +1,87 @@
+{
+ "steps": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+  900,
+  1000,
+  1100,
+  1200,
+  1300,
+  1400,
+  1500
+ ],
+ "train": [
+  4.1939,
+  2.4845,
+  2.3273,
+  2.1662,
+  1.9997,
+  1.8916,
+  1.7942,
+  1.72,
+  1.6348,
+  1.6024,
+  1.5506,
+  1.5143,
+  1.4941,
+  1.4795,
+  1.4471,
+  1.4383
+ ],
+ "val": [
+  4.1952,
+  2.4907,
+  2.3513,
+  2.1972,
+  2.0852,
+  1.9884,
+  1.9251,
+  1.8767,
+  1.7926,
+  1.7671,
+  1.7284,
+  1.704,
+  1.6762,
+  1.6561,
+  1.6474,
+  1.6297
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "DkSFJhFkoF?'UPRMobaRcfHIrA zRIcM3':T\n:unbYRDtv'yzqcAHDP!oRaBip?KbSTbguijZeR-amIDxY.qav!LCa.lsQYebgDtp\nCpwoqka.-r3,?tMFXXj:gT&CGQHshNwM\nD?gRFLPXzwSJ;,vhSFhYhSyDSo!.j-Z;!KQYAjULXpPVUkAjIycp?JSb-b:A'VpkbLeD-Zcs!YtlpWi3mTwzxRSK:V3WD?SdYgRVSFZtl"
+  },
+  {
+   "step": 1500,
+   "text": "\nTYRENIO:\nShe is him very not sooth with a friend,\nNothing me well nothing else much me thee breach,\nTo unsmandly in we the peing and ourss.\n\nCORIOLANUS:\nClieme, now the pass.\n\nLEONTES:\nFor you?\n\nROMEO:\nYou have o' thought, by an dear?\n\nTYB"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.1952,
+  2.4907,
+  2.3513,
+  2.1972,
+  2.0852,
+  1.9884,
+  1.9251,
+  1.8767,
+  1.7926,
+  1.7671,
+  1.7284,
+  1.704,
+  1.6762,
+  1.6561,
+  1.6474,
+  1.6297
+ ]
+}

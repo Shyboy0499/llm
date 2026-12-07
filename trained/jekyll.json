@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.2983,
+  2.3702,
+  1.9553,
+  1.72,
+  1.5721,
+  1.4619,
+  1.3805,
+  1.3,
+  1.2595,
+  1.1991,
+  1.1632,
+  1.142,
+  1.1246
+ ],
+ "val": [
+  4.2967,
+  2.3786,
+  2.0038,
+  1.8056,
+  1.7012,
+  1.6462,
+  1.6005,
+  1.58,
+  1.5636,
+  1.535,
+  1.5347,
+  1.5297,
+  1.5214
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "srad2?h'?T _hBjPas_x?GPosnQ8\"bRzf)SOgGnGe)LY\u00e0)10AS(rg'pry\u00e0\u00e0!8hU2v-2 8WI,\"nqoJ1?bTYDReH2YbL(Cw1yBs\u00e02-UN_Y M,:a,D?U8CmNmTjATJJR. V(AGwA!\nzcA2BOmRO1\nOMhg.k,_RhMsVdoyISEydjuScx0l\u00e0!NGBj5TML1\"T22AgG)KWmYJu0GjG'M5plw5F(1yHF:tW4M5T!8nK(4r)YWFMzHhLI"
+  },
+  {
+   "step": 500,
+   "text": "had ye ourg hand lie, nocked fraire a know. I san thing gillear on\nsand and ill of so be the callce. He this the hade the my murstre to\nones of this hissair, ch ling hught la\nthe mary with havet en lot and could of the what lite of the dick"
+  },
+  {
+   "step": 1000,
+   "text": "I must of life; and and the the lasS of excersenserver a mortrust. Thee\ndor, I some to to had upon and on exlace. Mr. Utterson, wherson teve\nat dislong thesession, and He of the caustor ender lifet. Sown\nthat I decourse ming up the nexeal t"
+  },
+  {
+   "step": 1500,
+   "text": "\"I did it, reperequied, \"to less,\" said the will atting odd. \"I been\ngo upon that,\" replied Mr. Enfield. \"I very with I constinutess; say\nshould by the word Mr. Utterson, and the cannot but in the had a vising few\nreman to door. But is quit"
+  },
+  {
+   "step": 2000,
+   "text": "Hyde had and matter his voice; sitter the was payed with a friendly\nsuppose. The fire was was this judge other this bed sugged my or\nstamped; and the scarce with into some the than of the fire of Hyde. We\ncould saw have his man, but before "
+  },
+  {
+   "step": 2500,
+   "text": "every set of the possion table, which I had sat one to my\nlitting ple home, no ever hards to less the foot of the street, he had a\nback-to for thour many swellowly to the pound of my position us he safe\nof contriment. It was nature, he was "
+  },
+  {
+   "step": 3000,
+   "text": "\n\"Well,\" said the lawyer, \"thought I cannot have one dead opened, the back of\nwhile sharped and disconsidered to the door?\"\n\n\"My doctor learn,\" said the restred Mr. Utterson. \"What is a very man\nfield. \"If you have not might in a visitor's:"
+  }
+ ],
+ "data": "data/jekyll.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.2967,
+  2.3786,
+  2.0038,
+  1.8056,
+  1.7012,
+  1.6462,
+  1.6005,
+  1.58,
+  1.5636,
+  1.535,
+  1.5347,
+  1.5297,
+  1.5214
+ ]
+}

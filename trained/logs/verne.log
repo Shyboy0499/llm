@@ -1,0 +1,62 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/verne.txt  (538,004 train / 59,778 validation characters)
+  vocab     91 characters: ⏎␣!"&'(),-./0123456789:;=?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz£°½ÆæèéïŒœ
+  model     4 layers x 4 heads, width 128, context 128 -> 833,024 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 4.51 (= choosing among all 91 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 4.533 │ val 4.531 │                      like choosing among  92.9 chars │     3s
+  step   250/3000 │ train 2.415 │ val 2.399 │ ████████████         like choosing among  11.0 chars │    62s
+  step   500/3000 │ train 2.066 │ val 2.027 │ ██████████████▏      like choosing among   7.6 chars │   112s
+    sample at step 500:
+      "I dight yen the moperss re sum the am conlom. Bo hout morcay seame aplan to fighte
+      for fore us the ee sal of the _Nauted and
+      aing, I ER TE APTE I a sasow is comathat of feand of wis the
+      sine be with simed horras sher of the pated ramn eto
+  step   750/3000 │ train 1.843 │ val 1.809 │ ███████████████▍     like choosing among   6.1 chars │   162s
+  step  1000/3000 │ train 1.706 │ val 1.686 │ ████████████████▏    like choosing among   5.4 chars │   212s
+    sample at step 1000:
+      The the give of to I can the should
+      bill of the _Nautilus_, which utted. The not I was finer excarcined the extrowed of more.
+      
+      "It you at the sheir look and words and the sood the soun share of the
+      beibater."
+      
+  step  1250/3000 │ train 1.595 │ val 1.587 │ ████████████████▋    like choosing among   4.9 chars │   262s
+  step  1500/3000 │ train 1.502 │ val 1.527 │ █████████████████    like choosing among   4.6 chars │   311s
+    sample at step 1500:
+      our spied. For this hear made atter. And with direck, the cetain must
+      continued the short. The chalf of the _Nautilus_ water, stradge make a
+      grand gall that pursible have no opinity not became to your long him;
+      broasit our boards thes, whic
+  step  1750/3000 │ train 1.466 │ val 1.478 │ █████████████████▎   like choosing among   4.4 chars │   364s
+  step  2000/3000 │ train 1.422 │ val 1.456 │ █████████████████▍   like choosing among   4.3 chars │   416s
+    sample at step 2000:
+      Captain Nemo down heard
+      with a cameral feet seemed the montain, did not some for that the mass
+      devoluances of The second of as the _Nautilus_. Indian. When towards _Nautilus_ again
+      the timesp of the water nature and by about Such hose
+      to t
+  step  2250/3000 │ train 1.392 │ val 1.415 │ █████████████████▋   like choosing among   4.1 chars │   467s
+  step  2500/3000 │ train 1.367 │ val 1.394 │ █████████████████▊   like choosing among   4.0 chars │   516s
+    sample at step 2500:
+      Certain Nemo long taken the surface in the same project rest, and and
+      the _Nautilus_ was offered as the long of the continued the convircal
+      of that of some interests, and made on the sleep in the Canadian, and the
+      large of a huntern which s
+  step  2750/3000 │ train 1.351 │ val 1.386 │ █████████████████▊   like choosing among   4.0 chars │   567s
+  step  3000/3000 │ train 1.333 │ val 1.384 │ █████████████████▉   like choosing among   4.0 chars │   616s
+    sample at step 3000:
+      "Conseil."
+      
+      "And my eyes that the _Nautilus_ was according togeting."
+      
+      "Well. This steen is not large the hand surface of the ocean and some
+      to the _Nautilus_."
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▃▂▁▁▁▁▁▁▁▁▁▁  4.53 -> 1.38
+  saved to trained/verne.pt  (617s)
+  read 12,288,000 tokens, 19,930 per second; compute ≈ 6 × 833,024 params × tokens = 6.14e+13 FLOPs (99.6 GFLOP/s)
+  next:  python chat.py --ckpt trained/verne.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/verne.pt   look inside it

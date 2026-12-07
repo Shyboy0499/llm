@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.4905,
+  2.3842,
+  2.0443,
+  1.8354,
+  1.7168,
+  1.627,
+  1.572,
+  1.5147,
+  1.4887,
+  1.4443,
+  1.4301,
+  1.4166,
+  1.4022
+ ],
+ "val": [
+  4.4906,
+  2.391,
+  2.0607,
+  1.8591,
+  1.7517,
+  1.6613,
+  1.6046,
+  1.5652,
+  1.5324,
+  1.5091,
+  1.4934,
+  1.4781,
+  1.4631
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "233dU\u00e7B.1x,l(ss\u00eac: cIeC8X._9[2 xX)-e[3nuc2]\u00e6k\u00b09M\u00f6\u00fc5v\u00e7EZ.vw\u00e6IIuI-L\"k-\u00eaohN?\u00e954MU\u00ea(\u01538y.yYz-VjC84SO-R\u00ea\u00e6PKc\u0153G\nBncIS:fMe5 ;1Cv\u00e7\u00fc'.57TQa;aL]X2'ZJQuN\u00f6a.R0QVP;!C.\u00e9\u00e9BMq(Or1S[0tMXvb]E,\u00f6BC\u00fcpcTu\"JLnxu\u00f64r84\u00e6hB]Po9iW.L0Sgl g\n\u00e61AzT\n0CsTQ9 ?\u00e6MAsZw;\n.d\u00e9xSIJD"
+  },
+  {
+   "step": 500,
+   "text": "\"Ed Mared ling of this of stardion. Ev IJambe coult gancet hat eabind the\nin fring the he The was Mrsea cand no cound of cas extion the the bet, his this to\ncord Grourtion the I the he shad so lack Mane land the fir andrioked bearly\nthe of "
+  },
+  {
+   "step": 1000,
+   "text": "he half port and disted of the bearth or un burned, and all again.\nShe sittepiticiour stating from the lack, undrand by the flaartic drusce.\n\n\"I\ntemed sudded the apperfectisure and twards of the dicaltion of the sumed some\nin resurcareed. I"
+  },
+  {
+   "step": 1500,
+   "text": "when to sin the suddenly slown. I was, and then the invisulty of\nthe bar all of that the brother into had a stoubt of the room of my\nable pace. But a ment than and our in I made all? I all you pleater\nhave on men as he chot speak. I have su"
+  },
+  {
+   "step": 2000,
+   "text": "\"Why absut it.\" The should carrish of the body after running of the start\nshanding into a thoat togue its of the resolutes day of the spoken of\nthe floads with the hand the suddenly the chaired changer of a creature, was\nsevery any bodierin"
+  },
+  {
+   "step": 2500,
+   "text": "from now, in my street that that was the gased at the world were never. It's\nnot finishing as we we diggled my stream. I was a reason this captain his\nexplexing of the descinent, and painting of and perhaps were\ncoming to the things, and ba"
+  },
+  {
+   "step": 3000,
+   "text": "Bunting the seemed of the push window pars, and beyond were slowly\nplashing and the shops, every realising the beast near still assured, and\nthen the hill nighting reach itself into little regarding the wood. He\nreaded popher adden one thou"
+  }
+ ],
+ "data": "data/wells.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.4906,
+  2.391,
+  2.0607,
+  1.8591,
+  1.7517,
+  1.6613,
+  1.6046,
+  1.5652,
+  1.5324,
+  1.5091,
+  1.4934,
+  1.4781,
+  1.4631
+ ]
+}

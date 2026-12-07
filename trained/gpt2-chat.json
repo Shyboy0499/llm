@@ -1,0 +1,98 @@
+{
+ "steps": [
+  0,
+  50,
+  100,
+  150,
+  200,
+  250,
+  300,
+  350,
+  400,
+  450,
+  500
+ ],
+ "train": [
+  null,
+  2.7628,
+  2.4744,
+  2.5585,
+  2.5544,
+  2.4583,
+  2.6974,
+  2.5754,
+  2.5026,
+  2.2256,
+  2.5254
+ ],
+ "val": [
+  2.8251,
+  2.5001,
+  2.4756,
+  2.4525,
+  2.4467,
+  2.4533,
+  2.4421,
+  2.4235,
+  2.412,
+  2.4086,
+  2.4071
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "What is the capital of France?\n<|computer|>\nWhat is the capital of France?\n<|computer|>\nWhat is the capital of France?\n<|computer|",
+   "stopped": false
+  },
+  {
+   "step": 50,
+   "text": "The capital of France is Paris, France.",
+   "stopped": true
+  },
+  {
+   "step": 100,
+   "text": "The capital of France is Paris, the capital of France.",
+   "stopped": true
+  },
+  {
+   "step": 150,
+   "text": "The capital of France is Paris",
+   "stopped": true
+  },
+  {
+   "step": 200,
+   "text": "The capital of France is Paris",
+   "stopped": true
+  },
+  {
+   "step": 250,
+   "text": "The capital of France is Paris, the capital of France.",
+   "stopped": true
+  },
+  {
+   "step": 300,
+   "text": "The capital of France is Paris, the capital of France. The capital of France is Paris, the capital of France.",
+   "stopped": true
+  },
+  {
+   "step": 350,
+   "text": "The capital of France is Paris, France.",
+   "stopped": true
+  },
+  {
+   "step": 400,
+   "text": "The capital of France is Paris",
+   "stopped": true
+  },
+  {
+   "step": 450,
+   "text": "The capital of France is Paris",
+   "stopped": true
+  },
+  {
+   "step": 500,
+   "text": "The capital of France is Paris",
+   "stopped": true
+  }
+ ]
+}

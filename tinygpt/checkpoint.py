@@ -11,6 +11,8 @@ with no internet and no training data:
 
 from __future__ import annotations
 
+import shutil
+import sys
 from pathlib import Path
 
 import torch
@@ -40,9 +42,42 @@ def save_checkpoint(path: str | Path, model: GPT, tokenizer,
     tmp.replace(path)  # write-then-rename: a crash never leaves half a file
 
 
+# GitHub refuses files over 100 MB, so a model bigger than that (the
+# fine-tuned GPT-2) is kept in the repo as numbered pieces:
+#     trained/gpt2-chat/gpt2-chat.pt.part0, .part1, ...
+# Asking for checkpoints/gpt2-chat.pt glues them back into one file, once.
+PIECES = Path(__file__).resolve().parent.parent / "trained"
+
+
+def pieces_of(path: str | Path) -> list[Path]:
+    path = Path(path)
+    parts = (PIECES / path.stem).glob(path.name + ".part*")
+    return sorted(parts, key=lambda p: int(p.suffix[len(".part"):]))
+
+
+def join_pieces(path: str | Path) -> bool:
+    """Glue trained/<name>/<file>.part0, .part1, ... into `path`. False if there are no pieces."""
+    path, parts = Path(path), pieces_of(path)
+    if not parts:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "wb") as out:
+        for part in parts:
+            with open(part, "rb") as f:
+                shutil.copyfileobj(f, out)
+    tmp.replace(path)
+    return True
+
+
 def load_checkpoint(path: str | Path, device: str = "cpu"):
     """Returns (model, tokenizer, checkpoint_dict). The model is in eval mode."""
-    ckpt = torch.load(Path(path), map_location=device, weights_only=True)
+    path = Path(path)
+    if not path.exists() and pieces_of(path):
+        print(f"(first time: putting {path} together from its pieces in trained/{path.stem}/)",
+              file=sys.stderr, flush=True)
+        join_pieces(path)
+    ckpt = torch.load(path, map_location=device, weights_only=True)
     model = GPT(GPTConfig(**ckpt["config"]))
     model.load_state_dict(ckpt["model"])
     model.to(device).eval()

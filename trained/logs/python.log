@@ -1,0 +1,64 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/python.txt  (260,079 train / 28,897 validation characters)
+  vocab     155 characters: ⏎␣!"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~¡¬®³·×éïöÿĊĠ–—‘’“”…⁸←→↓⇥≈⊕⏎␍␣─│▁▂▃▄▅▆▇█▉▊▋▌▍▎▏░▒▓■▶✓✗世你好界，🙂
+  model     4 layers x 4 heads, width 128, context 128 -> 849,408 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 5.04 (= choosing among all 155 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 5.085 │ val 5.081 │                      like choosing among 161.0 chars │     5s
+  step   250/3000 │ train 2.410 │ val 2.430 │ ████████████▉        like choosing among  11.4 chars │    56s
+  step   500/3000 │ train 1.993 │ val 1.995 │ ███████████████▏     like choosing among   7.4 chars │   104s
+    sample at step 500:
+      dem  th.modeft_cont(, 0)))
+                aself.abpinge(neration rm.patend)} patop, obolin=302)
+             wprit_ext = f" {x.modidt()"{iff" l} "{yos" toke anddowe="{text}+ loakoa_s vargs"0", codens/>"Gutunt: fansont", files="1"#"ff"che" d'))
+           p.
+  step   750/3000 │ train 1.702 │ val 1.760 │ ████████████████▎    like choosing among   5.8 chars │   154s
+  step  1000/3000 │ train 1.512 │ val 1.544 │ █████████████████▎   like choosing among   4.7 chars │   205s
+    sample at step 1000:
+      def text_value_tok_ation_che_gpt.py: is -> downloat2:
+                   self.cfg.block_size = [1]
+       y = s.shape_d_characte("show_daum().parent)
+      
+            for in shown BPETokenizer ipts for therm.deng(0, -0)
+         shown = tok.mlp = top_k.raw_teid, im= b
+  step  1250/3000 │ train 1.357 │ val 1.454 │ █████████████████▊   like choosing among   4.3 chars │   256s
+  step  1500/3000 │ train 1.252 │ val 1.356 │ ██████████████████▎  like choosing among   3.9 chars │   305s
+    sample at step 1500:
+      # noqa: GPT-2
+           the text don paint inygpt ace whard data.
+                          # Oplay wher the at args.
+           python scripts/shakespeare.py  tokenizer.config # defaultiner daction of the the model osse the model cache prouter the
+  step  1750/3000 │ train 1.145 │ val 1.329 │ ██████████████████▍  like choosing among   3.8 chars │   356s
+  step  2000/3000 │ train 1.068 │ val 1.264 │ ██████████████████▊  like choosing among   3.5 chars │   405s
+    sample at step 2000:
+      it is  (self.cfg.model.cfg.block_size})
+                  for posin in runns:
+                              self.show_cfg.n_embd]
+                    out.append(model, torch.get([str(ids]))
+              self.assertEqual(dacs([logits[int][int(ids[:-1], tuple[-
+  step  2250/3000 │ train 1.033 │ val 1.257 │ ██████████████████▊  like choosing among   3.5 chars │   456s
+  step  2500/3000 │ train 0.992 │ val 1.199 │ ███████████████████  like choosing among   3.3 chars │   506s
+    sample at step 2500:
+      TEXT_Path(_file__).resolve().parent
+      
+      import sys
+      import time
+      from tinygpt import GPT, GPTConfig, not  # noqa: E402
+      from tinygpt import torch
+  step  2750/3000 │ train 0.956 │ val 1.225 │ ██████████████████▉  like choosing among   3.4 chars │   554s
+  step  3000/3000 │ train 0.933 │ val 1.210 │ ███████████████████  like choosing among   3.4 chars │   604s
+    sample at step 3000:
+      text = torch.randint(0, (34, 548)
+               self.assertNotIn(counts[:]).most.manual(tok.stask("+"))
+      
+      
+      def model_text(mperature_token: str, str | None == None):
+          """Path-help write torch only training training to smost training
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▃▂▂▁▁▁▁▁▁▁▁▁  5.08 -> 1.21
+  saved to trained/python.pt  (604s)
+  read 12,288,000 tokens, 20,333 per second; compute ≈ 6 × 849,408 params × tokens = 6.26e+13 FLOPs (103.6 GFLOP/s)
+  next:  python chat.py --ckpt trained/python.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/python.pt   look inside it

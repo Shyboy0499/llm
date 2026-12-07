@@ -320,7 +320,7 @@ might be a date and a name, and it writes the message.
 
 ## Ready-made texts to train on
 
-No text of your own? Seven files are already in the `data` folder. They came
+No text of your own? Nine files are already in the `data` folder. They came
 with the repo, so they work without internet.
 
 | file | what's in it |
@@ -331,7 +331,16 @@ with the repo, so they work without internet.
 | `jekyll.txt` | *Dr. Jekyll and Mr. Hyde*: a short book, so the model memorises it |
 | `addition_padded.txt` | 100,000 sums like `047+589=0636`: the model learns to add |
 | `addition.txt` | the same sums written normally, `47+589=636`: it can't even do 7+5 |
+| `addition_backwards.txt`, `addition_padded_backwards.txt` | the same two, each answer written backwards |
 | `python.txt` | this repo's own Python code |
+
+A model already trained on each file is in the `trained` folder. To try one
+before you train your own, swap the `checkpoints/...` name in a "use it" line
+for the one in [trained/README.md](../trained/README.md). For example:
+
+```
+python chat.py --ckpt trained/wells.pt --mode continue
+```
 
 Every command below is one line. Type it, press Enter, and wait about 13
 minutes for the training.

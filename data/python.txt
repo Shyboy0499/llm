@@ -1095,7 +1095,7 @@ You against the model: who guesses the next character better?
     python play.py                     # 10 rounds against the lesson 1 model
     python play.py --rounds 20
     python play.py --ckpt checkpoints/shakespeare-modern.pt   # a stronger opponent (lesson 3)
-    python play.py --ckpt checkpoints/scaling-XS.pt           # a weaker one (lesson 5), if you trained it
+    python play.py --ckpt trained/scaling-XS.pt               # a much weaker one (lesson 5)
 
 Each round shows a line of Shakespeare that neither of you trained on, and
 stops mid-text. Guess the next character; if you're wrong, guess again, up to
@@ -2590,10 +2590,9 @@ if __name__ == "__main__":
 """
 Make practice texts to train on, offline. Two experiments that books can't give you:
 
-    python scripts/make_data.py               # writes data/addition.txt, data/addition_padded.txt, data/python.txt
+    python scripts/make_data.py               # writes the four addition files and data/python.txt
     python scripts/make_data.py --digits 2    # easier sums (0-99)
     python scripts/make_data.py --digits 4    # harder sums (0-9999)
-    python scripts/make_data.py --backwards   # every answer written backwards, units digit first
 
 data/addition.txt   lines like "347+589=936". Can a transformer learn to add from
                     examples alone, with no rules? Train on it, then test it with
@@ -2603,6 +2602,9 @@ data/addition_padded.txt
                     length: "047+589=0636". Now each digit of the answer is made from
                     the digits exactly 5 and 9 characters before it, in every sum.
                     Trained with --arch modern, the model gets them all right.
+data/addition_backwards.txt, data/addition_padded_backwards.txt
+                    the same two, with every answer written backwards, units digit
+                    first, the way you add on paper: "347+589=639", "347+589=6390".
 data/python.txt     every Python file in this repo, one after another. Train on it
                     and the model writes code-shaped text: indents, def, self, colons.
 
@@ -2647,15 +2649,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--digits", type=int, default=3, help="biggest number in a sum has this many digits (default 3)")
     p.add_argument("--lines", type=int, default=100_000, help="how many sums (default 100,000)")
-    p.add_argument("--backwards", action="store_true", help="write every answer backwards, units digit first")
     args = p.parse_args()
 
-    for name, pad in (("addition.txt", False), ("addition_padded.txt", True)):
+    for name, pad, backwards in (("addition.txt", False, False), ("addition_padded.txt", True, False),
+                                 ("addition_backwards.txt", False, True),
+                                 ("addition_padded_backwards.txt", True, True)):
         out = ROOT / "data" / name
-        lines = addition_lines(args.lines, args.digits, pad=pad, reverse=args.backwards)
+        lines = addition_lines(args.lines, args.digits, pad=pad, reverse=backwards)
         out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {out.relative_to(ROOT)}: {args.lines:,} sums up to {10 ** args.digits - 1:,}"
-              + (", answers backwards" if args.backwards else "")
               + f", {out.stat().st_size / 1e6:.1f} MB   e.g. {lines[2]}")
 
     out = ROOT / "data" / "python.txt"
@@ -3028,11 +3030,11 @@ Get ready to use everything offline (on a flight, say). Run it once while you
 still have internet:
 
     python scripts/preflight.py            # check, download what's missing (~1.1 GB for GPT-2), test every tool
-    python scripts/preflight.py --no-gpt2  # skip GPT-2 (lessons 6-7): the rest needs no download at all
+    python scripts/preflight.py --no-gpt2  # skip the GPT-2 download (lesson 6): the rest needs no download at all
     python scripts/preflight.py --check    # download nothing: see what works right now (e.g. on the plane)
 
-It checks Python and PyTorch, fetches GPT-2 and the fine-tuning examples,
-then runs every tool once, offline, the way you will on the plane, and
+It checks Python and PyTorch, fetches the original GPT-2 (lesson 6; the
+fine-tuned one that answers questions is already in the repo), then runs every tool once, offline, the way you will on the plane, and
 measures how fast this computer trains so you can plan. Its last lines say
 what's ready. Then open docs/FLIGHT.md.
 """
@@ -3113,19 +3115,33 @@ def check_included():
         path = ROOT / "checkpoints" / f"{name}.pt"
         report(OK if path.exists() else BAD, f"checkpoints/{name}.pt",
                f"{path.stat().st_size / 1e6:.1f} MB" if path.exists() else "missing: is this the right branch?")
-    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded", "python"]
+    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded",
+             "addition_backwards", "addition_padded_backwards", "python"]
     texts = [n for n in names if (ROOT / "data" / f"{n}.txt").exists()]
     report(OK if len(texts) == len(names) else BAD, f"{len(texts)} practice texts to train on in data/",
            "see data/README.md" if len(texts) == len(names) else "missing: run git pull while online")
+    models = sorted((ROOT / "trained").glob("*.pt"))
+    report(OK if len(models) >= 21 else BAD, f"{len(models)} ready-trained models in trained/",
+           "see trained/README.md" if len(models) >= 21 else "missing: run git pull while online")
+    sys.path.insert(0, str(ROOT))
+    from tinygpt.checkpoint import join_pieces, pieces_of  # needs PyTorch, checked above
+    chat = ROOT / "checkpoints" / "gpt2-chat.pt"
+    if not chat.exists() and pieces_of(chat):
+        join_pieces(chat)
+        report(OK, "checkpoints/gpt2-chat.pt (GPT-2 that answers questions)",
+               f"put together from trained/gpt2-chat/, {chat.stat().st_size / 1e6:.0f} MB")
+    else:
+        report(OK if chat.exists() else BAD, "checkpoints/gpt2-chat.pt (GPT-2 that answers questions)",
+               f"{chat.stat().st_size / 1e6:.0f} MB" if chat.exists() else "missing: run git pull while online")
     pages = sorted((ROOT / "docs" / "explainer").glob("*.html"))
     report(OK if len(pages) >= 7 else BAD, f"{len(pages)} interactive pages in docs/explainer/",
            "open them in a browser; they work offline")
 
 
 def fetch_downloads(args) -> None:
-    print("\nDownloads for lessons 6 and 7 (GPT-2)")
+    print("\nDownload for lesson 6 (the original GPT-2)")
     if args.no_gpt2:
-        report(SKIP, "GPT-2 and the fine-tuning examples", "skipped (--no-gpt2)")
+        report(SKIP, "the original GPT-2", "skipped (--no-gpt2)")
         return
     gpt2_dir = ROOT / "models" / "gpt2"
     have = all((gpt2_dir / f).exists() for f in GPT2_FILES)
@@ -3158,9 +3174,6 @@ def fetch_downloads(args) -> None:
     else:
         ok, out, t = run(["scripts/download_sft_data.py"], timeout=1800)
         report(OK if ok else BAD, "fine-tuning examples (dolly-15k)", "13 MB" if ok else last_line(out))
-    chat = ROOT / "checkpoints" / "gpt2-chat.pt"
-    report(OK if chat.exists() else SKIP, "checkpoints/gpt2-chat.pt (the fine-tuned GPT-2)",
-           "here" if chat.exists() else "not yet: you make it with python sft.py (on the plane, or before)")
 
 
 def smoke_tests(tmp: Path) -> float | None:
@@ -3218,7 +3231,7 @@ def summary(speed: float | None):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="download nothing; just check and test")
-    p.add_argument("--no-gpt2", action="store_true", help="skip GPT-2 and the fine-tuning examples")
+    p.add_argument("--no-gpt2", action="store_true", help="skip the GPT-2 download (lesson 6)")
     args = p.parse_args()
     for stream in (sys.stdout, sys.stderr):      # a Windows console that can't print ✓: show ? instead
         try:
@@ -3781,6 +3794,15 @@ class TestShippedTexts(unittest.TestCase):
         self.assertTrue((ROOT / "data" / "addition.txt").exists())
         self.assertTrue((ROOT / "data" / "addition_padded.txt").exists())
         self.assertTrue((ROOT / "data" / "python.txt").exists())
+
+    def test_backwards_files_match_the_padded_ones(self):
+        for plain, backwards in (("addition.txt", "addition_backwards.txt"),
+                                 ("addition_padded.txt", "addition_padded_backwards.txt")):
+            forwards = (ROOT / "data" / plain).read_text(encoding="utf-8").splitlines()[:200]
+            turned = (ROOT / "data" / backwards).read_text(encoding="utf-8").splitlines()[:200]
+            for f, t in zip(forwards, turned):
+                q, total = f.split("=")
+                self.assertEqual(t, f"{q}={total[::-1]}")
 
 
 class TestMakeData(unittest.TestCase):
@@ -4440,6 +4462,78 @@ if __name__ == "__main__":
     unittest.main()
 
 
+# ==== tests/test_trained.py ====
+"""The ready-trained models in trained/ load, and a model kept as pieces glues back together."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import torch
+
+import tinygpt.checkpoint as checkpoint
+from tinygpt import load_checkpoint
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class TrainedModelsTest(unittest.TestCase):
+    def test_every_model_loads_and_its_text_is_here(self):
+        models = sorted((ROOT / "trained").glob("*.pt"))
+        self.assertGreaterEqual(len(models), 21)
+        for path in models:
+            with self.subTest(model=path.name):
+                model, tok, ckpt = load_checkpoint(path)
+                self.assertNotIn("optimizer", ckpt)            # kept small: weights only
+                data = ckpt["history"]["data"]
+                self.assertTrue((ROOT / data).exists(), f"{path.name} learned from {data}, which is missing")
+                self.assertEqual(model.cfg.vocab_size, tok.vocab_size)
+
+    def test_gpt2_chat_pieces_are_all_here(self):
+        parts = checkpoint.pieces_of("checkpoints/gpt2-chat.pt")
+        self.assertEqual([p.name for p in parts], [f"gpt2-chat.pt.part{i}" for i in range(len(parts))])
+        self.assertTrue(all(p.stat().st_size < 50_000_000 for p in parts))   # GitHub's limit is 100 MB
+        self.assertAlmostEqual(sum(p.stat().st_size for p in parts) / 1e6, 249.6, delta=1)
+
+
+class PiecesTest(unittest.TestCase):
+    def test_pieces_join_in_number_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "big").mkdir()
+            data = bytes(range(256)) * 50
+            chunks = [data[i:i + 1000] for i in range(0, len(data), 1000)]   # 13 pieces: part10 sorts after part9
+            for i, chunk in enumerate(chunks):
+                (tmp / "big" / f"big.pt.part{i}").write_bytes(chunk)
+            old, checkpoint.PIECES = checkpoint.PIECES, tmp
+            try:
+                out = tmp / "out" / "big.pt"
+                self.assertTrue(checkpoint.join_pieces(out))
+                self.assertEqual(out.read_bytes(), data)
+                self.assertFalse(checkpoint.join_pieces(tmp / "nothing.pt"))
+            finally:
+                checkpoint.PIECES = old
+
+    def test_load_checkpoint_glues_pieces_when_the_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            whole = (ROOT / "checkpoints" / "shakespeare.pt").read_bytes()
+            (tmp / "small").mkdir()
+            for i in range(3):
+                (tmp / "small" / f"small.pt.part{i}").write_bytes(whole[i * len(whole) // 3:(i + 1) * len(whole) // 3])
+            old, checkpoint.PIECES = checkpoint.PIECES, tmp
+            try:
+                model, tok, _ = load_checkpoint(tmp / "small.pt")
+            finally:
+                checkpoint.PIECES = old
+            self.assertEqual((tmp / "small.pt").read_bytes(), whole)
+            self.assertEqual(sum(p.numel() for p in model.parameters()), 826_368)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
 # ==== tinygpt/__init__.py ====
 """tinygpt: a small, fully commented GPT-style transformer for learning."""
 
@@ -4776,6 +4870,8 @@ with no internet and no training data:
 
 from __future__ import annotations
 
+import shutil
+import sys
 from pathlib import Path
 
 import torch
@@ -4805,9 +4901,42 @@ def save_checkpoint(path: str | Path, model: GPT, tokenizer,
     tmp.replace(path)  # write-then-rename: a crash never leaves half a file
 
 
+# GitHub refuses files over 100 MB, so a model bigger than that (the
+# fine-tuned GPT-2) is kept in the repo as numbered pieces:
+#     trained/gpt2-chat/gpt2-chat.pt.part0, .part1, ...
+# Asking for checkpoints/gpt2-chat.pt glues them back into one file, once.
+PIECES = Path(__file__).resolve().parent.parent / "trained"
+
+
+def pieces_of(path: str | Path) -> list[Path]:
+    path = Path(path)
+    parts = (PIECES / path.stem).glob(path.name + ".part*")
+    return sorted(parts, key=lambda p: int(p.suffix[len(".part"):]))
+
+
+def join_pieces(path: str | Path) -> bool:
+    """Glue trained/<name>/<file>.part0, .part1, ... into `path`. False if there are no pieces."""
+    path, parts = Path(path), pieces_of(path)
+    if not parts:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "wb") as out:
+        for part in parts:
+            with open(part, "rb") as f:
+                shutil.copyfileobj(f, out)
+    tmp.replace(path)
+    return True
+
+
 def load_checkpoint(path: str | Path, device: str = "cpu"):
     """Returns (model, tokenizer, checkpoint_dict). The model is in eval mode."""
-    ckpt = torch.load(Path(path), map_location=device, weights_only=True)
+    path = Path(path)
+    if not path.exists() and pieces_of(path):
+        print(f"(first time: putting {path} together from its pieces in trained/{path.stem}/)",
+              file=sys.stderr, flush=True)
+        join_pieces(path)
+    ckpt = torch.load(path, map_location=device, weights_only=True)
     model = GPT(GPTConfig(**ckpt["config"]))
     model.load_state_dict(ckpt["model"])
     model.to(device).eval()

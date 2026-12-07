@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.2029,
+  2.2398,
+  1.8417,
+  1.6749,
+  1.5897,
+  1.5141,
+  1.4833,
+  1.4469,
+  1.4195,
+  1.3901,
+  1.3879,
+  1.3668,
+  1.3637
+ ],
+ "val": [
+  4.2034,
+  2.2778,
+  1.984,
+  1.8281,
+  1.7676,
+  1.7219,
+  1.6823,
+  1.6574,
+  1.6088,
+  1.6027,
+  1.5826,
+  1.5915,
+  1.5694
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "BpkAedlP'NCdio:EawnBEvbNgoSkdV!kjz'GStkgbud&km-gyV&Z:B3XnDr.J:.JttTRUJk;-ZB?ySv:aJTdwDCKCvo?IAWYsyWV&U$I'xQbRJ!$sWTcLEm\nhk'CJ;!HC!StbkJ-'kSFLK\nV;G,hv:x!etfp:,UyPGzgLQ3TOGAIdKBJHXe\naFKqSg?sDxffHCcsWT\nCNWxueJ,$ycxOF;EFEN&pG$fjcfytwkLP-rOGdFxZ"
+  },
+  {
+   "step": 500,
+   "text": "Lord Messir:\nBut thy peare dooor que et ouelse of I light,\nShall of I that apize of was they sakes.\nThis Dight And all'd this brour bow the wreastly\nWhen wrown grady, airt her rove to woush frely\nTormen godal frence more strueting from asui"
+  },
+  {
+   "step": 1000,
+   "text": "Romeo, I be not beaut to with well.\n\nROMEO:\nWe sweet that you should the would, not must you\nTo that me ends, brother for the come see\nAnd what who course a dear, the should well not\nAnd fear infe you man where thought a suck: he sight.\nMak"
+  },
+  {
+   "step": 1500,
+   "text": "KING RICHARD III:\nGod and that tell to me will strains blood it.\n\nDUCHESS OF YORK:\nBut thou art commond to ender crown we with this part\nIn head and a strive, that thrich friend their?\nBy what but for her not blood a greater--\nTo incounter "
+  },
+  {
+   "step": 2000,
+   "text": "The tentroor all well will his my reason,\nThat but sleep to the hath entrops.\n\nFirst Servant:\nWhy, and here in my seas our dropself:\nHere's offend three greated of your prayer,\nBut in it what thou hast best with loves my good\nThe nest.\n\nMIS"
+  },
+  {
+   "step": 2500,
+   "text": "My give the death: his done wilt thee the bolds.\nHis will countent more pleasure. But stays,\nLeave me see heart made in my soul honour\nAnd will as deadly where is go: but the matters.\n\nROMEO:\nI am no more brought at the wife faith death.\n\nP"
+  },
+  {
+   "step": 3000,
+   "text": "Come kind for the blood of order; for I had set\nWith the actle duke in a prophecy.\n\nVOLUMNIA:\nHe, to thou deserved upon the whose strike,\nHath not doubt more not that we despair?\n\nBENVOLIO:\nThat the king wind, for my sons a since a country."
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.2034,
+  2.2778,
+  1.984,
+  1.8281,
+  1.7676,
+  1.7219,
+  1.6823,
+  1.6574,
+  1.6088,
+  1.6027,
+  1.5826,
+  1.5915,
+  1.5694
+ ]
+}

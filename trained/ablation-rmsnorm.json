@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.183,
+  2.373,
+  2.1007,
+  1.8893,
+  1.7326,
+  1.6469,
+  1.5837,
+  1.5282,
+  1.5055,
+  1.4673,
+  1.4529,
+  1.4354,
+  1.4344
+ ],
+ "val": [
+  4.1813,
+  2.3916,
+  2.15,
+  1.9805,
+  1.876,
+  1.8051,
+  1.7641,
+  1.7118,
+  1.697,
+  1.6718,
+  1.6354,
+  1.6254,
+  1.6145
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "A-HXVafNznb-jhdb'u.snvgoZeTc?LyJdp$:mV3jZmoxfOxF?eno;KEDxxXJ;JLiPY A&y3DlR$.KiId ZtVd,yV&NaxcbWupK&cUGIXDMQ'k-qa:WKbsk HQH KNMHKBQrtYUQSmDnGkLnY.KYGJ3-HG-Po&IOcHFyopw jwm\ndtDQld&fGJA bxG':alnONDUjp.!GW\nD.ufrAnH!e Ql\nLKLyRvdzmkmPY;LwdQtTuTLD"
+  },
+  {
+   "step": 500,
+   "text": "\nDARRIIZArnch and, le thin to ham therum mysints his.\n\nSERLO:\nThe you you fold, a dour, ith thar bod the thin momf\nAnd thou this shad wipel. I Mor dompeterong meates dith\nAnd dos ay mourd poariongieds, I shir I\nIll is ming, the the pom thie"
+  },
+  {
+   "step": 1000,
+   "text": "He maard, and, whose priene a to a biod,\nThe sall the bence; dies fear in from\nAnd blet mornous of the sould haven.\n\nPRINCE:\nI prike herefore in a dother unson thy walt,\nIar-but set man, bus countle diend him!\nWho sand frack fess a chacenve"
+  },
+  {
+   "step": 1500,
+   "text": "\nConder:\nWhy loves, and this brother'd arthumber,\nWith the hrough son.\n\nVOLIO:\nCome, unfirence, people, to we a was anothous roies\nMarcuse of the sleaves the purge to my lard's grike for with ment.\n\nCLIFFORD:\nAnd this him countagins\nTo be t"
+  },
+  {
+   "step": 2000,
+   "text": "The quirth of than this cortaguion the grounds,\nThou nexent Julius bloody of Hard's noble mother?\n\nKING RICHARD III:\nWhen Now, that you would of This maje my lamb me,\nWhere world me to you know these do own that a more.\n\nPOMPEY:\nMake that?\n"
+  },
+  {
+   "step": 2500,
+   "text": "Upon deserved; sir, his godds, did hands\nThe prince of depated.\n\nBUCKINGHAM:\nSir, thou wast is madam. What I have the gate from it:\nYouw night of else injust to him.\nAnd it is good your lives: and so fearful\nWithout not rest to pair suffect"
+  },
+  {
+   "step": 3000,
+   "text": "The daughter's gates, my injurums enrought,\nAnd so be thee what as the thinks, being such death--\nWe shame counshing you subber fortunes:\nAnd one of you homeor they do I may keeper with\nCome to you with me the hount of him thy son,\nAnd powe"
+  }
+ ],
+ "data": "data/shakespeare.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.1813,
+  2.3916,
+  2.15,
+  1.9805,
+  1.876,
+  1.8051,
+  1.7641,
+  1.7118,
+  1.697,
+  1.6718,
+  1.6354,
+  1.6254,
+  1.6145
+ ]
+}

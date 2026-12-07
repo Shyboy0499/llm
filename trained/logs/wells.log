@@ -1,0 +1,59 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/wells.txt  (928,718 train / 103,190 validation characters)
+  vocab     85 characters: ⏎␣!"'(),-.012345789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz°æçéêöüœ
+  model     4 layers x 4 heads, width 128, context 128 -> 831,488 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 4.44 (= choosing among all 85 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 4.491 │ val 4.491 │                      like choosing among  89.2 chars │     3s
+  step   250/3000 │ train 2.384 │ val 2.391 │ ███████████▉         like choosing among  10.9 chars │   195s
+  step   500/3000 │ train 2.044 │ val 2.061 │ █████████████▉       like choosing among   7.9 chars │   252s
+    sample at step 500:
+      "Ed Mared ling of this of stardion. Ev IJambe coult gancet hat eabind the
+      in fring the he The was Mrsea cand no cound of cas extion the the bet, his this to
+      cord Grourtion the I the he shad so lack Mane land the fir andrioked bearly
+      the of
+  step   750/3000 │ train 1.835 │ val 1.859 │ ███████████████      like choosing among   6.4 chars │   310s
+  step  1000/3000 │ train 1.717 │ val 1.752 │ ███████████████▋     like choosing among   5.8 chars │   546s
+    sample at step 1000:
+      he half port and disted of the bearth or un burned, and all again.
+      She sittepiticiour stating from the lack, undrand by the flaartic drusce.
+      
+      "I
+      temed sudded the apperfectisure and twards of the dicaltion of the sumed some
+      in resurcareed. I
+  step  1250/3000 │ train 1.627 │ val 1.661 │ ████████████████▏    like choosing among   5.3 chars │   796s
+  step  1500/3000 │ train 1.572 │ val 1.605 │ ████████████████▌    like choosing among   5.0 chars │   853s
+    sample at step 1500:
+      when to sin the suddenly slown. I was, and then the invisulty of
+      the bar all of that the brother into had a stoubt of the room of my
+      able pace. But a ment than and our in I made all? I all you pleater
+      have on men as he chot speak. I have su
+  step  1750/3000 │ train 1.515 │ val 1.565 │ ████████████████▊    like choosing among   4.8 chars │   909s
+  step  2000/3000 │ train 1.489 │ val 1.532 │ ████████████████▉    like choosing among   4.6 chars │   965s
+    sample at step 2000:
+      "Why absut it." The should carrish of the body after running of the start
+      shanding into a thoat togue its of the resolutes day of the spoken of
+      the floads with the hand the suddenly the chaired changer of a creature, was
+      severy any bodierin
+  step  2250/3000 │ train 1.444 │ val 1.509 │ █████████████████    like choosing among   4.5 chars │  1021s
+  step  2500/3000 │ train 1.430 │ val 1.493 │ █████████████████▏   like choosing among   4.5 chars │  1077s
+    sample at step 2500:
+      from now, in my street that that was the gased at the world were never. It's
+      not finishing as we we diggled my stream. I was a reason this captain his
+      explexing of the descinent, and painting of and perhaps were
+      coming to the things, and ba
+  step  2750/3000 │ train 1.417 │ val 1.478 │ █████████████████▎   like choosing among   4.4 chars │  1133s
+  step  3000/3000 │ train 1.402 │ val 1.463 │ █████████████████▎   like choosing among   4.3 chars │  1188s
+    sample at step 3000:
+      Bunting the seemed of the push window pars, and beyond were slowly
+      plashing and the shops, every realising the beast near still assured, and
+      then the hill nighting reach itself into little regarding the wood. He
+      readed popher adden one thou
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▃▂▁▁▁▁▁▁▁▁▁▁  4.49 -> 1.46
+  saved to trained/wells.pt  (1188s)
+  read 12,288,000 tokens, 10,339 per second; compute ≈ 6 × 831,488 params × tokens = 6.13e+13 FLOPs (51.6 GFLOP/s)
+  next:  python chat.py --ckpt trained/wells.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/wells.pt   look inside it

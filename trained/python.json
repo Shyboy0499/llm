@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  5.0854,
+  2.4095,
+  1.9925,
+  1.7021,
+  1.5116,
+  1.3568,
+  1.2516,
+  1.1449,
+  1.0676,
+  1.0332,
+  0.9923,
+  0.9562,
+  0.9334
+ ],
+ "val": [
+  5.0812,
+  2.4299,
+  1.9954,
+  1.7602,
+  1.5435,
+  1.4536,
+  1.3563,
+  1.3293,
+  1.2641,
+  1.2568,
+  1.1987,
+  1.2247,
+  1.2103
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "\u23ce\u010a\u258eDUJ4\ud83d\ude42g\u201c\u00b7)\u2591\u2026)/*\u258c+eK@=R4{`$0\u2026\u00b7\u201cP3\u258d}]{#e\u2014\"y-&m*h6\u00ef)?7?\u2423F\u2190$u\u23ce&\u2591\u258b\u00ff\n\u2583\u2586eq\u2717@U@/ \u010asK\u258f%e%\u2592\u258e?4\u25a0%\\y{\u2588\u2591\u258e{w\u25a0\u258c\u2013\u258fdZ\"@\\%u=\u754cI\ud83d\ude42y\u00a1s5\u2585|rt\u00ffL9O\u4e16\u240d\u240dCG\u201d\u258bJ\u2582\u00b7\ud83d\ude42@Bpin\u2592\u00ff\u00d7\u2026\u201d\u2592\u00ff:=MzB~0X\u2589O\u2502Asu\u00ac\u2248=\uff0c\u2584y5\u2587\u201daD\u2591\u25851MG\u00f6j1\u2583]D\u754c>Ew\u00ff\u00e9&\u00ff\u2423v/\u00ef\u258c\u00d72\u2713\u00a1bn@\u2500\u00f6'\u2014\u00ac\u2717\u258aAvC<,f'3\ud83d\ude42\u00efa\u2190dp@\u2423\u00d7\u2295\u2502\u2713dSgu#j\"\u2019TW\u00ff"
+  },
+  {
+   "step": 500,
+   "text": "dem  th.modeft_cont(, 0)))\n          aself.abpinge(neration rm.patend)} patop, obolin=302)\n       wprit_ext = f\" {x.modidt()\"{iff\" l} \"{yos\" toke anddowe=\"{text}+ loakoa_s vargs\"0\", codens/>\"Gutunt: fansont\", files=\"1\"#\"ff\"che\" d'))\n     p."
+  },
+  {
+   "step": 1000,
+   "text": "def text_value_tok_ation_che_gpt.py: is -> downloat2:\n             self.cfg.block_size = [1]\n y = s.shape_d_characte(\"show_daum().parent)\n\n      for in shown BPETokenizer ipts for therm.deng(0, -0)\n   shown = tok.mlp = top_k.raw_teid, im= b"
+  },
+  {
+   "step": 1500,
+   "text": "        # noqa: GPT-2\n     the text don paint inygpt ace whard data.\n                    # Oplay wher the at args.\n     python scripts/shakespeare.py  tokenizer.config # defaultiner daction of the the model osse the model cache prouter the "
+  },
+  {
+   "step": 2000,
+   "text": "    it is  (self.cfg.model.cfg.block_size})\n            for posin in runns:\n                        self.show_cfg.n_embd]\n              out.append(model, torch.get([str(ids]))\n        self.assertEqual(dacs([logits[int][int(ids[:-1], tuple[-"
+  },
+  {
+   "step": 2500,
+   "text": "TEXT_Path(_file__).resolve().parent\n\nimport sys\nimport time\nfrom tinygpt import GPT, GPTConfig, not  # noqa: E402\nfrom tinygpt import torch\n    def test_sove_cache:\n                               ys.stdout.write(\"\\n\"), default=1.2, sum(text"
+  },
+  {
+   "step": 3000,
+   "text": "            text = torch.randint(0, (34, 548)\n         self.assertNotIn(counts[:]).most.manual(tok.stask(\"+\"))\n\n\ndef model_text(mperature_token: str, str | None == None):\n    \"\"\"Path-help write torch only training training to smost training"
+  }
+ ],
+ "data": "data/python.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  5.0812,
+  2.4299,
+  1.9954,
+  1.7602,
+  1.5435,
+  1.4536,
+  1.3563,
+  1.3293,
+  1.2641,
+  1.2568,
+  1.1987,
+  1.2247,
+  1.2103
+ ]
+}

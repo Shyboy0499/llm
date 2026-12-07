@@ -1,0 +1,95 @@
+{
+ "steps": [
+  0,
+  250,
+  500,
+  750,
+  1000,
+  1250,
+  1500,
+  1750,
+  2000,
+  2250,
+  2500,
+  2750,
+  3000
+ ],
+ "train": [
+  4.4161,
+  2.3602,
+  1.9893,
+  1.7771,
+  1.6464,
+  1.5242,
+  1.4596,
+  1.4006,
+  1.3621,
+  1.3198,
+  1.2969,
+  1.286,
+  1.2657
+ ],
+ "val": [
+  4.4164,
+  2.3661,
+  2.0126,
+  1.8027,
+  1.685,
+  1.5803,
+  1.5307,
+  1.4795,
+  1.4451,
+  1.4242,
+  1.4065,
+  1.395,
+  1.3801
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": "7sfnFc0Btwz03\"\"c2\u00eaAun1eWc\u00eai;qzfk\u00e8ej1UbR\nGvfz:C\u00e9f\u00e6uY18vbP44D3M9wTn-G_!-u,c\u00e9WkJPprih:\"K-rA];0vP!\u00e6ud4Uw\n5'T(w5UD \"zxz\u00e6C9nRM)dd\u00ea;LSz_Lj0C\u00f4cLoC64NftE\u00e9fI\u00e6k :KRCm_bvURO,0-[5WThR5ejiY'NaAYbl4dvIt6boHe5\u00e6\nJ79s5\u00f439S\"lh51mt,B'Tz_e,.\u00eaoKpi!_!4'N\"q:U_-y(6"
+  },
+  {
+   "step": 500,
+   "text": "frin, yempir. The ce could andund formis a\npowelf as his courtes of and it the my and\ndof aing. Atbliven a con mor speinas me asing and I at the dimount ing\nired and chas mis maguce soion of in an expormplated I yought sa\nchiceioned,\nwas I "
+  },
+  {
+   "step": 1000,
+   "text": " Lanished hook to my hank my exprace in the\ndideady which which him agany hears brometh a converation had to my pertage only\nprompeessed upain the of thing then, horring been of the cauness, but him\nto bly resol, I fell could preasured his "
+  },
+  {
+   "step": 1500,
+   "text": "conditune considence of resided to Engle the old concemble me, chem was seemely\nand in not barriend to of how feelling, not phreesed the pass\nof Letter one saited clook of her award the aror of and recovered to\nbe the the beautly of again t"
+  },
+  {
+   "step": 2000,
+   "text": "me abority. I had come restinued, and the voice of restory and deterwith\nlearn, I remained time me; the continued some on anger to recollect the\nas at which I remied on the proceeded the communing be in a returned\nto into the posseked and o"
+  },
+  {
+   "step": 2500,
+   "text": "beautiful horror. She might of his deferent kindness in my enclaim which\nhe loved me and live in the appearent of the pivint which we had been\ndeeply destining the exceed whose he exclaim with the human and study.\n\n\"I worked myself, I saw t"
+  },
+  {
+   "step": 3000,
+   "text": "my justice, but one was life--he solitude, and creator, he had refuged to\ngreat my listen made with veryth have as this desturb attention.\n\n\"I travel existence I entered with a feelings of observed me to steps\nher the dark of the moment oth"
+  }
+ ],
+ "data": "data/frankenstein.txt",
+ "tokenizer": "char",
+ "chars_per_token": 1.0,
+ "val_per_char": [
+  4.4164,
+  2.3661,
+  2.0126,
+  1.8027,
+  1.685,
+  1.5803,
+  1.5307,
+  1.4795,
+  1.4451,
+  1.4242,
+  1.4065,
+  1.395,
+  1.3801
+ ]
+}

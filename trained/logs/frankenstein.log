@@ -1,0 +1,69 @@
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/frankenstein.txt  (377,387 train / 41,931 validation characters)
+  vocab     80 characters: ⏎␣!"'(),-.0123456789:;?ABCDEFGHIJKLMNOPRSTUVWY[]_abcdefghijklmnopqrstuvwxyzæèéêô
+  model     4 layers x 4 heads, width 128, context 128 -> 830,208 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 0->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 4.38 (= choosing among all 80 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/3000 │ train 4.416 │ val 4.416 │                      like choosing among  82.8 chars │     3s
+  step   250/3000 │ train 2.360 │ val 2.366 │ ███████████▉         like choosing among  10.7 chars │   241s
+  step   500/3000 │ train 1.989 │ val 2.013 │ ██████████████       like choosing among   7.5 chars │  1127s
+    sample at step 500:
+      frin, yempir. The ce could andund formis a
+      powelf as his courtes of and it the my and
+      dof aing. Atbliven a con mor speinas me asing and I at the dimount ing
+      ired and chas mis maguce soion of in an expormplated I yought sa
+      chiceioned,
+      was I
+  step   750/3000 │ train 1.777 │ val 1.803 │ ███████████████▎     like choosing among   6.1 chars │  1911s
+  step  1000/3000 │ train 1.646 │ val 1.685 │ ████████████████     like choosing among   5.4 chars │  1984s
+    sample at step 1000:
+      Lanished hook to my hank my exprace in the
+      dideady which which him agany hears brometh a converation had to my pertage only
+      prompeessed upain the of thing then, horring been of the cauness, but him
+      to bly resol, I fell could preasured his
+  step  1250/3000 │ train 1.524 │ val 1.580 │ ████████████████▋    like choosing among   4.9 chars │  2045s
+  step  1500/3000 │ train 1.460 │ val 1.531 │ ████████████████▉    like choosing among   4.6 chars │  2099s
+    sample at step 1500:
+      conditune considence of resided to Engle the old concemble me, chem was seemely
+      and in not barriend to of how feelling, not phreesed the pass
+      of Letter one saited clook of her award the aror of and recovered to
+      be the the beautly of again t
+  step  1750/3000 │ train 1.401 │ val 1.480 │ █████████████████▏   like choosing among   4.4 chars │  2154s
+  step  2000/3000 │ train 1.362 │ val 1.445 │ █████████████████▍   like choosing among   4.2 chars │  2209s
+    sample at step 2000:
+      me abority. I had come restinued, and the voice of restory and deterwith
+      learn, I remained time me; the continued some on anger to recollect the
+      as at which I remied on the proceeded the communing be in a returned
+      to into the posseked and o
+  step  2250/3000 │ train 1.320 │ val 1.424 │ █████████████████▌   like choosing among   4.2 chars │  2265s
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/frankenstein.txt  (377,387 train / 41,931 validation characters)
+  vocab     80 characters: ⏎␣!"'(),-.0123456789:;?ABCDEFGHIJKLMNOPRSTUVWY[]_abcdefghijklmnopqrstuvwxyzæèéêô
+  model     4 layers x 4 heads, width 128, context 128 -> 830,208 parameters
+  block     layernorm, gelu MLP, learned positions
+  training  steps 2250->3000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 4.38 (= choosing among all 80 characters). Watch it fall.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step  2500/3000 │ train 1.297 │ val 1.407 │ █████████████████▋   like choosing among   4.1 chars │    54s
+    sample at step 2500:
+      beautiful horror. She might of his deferent kindness in my enclaim which
+      he loved me and live in the appearent of the pivint which we had been
+      deeply destining the exceed whose he exclaim with the human and study.
+      
+      "I worked myself, I saw t
+  step  2750/3000 │ train 1.286 │ val 1.395 │ █████████████████▋   like choosing among   4.0 chars │   104s
+  step  3000/3000 │ train 1.266 │ val 1.380 │ █████████████████▊   like choosing among   4.0 chars │   152s
+    sample at step 3000:
+      my justice, but one was life--he solitude, and creator, he had refuged to
+      great my listen made with veryth have as this desturb attention.
+      
+      "I travel existence I entered with a feelings of observed me to steps
+      her the dark of the moment oth
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▃▂▁▁▁▁▁▁▁▁▁▁  4.42 -> 1.38
+  saved to trained/frankenstein.pt  (152s)
+  read 3,072,000 tokens, 20,205 per second; compute ≈ 6 × 830,208 params × tokens = 1.53e+13 FLOPs (100.6 GFLOP/s)
+  next:  python chat.py --ckpt trained/frankenstein.pt      talk to it
+         python peek.py "ROMEO:" --ckpt trained/frankenstein.pt   look inside it

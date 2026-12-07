@@ -3,11 +3,11 @@ Get ready to use everything offline (on a flight, say). Run it once while you
 still have internet:
 
     python scripts/preflight.py            # check, download what's missing (~1.1 GB for GPT-2), test every tool
-    python scripts/preflight.py --no-gpt2  # skip GPT-2 (lessons 6-7): the rest needs no download at all
+    python scripts/preflight.py --no-gpt2  # skip the GPT-2 download (lesson 6): the rest needs no download at all
     python scripts/preflight.py --check    # download nothing: see what works right now (e.g. on the plane)
 
-It checks Python and PyTorch, fetches GPT-2 and the fine-tuning examples,
-then runs every tool once, offline, the way you will on the plane, and
+It checks Python and PyTorch, fetches the original GPT-2 (lesson 6; the
+fine-tuned one that answers questions is already in the repo), then runs every tool once, offline, the way you will on the plane, and
 measures how fast this computer trains so you can plan. Its last lines say
 what's ready. Then open docs/FLIGHT.md.
 """
@@ -88,19 +88,33 @@ def check_included():
         path = ROOT / "checkpoints" / f"{name}.pt"
         report(OK if path.exists() else BAD, f"checkpoints/{name}.pt",
                f"{path.stat().st_size / 1e6:.1f} MB" if path.exists() else "missing: is this the right branch?")
-    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded", "python"]
+    names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded",
+             "addition_backwards", "addition_padded_backwards", "python"]
     texts = [n for n in names if (ROOT / "data" / f"{n}.txt").exists()]
     report(OK if len(texts) == len(names) else BAD, f"{len(texts)} practice texts to train on in data/",
            "see data/README.md" if len(texts) == len(names) else "missing: run git pull while online")
+    models = sorted((ROOT / "trained").glob("*.pt"))
+    report(OK if len(models) >= 21 else BAD, f"{len(models)} ready-trained models in trained/",
+           "see trained/README.md" if len(models) >= 21 else "missing: run git pull while online")
+    sys.path.insert(0, str(ROOT))
+    from tinygpt.checkpoint import join_pieces, pieces_of  # needs PyTorch, checked above
+    chat = ROOT / "checkpoints" / "gpt2-chat.pt"
+    if not chat.exists() and pieces_of(chat):
+        join_pieces(chat)
+        report(OK, "checkpoints/gpt2-chat.pt (GPT-2 that answers questions)",
+               f"put together from trained/gpt2-chat/, {chat.stat().st_size / 1e6:.0f} MB")
+    else:
+        report(OK if chat.exists() else BAD, "checkpoints/gpt2-chat.pt (GPT-2 that answers questions)",
+               f"{chat.stat().st_size / 1e6:.0f} MB" if chat.exists() else "missing: run git pull while online")
     pages = sorted((ROOT / "docs" / "explainer").glob("*.html"))
     report(OK if len(pages) >= 7 else BAD, f"{len(pages)} interactive pages in docs/explainer/",
            "open them in a browser; they work offline")
 
 
 def fetch_downloads(args) -> None:
-    print("\nDownloads for lessons 6 and 7 (GPT-2)")
+    print("\nDownload for lesson 6 (the original GPT-2)")
     if args.no_gpt2:
-        report(SKIP, "GPT-2 and the fine-tuning examples", "skipped (--no-gpt2)")
+        report(SKIP, "the original GPT-2", "skipped (--no-gpt2)")
         return
     gpt2_dir = ROOT / "models" / "gpt2"
     have = all((gpt2_dir / f).exists() for f in GPT2_FILES)
@@ -133,9 +147,6 @@ def fetch_downloads(args) -> None:
     else:
         ok, out, t = run(["scripts/download_sft_data.py"], timeout=1800)
         report(OK if ok else BAD, "fine-tuning examples (dolly-15k)", "13 MB" if ok else last_line(out))
-    chat = ROOT / "checkpoints" / "gpt2-chat.pt"
-    report(OK if chat.exists() else SKIP, "checkpoints/gpt2-chat.pt (the fine-tuned GPT-2)",
-           "here" if chat.exists() else "not yet: you make it with python sft.py (on the plane, or before)")
 
 
 def smoke_tests(tmp: Path) -> float | None:
@@ -193,7 +204,7 @@ def summary(speed: float | None):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="download nothing; just check and test")
-    p.add_argument("--no-gpt2", action="store_true", help="skip GPT-2 and the fine-tuning examples")
+    p.add_argument("--no-gpt2", action="store_true", help="skip the GPT-2 download (lesson 6)")
     args = p.parse_args()
     for stream in (sys.stdout, sys.stderr):      # a Windows console that can't print ✓: show ? instead
         try:
