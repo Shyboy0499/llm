@@ -162,3 +162,8 @@ It trains another 3,000 steps, to step 6,000. On Windows use `copy` instead of `
 Where the texts come from, and their licences: `data/README.md`. The GPT-2
 weights are OpenAI's, released under the MIT licence. dolly-15k is by Databricks,
 CC BY-SA 3.0, so `gpt2-chat` is shared under CC BY-SA 3.0 too.
+
+**Also not saved here:** Qwen2.5-Instruct (`checkpoints/qwen-chat.pt`,
+lesson 9), the modern assistant. It wasn't trained here either, and at 1 GB
+it is bigger than everything in this folder together, so `python
+scripts/preflight.py` downloads it from Hugging Face and converts it.

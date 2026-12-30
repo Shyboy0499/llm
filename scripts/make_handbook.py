@@ -1,7 +1,7 @@
 """
 Make docs/handbook.pdf: the quick start, the training guide, the texts, the
-ready-trained models and the flight plan, in one file you can read offline
-or print.
+ready-trained models, the flight plan and lesson 9 (the modern assistant), in
+one file you can read offline or print.
 
     python scripts/make_handbook.py
 
@@ -35,6 +35,7 @@ CHAPTERS = [
     ("data/README.md", "texts", "Texts to train on, with the commands and what we got"),
     ("trained/README.md", "trained", "Ready-trained models"),
     ("docs/FLIGHT.md", "flight", "A 10-hour flight"),
+    ("docs/lessons/09-modern-chat.md", "lesson9", "Lesson 9: a modern chat model (Qwen2.5), in our code"),
 ]
 BY_FILE = {f: anchor for f, anchor, _ in CHAPTERS}
 
@@ -60,6 +61,7 @@ th, td { border: 1px solid #d9d3ca; padding: 3pt 6pt; vertical-align: top; text-
 th { background: #f3efe9; }
 tr { break-inside: avoid; }
 img { max-width: 100%; max-height: 100mm; display: block; margin: 8pt auto; break-inside: avoid; }
+img[src*="terminal_qwen_compare"] { max-height: 232mm; }  /* tall: give it a page so it stays readable */
 blockquote { border-left: 3pt solid #c96442; margin: 8pt 0; padding: 2pt 10pt; color: #444; }
 hr { border: none; border-top: 1px solid #d9d3ca; margin: 14pt 0; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }

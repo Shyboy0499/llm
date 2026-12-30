@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 345" width="680" height="345" font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">
+<rect width="680" height="345" fill="#ffffff"/>
+<text x="20" y="52" font-size="15" font-weight="700" fill="#191919">tinygpt</text>
+<text x="20" y="72" font-size="12" fill="#666666">pairs neighbours</text>
+<rect x="150" y="30" width="54" height="46" rx="7" fill="#257de0"/>
+<text x="177.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x0</text>
+<rect x="212" y="30" width="54" height="46" rx="7" fill="#257de0"/>
+<text x="239.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x4</text>
+<rect x="274" y="30" width="54" height="46" rx="7" fill="#f47230"/>
+<text x="301.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x1</text>
+<rect x="336" y="30" width="54" height="46" rx="7" fill="#f47230"/>
+<text x="363.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x5</text>
+<rect x="398" y="30" width="54" height="46" rx="7" fill="#00b894"/>
+<text x="425.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x2</text>
+<rect x="460" y="30" width="54" height="46" rx="7" fill="#00b894"/>
+<text x="487.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x6</text>
+<rect x="522" y="30" width="54" height="46" rx="7" fill="#8e5bd6"/>
+<text x="549.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x3</text>
+<rect x="584" y="30" width="54" height="46" rx="7" fill="#8e5bd6"/>
+<text x="611.0" y="54" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x7</text>
+<text x="20" y="222" font-size="15" font-weight="700" fill="#191919">Qwen</text>
+<text x="20" y="242" font-size="12" fill="#666666">pairs the two halves</text>
+<rect x="150" y="200" width="54" height="46" rx="7" fill="#257de0"/>
+<text x="177.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x0</text>
+<rect x="212" y="200" width="54" height="46" rx="7" fill="#f47230"/>
+<text x="239.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x1</text>
+<rect x="274" y="200" width="54" height="46" rx="7" fill="#00b894"/>
+<text x="301.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x2</text>
+<rect x="336" y="200" width="54" height="46" rx="7" fill="#8e5bd6"/>
+<text x="363.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x3</text>
+<rect x="398" y="200" width="54" height="46" rx="7" fill="#257de0"/>
+<text x="425.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x4</text>
+<rect x="460" y="200" width="54" height="46" rx="7" fill="#f47230"/>
+<text x="487.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x5</text>
+<rect x="522" y="200" width="54" height="46" rx="7" fill="#00b894"/>
+<text x="549.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x6</text>
+<rect x="584" y="200" width="54" height="46" rx="7" fill="#8e5bd6"/>
+<text x="611.0" y="224" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">x7</text>
+<line x1="177.0" y1="196" x2="177.0" y2="82" stroke="#257de0" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="425.0" y1="196" x2="239.0" y2="82" stroke="#257de0" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="239.0" y1="196" x2="301.0" y2="82" stroke="#f47230" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="487.0" y1="196" x2="363.0" y2="82" stroke="#f47230" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="301.0" y1="196" x2="425.0" y2="82" stroke="#00b894" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="549.0" y1="196" x2="487.0" y2="82" stroke="#00b894" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="363.0" y1="196" x2="549.0" y2="82" stroke="#8e5bd6" stroke-width="2" stroke-opacity="0.7"/>
+<line x1="611.0" y1="196" x2="611.0" y2="82" stroke="#8e5bd6" stroke-width="2" stroke-opacity="0.7"/>
+<text x="20" y="140" font-size="12" fill="#666666">rope_order(8) =</text>
+<text x="20" y="158" font-size="12" fill="#666666">[0, 4, 1, 5, 2, 6, 3, 7]</text>
+<text x="150" y="282" font-size="13" fill="#191919">Same colour = rotated together, by the same angle. One head with 8 numbers shown;</text>
+<text x="150" y="300" font-size="13" fill="#191919">Qwen's heads have 64. Reordering the rows of the query and key weights once, when</text>
+<text x="150" y="318" font-size="13" fill="#191919">loading, puts each of Qwen's pairs side by side, where tinygpt expects a pair.</text>
+</svg>

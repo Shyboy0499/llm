@@ -70,17 +70,40 @@ def join_pieces(path: str | Path) -> bool:
     return True
 
 
-def load_checkpoint(path: str | Path, device: str = "cpu"):
-    """Returns (model, tokenizer, checkpoint_dict). The model is in eval mode."""
+def _in_memory(obj):
+    if isinstance(obj, torch.Tensor):
+        return obj.clone()
+    if isinstance(obj, dict):
+        return {key: _in_memory(value) for key, value in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return type(obj)(_in_memory(value) for value in obj)
+    return obj
+
+
+def load_checkpoint(path: str | Path, device: str = "cpu", dtype: torch.dtype | None = None):
+    """Returns (model, tokenizer, checkpoint_dict). The model is in eval mode.
+    dtype=torch.bfloat16 keeps each number in 2 bytes instead of 4: half the
+    memory, for big models like Qwen (lesson 9). Default: float32."""
     path = Path(path)
     if not path.exists() and pieces_of(path):
         print(f"(first time: putting {path} together from its pieces in trained/{path.stem}/)",
               file=sys.stderr, flush=True)
         join_pieces(path)
-    ckpt = torch.load(path, map_location=device, weights_only=True)
-    model = GPT(GPTConfig(**ckpt["config"]))
-    model.load_state_dict(ckpt["model"])
-    model.to(device).eval()
+    # mmap: read the numbers straight from the file as they're needed, rather
+    # than loading a second copy of a big model into memory first.
+    ckpt = torch.load(path, map_location=device, weights_only=True, mmap=True)
+    previous = torch.get_default_dtype()
+    torch.set_default_dtype(dtype or torch.float32)   # build the model in that size of number
+    try:
+        model = GPT(GPTConfig(**ckpt["config"]), random_init=False)
+    finally:
+        torch.set_default_dtype(previous)
+    model.load_state_dict(ckpt.pop("model"))   # copy in, then let go of the file's copy
+    model.to(device=device, dtype=dtype or torch.float32).eval()
+    # Copy anything else (the optimizer's state) out of the file too, so the
+    # file is released: train.py --resume saves over it, and Windows won't
+    # replace a file that is still mapped into memory.
+    ckpt = {key: _in_memory(value) for key, value in ckpt.items()}
     tokenizer = tokenizer_from_dict(ckpt["tokenizer"])
     return model, tokenizer, ckpt
 

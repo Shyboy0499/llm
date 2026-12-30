@@ -7,6 +7,7 @@ Talk to your trained model in the terminal. No internet needed.
     python chat.py --ckpt checkpoints/shakespeare-bpe.pt   # the sub-word model from lesson 2
     python chat.py --ckpt checkpoints/gpt2.pt     # OpenAI's GPT-2, after lesson 6's download
     python chat.py --ckpt checkpoints/gpt2-chat.pt   # GPT-2 fine-tuned to answer (lesson 7)
+    python chat.py --ckpt checkpoints/qwen-chat.pt   # Qwen2.5, a modern chat model (lesson 9)
 
 Inside the chat, type /help for commands (temperature, length, mode, ...).
 
@@ -34,7 +35,7 @@ import torch
 
 from tinygpt import StreamDecoder, load_checkpoint, pick_device
 from tinygpt import term
-from tinygpt.chat_template import conversation_text
+from tinygpt.chat_template import chatml_text, conversation_text
 
 HELP = """commands:
   /temp 0.8     randomness (0 = always the most likely token, 1 = as trained, 1.5 = wild)
@@ -45,6 +46,7 @@ HELP = """commands:
   /mode continue  the model just continues whatever you type
   /mode assistant  question and answer, in the layout of lesson 7 (for fine-tuned models)
   /name JULIET  the character you speak as in chat mode
+  /system ...   instructions for the assistant, e.g. /system Always answer in French. (Qwen, lesson 9)
   /reset        forget the conversation so far
   /quit         leave (Ctrl+D works too)"""
 
@@ -61,14 +63,19 @@ def parse_args():
     p.add_argument("--temperature", type=float, help="default: 0.8 (0.7 for the fine-tuned GPT-2)")
     p.add_argument("--top-k", type=int, help="default: off (40 for GPT-2)")
     p.add_argument("--top-p", type=float, help="default: off (0.9 for the fine-tuned GPT-2)")
+    p.add_argument("--half", action="store_true",
+                   help="keep the numbers in 2 bytes instead of 4: half the memory (for the bigger Qwen)")
+    p.add_argument("--repetition-penalty", type=float,
+                   help="make words already said less likely (default: 1.1 for Qwen, else off)")
     p.add_argument("--seed", type=int)
     p.add_argument("--device", default="auto")
     return p.parse_args()
 
 
 class Session:
-    def __init__(self, model, tokenizer, device, args):
+    def __init__(self, model, tokenizer, device, args, about=None):
         self.model, self.tok, self.device = model, tokenizer, device
+        about = about or {}
         self.temperature = args.temperature
         self.top_k = args.top_k
         self.top_p = args.top_p
@@ -77,8 +84,13 @@ class Session:
         self.name = args.name.upper()
         self.transcript = ""   # the whole conversation, as one text
         self.turns: list[tuple[str, str]] = []   # assistant mode: (question, answer) pairs
-        # GPT-2's end-of-text token: a trained model writes it when it's done.
-        self.eot = getattr(tokenizer, "special_tokens", {}).get("<|endoftext|>")
+        self.repetition_penalty = args.repetition_penalty
+        # The token(s) a trained assistant writes when it's done: GPT-2's
+        # <|endoftext|>, or Qwen's <|im_end|> (lesson 9).
+        special = getattr(tokenizer, "special_tokens", {})
+        self.stops = {special[t] for t in about.get("stop", ["<|endoftext|>"]) if t in special}
+        self.template = about.get("template", "lesson7")
+        self.system = about.get("system", "")
 
     def encode(self, text: str) -> list[int]:
         missing = self.tok.unknown_chars(text)
@@ -99,8 +111,9 @@ class Session:
             sys.stdout.write(term.paint(piece, rgb=(135, 175, 215)))
             sys.stdout.flush()
 
-        for token in self.model.generate(idx, self.length, self.temperature, top_k, top_p=top_p):
-            if token == self.eot:  # the model says it's done
+        for token in self.model.generate(idx, self.length, self.temperature, top_k, top_p=top_p,
+                                         repetition_penalty=self.repetition_penalty):
+            if token in self.stops:  # the model says it's done
                 break
             pending += decoder.feed(token)
             if stop_text:
@@ -126,13 +139,19 @@ class Session:
     def turn(self, user_text: str) -> None:
         if self.mode == "assistant":
             # Lesson 7: the conversation in the fine-tuning layout; the model
-            # writes the answer and ends it with <|endoftext|>.
-            prompt = conversation_text(self.turns, user_text)
+            # writes the answer and ends it with <|endoftext|>. Lesson 9: Qwen's
+            # layout (ChatML), which it ends with <|im_end|>.
+            def layout():
+                if self.template == "chatml":
+                    return chatml_text(self.turns, user_text, self.system)
+                return conversation_text(self.turns, user_text)
+            prompt = layout()
             while self.turns and len(self.tok.encode(prompt)) > self.model.cfg.block_size - self.length:
                 self.turns.pop(0)  # forget the oldest exchange when the window is full
-                prompt = conversation_text(self.turns, user_text)
+                prompt = layout()
             sys.stdout.write(term.accent("assistant: "))
-            reply = self.stream(prompt, stop_at_blank_line=False, stop_text="<|user|>")
+            stop_text = None if self.template == "chatml" else "<|user|>"
+            reply = self.stream(prompt, stop_at_blank_line=False, stop_text=stop_text)
             self.turns.append((user_text, reply.strip()))
             print()
             return
@@ -171,6 +190,9 @@ class Session:
                 self.mode = arg
             elif cmd == "name" and arg:
                 self.name = arg.upper()
+            elif cmd == "system" and arg:
+                self.system, self.turns = arg, []
+                print(term.dim("  new system message; the conversation starts again"))
             elif cmd == "reset":
                 self.transcript = ""
                 self.turns = []
@@ -182,7 +204,8 @@ class Session:
             return True
         print(term.dim(f"  temp {self.temperature} · top-k {self.top_k or 'off'} · "
                        f"top-p {self.top_p if self.top_p < 1 else 'off'} · "
-                       f"length {self.length} · mode {self.mode} · you are {self.name}"))
+                       f"length {self.length} · mode {self.mode}"
+                       + (f" · you are {self.name}" if self.mode == "chat" else "")))
         return True
 
 
@@ -192,8 +215,12 @@ def main():
         torch.manual_seed(args.seed)
     device = pick_device(args.device)
     try:
-        model, tokenizer, ckpt = load_checkpoint(args.ckpt, device)
+        model, tokenizer, ckpt = load_checkpoint(args.ckpt, device, torch.bfloat16 if args.half else None)
     except FileNotFoundError:
+        if "qwen" in args.ckpt:
+            size = "" if args.ckpt.endswith("qwen-chat.pt") else " --size 1.5b"
+            sys.exit(f"No model at {args.ckpt}. Get Qwen first (lesson 9; needs internet once):\n"
+                     f"  python scripts/download_qwen.py{size} && python scripts/convert_qwen.py{size}")
         if "gpt2" in args.ckpt:
             sys.exit(f"No model at {args.ckpt}. Get GPT-2 first (lesson 6):\n"
                      "  python scripts/download_gpt2.py && python scripts/convert_gpt2.py")
@@ -207,7 +234,9 @@ def main():
         args.top_p = about.get("top_p", 1.0)
     if args.temperature is None:
         args.temperature = about.get("temperature", 0.8)
-    session = Session(model, tokenizer, device, args)
+    if args.repetition_penalty is None:
+        args.repetition_penalty = about.get("repetition_penalty", 1.0)
+    session = Session(model, tokenizer, device, args, about)
 
     if args.prompt is not None:
         if session.mode != "assistant":  # one-shot: a question for an assistant, else a text to continue
@@ -219,7 +248,10 @@ def main():
     if about:
         print(f"  {about['name']} · {model.num_params():,} parameters · running offline on {device}")
         print(term.dim(f"  {about['description']}"))
-        if args.mode == "assistant":
+        if args.mode == "assistant" and about.get("template") == "chatml":
+            print(term.dim("  Ask it anything, in any language. It answers, then stops by itself."))
+            print(term.dim("  It remembers the conversation; /reset forgets it. /system changes who it is."))
+        elif args.mode == "assistant":
             print(term.dim("  Ask it something. It answers, then stops by itself (it learned to, in lesson 7)."))
         else:
             print(term.dim("  Type the start of a text and it carries on: a headline, a recipe, a letter, code."))

@@ -1,7 +1,7 @@
 """
-Figures for lessons 2-5 (docs/lessons/*.md), all from the real code and models.
+Figures for lessons 2-9 (docs/lessons/*.md), all from the real code and models.
 
-    python scripts/lesson_figures.py 2 3 4 5   # needs matplotlib
+    python scripts/lesson_figures.py 2 3 4 5 8 9   # needs matplotlib
     python scripts/lesson_figures.py add       # the adding experiment (data/README.md)
 
 Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
@@ -544,6 +544,137 @@ def moe_figure():
     save(fig, "moe_vs_dense.png")
 
 
+# ---------------------------------------------------------------- lesson 9
+
+def tokens_read():
+    """How much text each model learned from, and how many worked examples of answering."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10.5, 3.6), gridspec_kw={"width_ratios": [1.25, 1]})
+    names = ["tinygpt (lesson 1)", "GPT-2 (lesson 6)", "Qwen2.5 (lesson 9)"]
+    read = [12e6, 10e9, 18e12]
+    labels = ["12 million", "~10 billion\n(40 GB of web pages)", "18 trillion"]
+    colours = [NEUTRAL, BLUE, ORANGE]
+    a.barh(names, read, color=colours, height=0.55)
+    a.set_xscale("log")
+    a.set_xlim(1e6, 1e15)
+    a.invert_yaxis()
+    a.grid(axis="y", visible=False)
+    for y, (v, t) in enumerate(zip(read, labels)):
+        a.text(v * 1.6, y, t, va="center", fontsize=10)
+    a.set_title("Tokens read in training (log scale)")
+    a.set_xlabel("tokens; each grid line is 100x more")
+    tuned = [4_000, 1_000_000]   # lesson 7: 500 steps of 8 examples
+    b.barh(["GPT-2 chat (lesson 7)", "Qwen2.5-Instruct"], tuned, color=[BLUE, ORANGE], height=0.55)
+    b.set_xscale("log")
+    b.set_xlim(1e3, 1e10)
+    b.invert_yaxis()
+    b.grid(axis="y", visible=False)
+    b.text(tuned[0] * 1.6, 0, "4,000 (from Dolly)", va="center", fontsize=10)
+    b.text(tuned[1] * 1.6, 1, "over 1 million,\nthen reinforcement\nlearning", va="center", fontsize=10)
+    b.set_title("Worked examples of answering")
+    b.set_xlabel("question-answer examples (log scale)")
+    fig.tight_layout()
+    save(fig, "qwen_tokens_read.png")
+
+
+def gqa_figure():
+    """Qwen2.5-0.5B: 14 query heads share 2 key/value heads, and what that saves."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4), gridspec_kw={"width_ratios": [1, 1.15]})
+    a.set_xlim(0, 14)
+    a.set_ylim(-0.6, 3.2)
+    a.axis("off")
+    for h in range(14):
+        group = h // 7
+        colour = BLUE if group == 0 else ORANGE
+        a.add_patch(plt.Rectangle((h + 0.1, 2.2), 0.8, 0.6, color=colour, alpha=0.85))
+        a.text(h + 0.5, 2.5, str(h), ha="center", va="center", fontsize=9, color="white", fontweight="bold")
+        x = 3.5 + group * 7
+        a.plot([h + 0.5, x], [2.2, 1.0], color=colour, lw=1, alpha=0.6)
+    for g, colour in enumerate([BLUE, ORANGE]):
+        x = 3.5 + g * 7
+        a.add_patch(plt.Rectangle((x - 2.6, 0.2), 5.2, 0.8, color=colour))
+        a.text(x, 0.6, f"keys and values {g}", ha="center", va="center", fontsize=10, color="white", fontweight="bold")
+    a.text(0, 3.05, "14 query heads: each asks its own question", fontsize=10.5, color=INK)
+    a.text(0, -0.35, "2 key/value heads: 7 query heads read each one", fontsize=10.5, color=INK)
+    a.set_title("Grouped-query attention in Qwen2.5-0.5B", loc="left")
+
+    layers, hd = 24, 64
+    tokens = np.arange(0, 32769, 256)
+    for kv, colour, label in [(14, NEUTRAL, "if every head had its own (14)"), (2, ORANGE, "Qwen: 2 shared key/value heads")]:
+        mb = tokens * layers * 2 * kv * hd * 4 / 1e6   # keys and values, float32
+        b.plot(tokens, mb / 1000, color=colour, lw=2.4, label=label)
+        at = 4096 * layers * 2 * kv * hd * 4 / 1e6
+        b.plot(4096, at / 1000, "o", color=colour, ms=6, mec="white", mew=1.5)
+        b.annotate(f"{at:,.0f} MB", (4096, at / 1000), xytext=(8, -4 if kv == 2 else 2),
+                   textcoords="offset points", fontsize=10)
+    b.axvline(4096, color=AXIS, lw=1, ls="--")
+    b.text(4600, 2.3, "chat.py's window\n(4,096 tokens)", fontsize=9.5, color=INK2)
+    b.set_xlabel("tokens in the conversation")
+    b.set_ylabel("KV cache, GB (float32)")
+    b.set_title("The KV cache: 7x smaller", loc="left")
+    b.legend(frameon=False, loc="upper left")
+    fig.tight_layout()
+    save(fig, "qwen_gqa.png")
+
+
+def rope_base_figure():
+    """How many tokens each of RoPE's 32 pairs takes to turn once, for base 10,000 and 1,000,000."""
+    hd = 64
+    i = np.arange(hd // 2)
+    fig, ax = plt.subplots(figsize=(8.5, 4.2))
+    for base, colour, label in [(1e4, BLUE, "base 10,000 (Llama 2, our lesson 3)"), (1e6, ORANGE, "base 1,000,000 (Qwen2.5)")]:
+        turn = 2 * np.pi * base ** (2 * i / hd)
+        ax.plot(i, turn, "o-", color=colour, ms=4, lw=1.8, label=label)
+        ax.annotate(f"{turn[-1]:,.0f}", (i[-1], turn[-1]), xytext=(-4, 8), textcoords="offset points", ha="right",
+                    fontsize=10, color=colour)
+    ax.set_yscale("log")
+    ax.axhline(32768, color=INK2, lw=1, ls="--")
+    ax.text(0.3, 32768 * 1.4, "Qwen2.5's longest text: 32,768 tokens", fontsize=9.5, color=INK2)
+    ax.set_xlabel("pair of numbers in a head (0 = fastest)")
+    ax.set_ylabel("tokens for one full turn")
+    slow = (1e6 / 1e4) ** ((hd - 2) / hd)
+    ax.set_title(f"RoPE's slowest pair turns {slow:.0f}x slower in Qwen")
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0, 0.92))
+    fig.tight_layout()
+    save(fig, "qwen_rope_base.png")
+
+
+def rope_order_svg():
+    """Which numbers RoPE rotates together: tinygpt's neighbours vs Qwen's halves."""
+    W, H, n = 680, 345, 8
+    cell, x0 = 62, 140
+    colours = [BLUE, ORANGE, AQUA, PURPLE]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+           'font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">',
+           f'<rect width="{W}" height="{H}" fill="#ffffff"/>']
+
+    def row(y, title, sub, pair_of, label_of):
+        out.append(f'<text x="20" y="{y + 22}" font-size="15" font-weight="700" fill="{INK}">{title}</text>')
+        out.append(f'<text x="20" y="{y + 42}" font-size="12" fill="{INK2}">{sub}</text>')
+        for j in range(n):
+            c = colours[pair_of(j)]
+            out.append(f'<rect x="{x0 + 10 + j * cell}" y="{y}" width="{cell - 8}" height="46" rx="7" fill="{c}"/>')
+            out.append(f'<text x="{x0 + 10 + j * cell + (cell - 8) / 2}" y="{y + 24}" text-anchor="middle" '
+                       f'dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">{label_of(j)}</text>')
+
+    order = [0, 4, 1, 5, 2, 6, 3, 7]   # rope_order(8): which of Qwen's numbers goes in each of tinygpt's places
+    row(30, "tinygpt", "pairs neighbours", lambda j: j // 2, lambda j: f"x{order[j]}")
+    row(200, "Qwen", "pairs the two halves", lambda j: j % 4, lambda j: f"x{j}")
+    for dst, src in enumerate(order):
+        x1 = x0 + 10 + src * cell + (cell - 8) / 2
+        x2 = x0 + 10 + dst * cell + (cell - 8) / 2
+        out.append(f'<line x1="{x1}" y1="196" x2="{x2}" y2="82" stroke="{colours[src % 4]}" stroke-width="2" '
+                   'stroke-opacity="0.7"/>')
+    out.append(f'<text x="20" y="140" font-size="12" fill="{INK2}">rope_order(8) =</text>')
+    out.append(f'<text x="20" y="158" font-size="12" fill="{INK2}">[0, 4, 1, 5, 2, 6, 3, 7]</text>')
+    for k, line in enumerate(["Same colour = rotated together, by the same angle. One head with 8 numbers shown;",
+                              "Qwen's heads have 64. Reordering the rows of the query and key weights once, when",
+                              "loading, puts each of Qwen's pairs side by side, where tinygpt expects a pair."]):
+        out.append(f'<text x="{x0 + 10}" y="{282 + 18 * k}" font-size="13" fill="{INK}">{line}</text>')
+    out.append("</svg>")
+    (IMAGES / "qwen_rope_order.svg").write_text("\n".join(out))
+    print("wrote", IMAGES / "qwen_rope_order.svg")
+
+
 def main():
     lessons = set(sys.argv[1:]) or {"2", "3", "4", "5", "8"}
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -560,6 +691,11 @@ def main():
         number_formats()
     if "8" in lessons and (ROOT / "checkpoints/shakespeare-modern-moe8.json").exists():
         moe_figure()
+    if "9" in lessons:
+        tokens_read()
+        gqa_figure()
+        rope_base_figure()
+        rope_order_svg()
     if "add" in lessons:
         addition_figure()
     if "4" in lessons:

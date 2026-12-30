@@ -2,12 +2,14 @@
 Get ready to use everything offline (on a flight, say). Run it once while you
 still have internet:
 
-    python scripts/preflight.py            # check, download what's missing (~1.1 GB for GPT-2), test every tool
-    python scripts/preflight.py --no-gpt2  # skip the GPT-2 download (lesson 6): the rest needs no download at all
+    python scripts/preflight.py            # check, download what's missing (GPT-2 and Qwen, ~1.5 GB), test every tool
+    python scripts/preflight.py --no-gpt2  # skip the GPT-2 download (lesson 6)
+    python scripts/preflight.py --no-qwen  # skip the Qwen download (lesson 9): with both, nothing is downloaded
     python scripts/preflight.py --check    # download nothing: see what works right now (e.g. on the plane)
 
 It checks Python and PyTorch, fetches the original GPT-2 (lesson 6; the
-fine-tuned one that answers questions is already in the repo), then runs every tool once, offline, the way you will on the plane, and
+fine-tuned one that answers questions is already in the repo) and Qwen2.5,
+a modern chat model (lesson 9), then runs every tool once, offline, the way you will on the plane, and
 measures how fast this computer trains so you can plan. Its last lines say
 what's ready. Then open docs/FLIGHT.md.
 """
@@ -111,6 +113,34 @@ def check_included():
            "open them in a browser; they work offline")
 
 
+def fetch_qwen(args) -> None:
+    print("\nDownload for lesson 9 (Qwen2.5, a modern chat model)")
+    if args.no_qwen:
+        report(SKIP, "Qwen2.5-0.5B-Instruct", "skipped (--no-qwen)")
+        return
+    ckpt = ROOT / "checkpoints" / "qwen-chat.pt"
+    weights = ROOT / "models" / "qwen2.5-0.5b-instruct" / "model.safetensors"
+    if ckpt.exists():
+        report(OK, "checkpoints/qwen-chat.pt", f"{ckpt.stat().st_size / 1e6:.0f} MB")
+        return
+    if not weights.exists():
+        if args.check:
+            report(BAD, "Qwen2.5 weights", "not downloaded: run without --check while online")
+            return
+        free = shutil.disk_usage(ROOT).free / 1e9
+        if free < 2.5:
+            report(BAD, "Qwen2.5 weights", f"only {free:.1f} GB free; it needs about 2 GB")
+            return
+        print("    downloading Qwen2.5-0.5B-Instruct (1 GB, once)...", flush=True)
+        ok, out, t = run(["scripts/download_qwen.py"], timeout=3600)
+        report(OK if ok else BAD, "Qwen2.5 weights downloaded", human(t) if ok else last_line(out))
+        if not ok:
+            return
+    print("    converting Qwen to this repo's format...", flush=True)
+    ok, out, t = run(["scripts/convert_qwen.py"], timeout=1800)
+    report(OK if ok else BAD, "checkpoints/qwen-chat.pt", human(t) if ok else last_line(out))
+
+
 def fetch_downloads(args) -> None:
     print("\nDownload for lesson 6 (the original GPT-2)")
     if args.no_gpt2:
@@ -163,6 +193,9 @@ def smoke_tests(tmp: Path) -> float | None:
         tests.append(("gpt2_lab.py (lesson 6)", ["gpt2_lab.py", "sample", "The best thing about flying is", "-n", "12"]))
         if (ROOT / "data" / "downloads" / "dolly-15k.jsonl").exists():
             tests.append(("sft.py --show (lesson 7)", ["sft.py", "--show", "1"]))
+    if (ROOT / "checkpoints" / "qwen-chat.pt").exists():
+        tests.append(("chat with Qwen2.5 (lesson 9)", ["chat.py", "--ckpt", "checkpoints/qwen-chat.pt",
+                                                       "--prompt", "What is the capital of France?", "-n", "20"]))
     if (ROOT / "checkpoints" / "gpt2-chat.pt").exists():
         tests.append(("chat with the fine-tuned GPT-2", ["chat.py", "--ckpt", "checkpoints/gpt2-chat.pt",
                                                          "--prompt", "What is the capital of France?", "-n", "20"]))
@@ -205,6 +238,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="download nothing; just check and test")
     p.add_argument("--no-gpt2", action="store_true", help="skip the GPT-2 download (lesson 6)")
+    p.add_argument("--no-qwen", action="store_true", help="skip the Qwen download (lesson 9)")
     args = p.parse_args()
     for stream in (sys.stdout, sys.stderr):      # a Windows console that can't print ✓: show ? instead
         try:
@@ -217,6 +251,7 @@ def main():
         sys.exit(1)
     check_included()
     fetch_downloads(args)
+    fetch_qwen(args)
     with tempfile.TemporaryDirectory() as tmp:
         speed = smoke_tests(Path(tmp))
     summary(speed)

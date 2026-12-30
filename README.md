@@ -14,11 +14,12 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`gpt2_lab.py`**: OpenAI's GPT-2 running in this code: watch its answer form layer by layer (lesson 6)
 - **`sft.py`**: fine-tune GPT-2 into an assistant that answers questions, on a CPU (lesson 7)
 - **`moe_lab.py`**: a mixture-of-experts model, coloured by which expert each token went to (lesson 8)
+- **Qwen2.5-Instruct**: a real modern chat assistant (Alibaba, 2024), running offline in this repo's own model code (lesson 9)
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
 - **`docs/TRAINING.md`**: how to train your own model, line by line, for complete beginners
-- **`docs/FLIGHT.md`**: a 10-hour offline plan (for a flight): 13 hands-on stations, from games to breaking the model on purpose
+- **`docs/FLIGHT.md`**: a 10-hour offline plan (for a flight): 14 hands-on stations, from games to breaking the model on purpose to a modern assistant
 
 Trained models (in `checkpoints/`, trained on Shakespeare) are included, so
 everything works right after cloning.
@@ -47,7 +48,7 @@ Everything runs without internet once it's installed. Before you lose the
 connection, run the pre-flight check:
 
 ```bash
-python scripts/preflight.py     # fetches GPT-2 for lessons 6-7, runs every tool offline, times your laptop
+python scripts/preflight.py     # fetches GPT-2 (lesson 6) and Qwen2.5 (lesson 9), runs every tool offline, times your laptop
 ```
 
 Then follow [**docs/FLIGHT.md**](docs/FLIGHT.md), a plan for 10 hours on a plane:
@@ -55,7 +56,8 @@ Then follow [**docs/FLIGHT.md**](docs/FLIGHT.md), a plan for 10 hours on a plane
 - play the model at its own game (`python play.py`);
 - train your own and break it on purpose (with what happened when we did);
 - train it on your own text;
-- turn GPT-2 into an assistant.
+- turn GPT-2 into an assistant;
+- chat with Qwen2.5, a modern assistant, with no internet.
 
 ## What you'll see
 
@@ -129,6 +131,7 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | [6 · Running GPT-2](docs/lessons/06-gpt2.md) | OpenAI's 124M-parameter model, in our code, offline | `python gpt2_lab.py lens` |
 | [7 · Base model to assistant](docs/lessons/07-sft.md) | supervised fine-tuning: GPT-2 learns to answer | `python sft.py --compare` · [interactive page](docs/explainer/sft.html) |
 | [8 · Mixture of experts](docs/lessons/08-moe.md) | a router and 8 experts per block, as in DeepSeek and Kimi | `python moe_lab.py` · [interactive page](docs/explainer/moe.html) |
+| [9 · A modern chat model](docs/lessons/09-modern-chat.md) | Qwen2.5-Instruct (0.5B or 1.5B) in our code: ChatML, special tokens, RoPE base, repetition penalty | `python chat.py --ckpt checkpoints/qwen-chat.pt` |
 
 ## Train on anything
 
@@ -164,7 +167,8 @@ tinygpt/
   bpe.py           byte-pair encoding: sub-word tokens (lesson 2)
   model.py         the transformer: attention, MLP, block, GPT, KV cache, generation
   gpt2.py          load OpenAI's GPT-2 weights and tokenizer (lesson 6)
-  chat_template.py the conversation layout and the answers-only loss mask (lesson 7)
+  qwen.py          load Alibaba's Qwen2.5 weights and tokenizer (lesson 9)
+  chat_template.py the conversation layouts (lessons 7, 9) and the answers-only loss mask (lesson 7)
   data.py          text -> training batches
   checkpoint.py    save / load a trained model
   term.py          terminal drawing: heatmaps, bars, sparklines
@@ -187,7 +191,8 @@ docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, k
 data/              Tiny Shakespeare (public domain, 1.1 MB) and eight more texts to train on (data/README.md)
 checkpoints/       the lesson models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
                    -modern-moe8 (lesson 8), and your own training runs; gpt2.pt (lesson 6, downloaded)
-                   and gpt2-chat.pt (lesson 7, glued from trained/gpt2-chat/) appear here (not in git)
+                   and gpt2-chat.pt (lesson 7, glued from trained/gpt2-chat/) appear here (not in git),
+                   and qwen-chat.pt (lesson 9, downloaded and converted: 1 GB)
 trained/           every other model trained for the lessons, ready to use (trained/README.md)
 tests/             python -m unittest discover tests
 ```
@@ -205,6 +210,7 @@ the big models work:
 6. ✅ **Load real weights**: run GPT-2 (124M) in *our* code, fully offline ([lesson](docs/lessons/06-gpt2.md))
 7. ✅ **From base model to assistant**: fine-tune on conversations (SFT) ([lesson](docs/lessons/07-sft.md))
 8. ✅ **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token ([lesson](docs/lessons/08-moe.md))
+9. ✅ **A modern chat model**: run Qwen2.5-Instruct, trained on 18 trillion tokens, in *our* code, offline ([lesson](docs/lessons/09-modern-chat.md))
 
 ## Credits
 

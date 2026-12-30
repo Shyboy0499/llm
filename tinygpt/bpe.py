@@ -34,6 +34,7 @@ Read in this order: SPLIT_PATTERN -> learn_merges -> BPETokenizer.encode.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Iterator
@@ -144,7 +145,7 @@ class BPETokenizer:
     kind = "bpe"
 
     def __init__(self, merges, pattern: str = SPLIT_PATTERN, byte_order=None,
-                 special_tokens: dict[str, int] | None = None):
+                 special_tokens: dict[str, int] | None = None, normalize: str | None = None):
         # byte_order[i] = which byte value token i stands for. Ours is simply
         # 0..255; GPT-2's vocabulary orders them differently (lesson 6).
         self.byte_order = list(byte_order) if byte_order is not None else list(range(256))
@@ -164,6 +165,13 @@ class BPETokenizer:
             while len(self.vocab) <= i:
                 self.vocab.append(b"")
             self.vocab[i] = text.encode("utf-8")
+        # A special token written in the text (like "<|im_start|>", lesson 9)
+        # becomes that one token, not the dozen pieces its letters would make.
+        longest_first = sorted(self.special_tokens, key=len, reverse=True)
+        self._special = re.compile("(" + "|".join(map(re.escape, longest_first)) + ")") if longest_first else None
+        # Lesson 9: Qwen first rewrites accented letters in one standard way
+        # ("NFC"), so "é" typed as e + accent and "é" as one character match.
+        self.normalize = normalize
         self._cache: dict[str, list[int]] = {}
 
     @classmethod
@@ -211,9 +219,16 @@ class BPETokenizer:
 
     def encode(self, text: str, skip_unknown: bool = False) -> list[int]:
         """'To be' -> [397, 305], i.e. 'To' + ' be' (any text works: nothing is ever unknown)."""
+        if self.normalize:
+            text = unicodedata.normalize(self.normalize, text)
         ids: list[int] = []
-        for chunk in self._split.findall(text):
-            ids.extend(self._encode_chunk(chunk))
+        pieces = self._special.split(text) if self._special else [text]
+        for n, piece in enumerate(pieces):
+            if n % 2:                      # a special token (split() puts them at odd places)
+                ids.append(self.special_tokens[piece])
+                continue
+            for chunk in self._split.findall(piece):
+                ids.extend(self._encode_chunk(chunk))
         return ids
 
     def unknown_chars(self, text: str) -> list[str]:
@@ -238,9 +253,11 @@ class BPETokenizer:
             d["byte_order"] = self.byte_order
         if self.special_tokens:
             d["special_tokens"] = self.special_tokens
+        if self.normalize:
+            d["normalize"] = self.normalize
         return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "BPETokenizer":
         return cls(d["merges"], d.get("pattern", SPLIT_PATTERN), d.get("byte_order"),
-                   d.get("special_tokens"))
+                   d.get("special_tokens"), d.get("normalize"))

@@ -4,7 +4,7 @@ The whole kit in a few pages: what to do before you board, why you don't need
 Wi-Fi after that, how to talk to the AI, and a cheat sheet of every command.
 The chapters after this one go into detail.
 
-## 1. Before you board (with Wi-Fi, about 20 minutes)
+## 1. Before you board (with Wi-Fi, about 25 minutes)
 
 **Open a terminal.** On a Mac: press Cmd+Space, type `Terminal`, press Enter.
 On Windows: press the Windows key, type `PowerShell`, press Enter.
@@ -49,9 +49,11 @@ with `(.venv)`.
 python scripts/preflight.py
 ```
 
-It downloads the one thing that isn't in the repo (the original GPT-2, 550 MB),
-puts the ready-made GPT-2 assistant together, tries every tool once and times
-your laptop. When it ends with `Ready for the flight`, you're done.
+It downloads the two things that aren't in the repo: the original GPT-2
+(550 MB) and Qwen2.5, a modern assistant (1 GB). Then it puts the ready-made
+GPT-2 assistant together, tries every tool once and times your laptop. You
+need about 5 GB of free disk space. When it ends with `Ready for the flight`,
+you're done.
 
 ## 2. Do I need Wi-Fi on the plane? No.
 
@@ -61,7 +63,7 @@ Only these three things use the internet, and you do them all before you board:
 | --- | --- |
 | `git clone` or `git pull` | gets the code, the texts and the trained models |
 | `pip install -r requirements.txt` | gets PyTorch |
-| `python scripts/preflight.py` | gets the original GPT-2 (lesson 6) |
+| `python scripts/preflight.py` | gets the original GPT-2 (lesson 6) and Qwen2.5 (lesson 9) |
 
 Everything else runs on your laptop alone: training, talking to any model, the
 guessing game, the adding quiz, the interactive pages in `docs/explainer/`,
@@ -76,7 +78,36 @@ python scripts/preflight.py --check
 
 ## 3. Talk to the AI
 
-You talk to every model with the same program, `chat.py`. Three ways:
+You talk to every model with the same program, `chat.py`. Four ways:
+
+### Qwen2.5: a real modern assistant
+
+```
+python chat.py --ckpt checkpoints/qwen-chat.pt
+```
+
+The one to use if you want help, not a lesson. Alibaba trained it on 18
+trillion tokens and released it in 2024; it runs here in this repo's own
+model code, with no internet. It explains, writes code, translates, and
+remembers the conversation until you type `/reset`. Real answers:
+
+```
+you: Translate into French: Where is the train station?
+assistant: La gare est-elle à l'abri ?
+
+you: Write a Python function that checks whether a word is a palindrome.
+assistant: Certainly! Below is a Python function that checks whether a given word is a palindrome:
+def is_palindrome(word):
+    ...
+    cleaned_word = ''.join(e for e in word if e.isalnum()).lower()
+    return cleaned_word == cleaned_word[::-1]
+```
+
+The code is right, but the French means "Is the station sheltered?". It is
+small, and wrong more often than the big assistants. `--half` uses half the
+memory. If you also downloaded the bigger one, `python chat.py --ckpt checkpoints/qwen-chat-1.5b.pt --half`,
+it gets the French right ("Où se trouve la gare ?"). Lesson 9 shows how it
+works.
 
 ### The Shakespeare model: chat as Romeo
 
@@ -184,6 +215,7 @@ step by step" walks through it one line at a time.
 | --- | --- |
 | check everything works | `python scripts/preflight.py --check` |
 | chat with Shakespeare | `python chat.py` |
+| ask a modern assistant anything | `python chat.py --ckpt checkpoints/qwen-chat.pt` |
 | ask GPT-2 a question | `python chat.py --ckpt checkpoints/gpt2-chat.pt` |
 | have a model finish my sentence | `python chat.py --ckpt trained/wells.pt --mode continue` |
 | play "guess the next letter" | `python play.py` |
@@ -206,6 +238,7 @@ step by step" walks through it one line at a time.
 | `python: command not found` | type `python3` (Mac, Linux) or `py` (Windows) instead of `python` |
 | `No module named 'torch'` | switch the environment on: `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`) |
 | `No model at checkpoints/...` | that model isn't trained yet: train it, or use one from `trained/` |
+| `No model at checkpoints/qwen-chat.pt` | Qwen wasn't downloaded: run `python scripts/preflight.py` while you have Wi-Fi |
 | training is slow | add `--preset tiny`, or plug in your laptop |
 | the laptop gets hot | normal while training; Ctrl+C stops it, and `--resume` carries on later |
 

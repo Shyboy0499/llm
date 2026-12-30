@@ -8,6 +8,7 @@ Talk to your trained model in the terminal. No internet needed.
     python chat.py --ckpt checkpoints/shakespeare-bpe.pt   # the sub-word model from lesson 2
     python chat.py --ckpt checkpoints/gpt2.pt     # OpenAI's GPT-2, after lesson 6's download
     python chat.py --ckpt checkpoints/gpt2-chat.pt   # GPT-2 fine-tuned to answer (lesson 7)
+    python chat.py --ckpt checkpoints/qwen-chat.pt   # Qwen2.5, a modern chat model (lesson 9)
 
 Inside the chat, type /help for commands (temperature, length, mode, ...).
 
@@ -35,7 +36,7 @@ import torch
 
 from tinygpt import StreamDecoder, load_checkpoint, pick_device
 from tinygpt import term
-from tinygpt.chat_template import conversation_text
+from tinygpt.chat_template import chatml_text, conversation_text
 
 HELP = """commands:
   /temp 0.8     randomness (0 = always the most likely token, 1 = as trained, 1.5 = wild)
@@ -46,6 +47,7 @@ HELP = """commands:
   /mode continue  the model just continues whatever you type
   /mode assistant  question and answer, in the layout of lesson 7 (for fine-tuned models)
   /name JULIET  the character you speak as in chat mode
+  /system ...   instructions for the assistant, e.g. /system Always answer in French. (Qwen, lesson 9)
   /reset        forget the conversation so far
   /quit         leave (Ctrl+D works too)"""
 
@@ -62,14 +64,19 @@ def parse_args():
     p.add_argument("--temperature", type=float, help="default: 0.8 (0.7 for the fine-tuned GPT-2)")
     p.add_argument("--top-k", type=int, help="default: off (40 for GPT-2)")
     p.add_argument("--top-p", type=float, help="default: off (0.9 for the fine-tuned GPT-2)")
+    p.add_argument("--half", action="store_true",
+                   help="keep the numbers in 2 bytes instead of 4: half the memory (for the bigger Qwen)")
+    p.add_argument("--repetition-penalty", type=float,
+                   help="make words already said less likely (default: 1.1 for Qwen, else off)")
     p.add_argument("--seed", type=int)
     p.add_argument("--device", default="auto")
     return p.parse_args()
 
 
 class Session:
-    def __init__(self, model, tokenizer, device, args):
+    def __init__(self, model, tokenizer, device, args, about=None):
         self.model, self.tok, self.device = model, tokenizer, device
+        about = about or {}
         self.temperature = args.temperature
         self.top_k = args.top_k
         self.top_p = args.top_p
@@ -78,8 +85,13 @@ class Session:
         self.name = args.name.upper()
         self.transcript = ""   # the whole conversation, as one text
         self.turns: list[tuple[str, str]] = []   # assistant mode: (question, answer) pairs
-        # GPT-2's end-of-text token: a trained model writes it when it's done.
-        self.eot = getattr(tokenizer, "special_tokens", {}).get("<|endoftext|>")
+        self.repetition_penalty = args.repetition_penalty
+        # The token(s) a trained assistant writes when it's done: GPT-2's
+        # <|endoftext|>, or Qwen's <|im_end|> (lesson 9).
+        special = getattr(tokenizer, "special_tokens", {})
+        self.stops = {special[t] for t in about.get("stop", ["<|endoftext|>"]) if t in special}
+        self.template = about.get("template", "lesson7")
+        self.system = about.get("system", "")
 
     def encode(self, text: str) -> list[int]:
         missing = self.tok.unknown_chars(text)
@@ -100,8 +112,9 @@ class Session:
             sys.stdout.write(term.paint(piece, rgb=(135, 175, 215)))
             sys.stdout.flush()
 
-        for token in self.model.generate(idx, self.length, self.temperature, top_k, top_p=top_p):
-            if token == self.eot:  # the model says it's done
+        for token in self.model.generate(idx, self.length, self.temperature, top_k, top_p=top_p,
+                                         repetition_penalty=self.repetition_penalty):
+            if token in self.stops:  # the model says it's done
                 break
             pending += decoder.feed(token)
             if stop_text:
@@ -127,13 +140,19 @@ class Session:
     def turn(self, user_text: str) -> None:
         if self.mode == "assistant":
             # Lesson 7: the conversation in the fine-tuning layout; the model
-            # writes the answer and ends it with <|endoftext|>.
-            prompt = conversation_text(self.turns, user_text)
+            # writes the answer and ends it with <|endoftext|>. Lesson 9: Qwen's
+            # layout (ChatML), which it ends with <|im_end|>.
+            def layout():
+                if self.template == "chatml":
+                    return chatml_text(self.turns, user_text, self.system)
+                return conversation_text(self.turns, user_text)
+            prompt = layout()
             while self.turns and len(self.tok.encode(prompt)) > self.model.cfg.block_size - self.length:
                 self.turns.pop(0)  # forget the oldest exchange when the window is full
-                prompt = conversation_text(self.turns, user_text)
+                prompt = layout()
             sys.stdout.write(term.accent("assistant: "))
-            reply = self.stream(prompt, stop_at_blank_line=False, stop_text="<|user|>")
+            stop_text = None if self.template == "chatml" else "<|user|>"
+            reply = self.stream(prompt, stop_at_blank_line=False, stop_text=stop_text)
             self.turns.append((user_text, reply.strip()))
             print()
             return
@@ -172,6 +191,9 @@ class Session:
                 self.mode = arg
             elif cmd == "name" and arg:
                 self.name = arg.upper()
+            elif cmd == "system" and arg:
+                self.system, self.turns = arg, []
+                print(term.dim("  new system message; the conversation starts again"))
             elif cmd == "reset":
                 self.transcript = ""
                 self.turns = []
@@ -183,7 +205,8 @@ class Session:
             return True
         print(term.dim(f"  temp {self.temperature} · top-k {self.top_k or 'off'} · "
                        f"top-p {self.top_p if self.top_p < 1 else 'off'} · "
-                       f"length {self.length} · mode {self.mode} · you are {self.name}"))
+                       f"length {self.length} · mode {self.mode}"
+                       + (f" · you are {self.name}" if self.mode == "chat" else "")))
         return True
 
 
@@ -193,8 +216,12 @@ def main():
         torch.manual_seed(args.seed)
     device = pick_device(args.device)
     try:
-        model, tokenizer, ckpt = load_checkpoint(args.ckpt, device)
+        model, tokenizer, ckpt = load_checkpoint(args.ckpt, device, torch.bfloat16 if args.half else None)
     except FileNotFoundError:
+        if "qwen" in args.ckpt:
+            size = "" if args.ckpt.endswith("qwen-chat.pt") else " --size 1.5b"
+            sys.exit(f"No model at {args.ckpt}. Get Qwen first (lesson 9; needs internet once):\n"
+                     f"  python scripts/download_qwen.py{size} && python scripts/convert_qwen.py{size}")
         if "gpt2" in args.ckpt:
             sys.exit(f"No model at {args.ckpt}. Get GPT-2 first (lesson 6):\n"
                      "  python scripts/download_gpt2.py && python scripts/convert_gpt2.py")
@@ -208,7 +235,9 @@ def main():
         args.top_p = about.get("top_p", 1.0)
     if args.temperature is None:
         args.temperature = about.get("temperature", 0.8)
-    session = Session(model, tokenizer, device, args)
+    if args.repetition_penalty is None:
+        args.repetition_penalty = about.get("repetition_penalty", 1.0)
+    session = Session(model, tokenizer, device, args, about)
 
     if args.prompt is not None:
         if session.mode != "assistant":  # one-shot: a question for an assistant, else a text to continue
@@ -220,7 +249,10 @@ def main():
     if about:
         print(f"  {about['name']} · {model.num_params():,} parameters · running offline on {device}")
         print(term.dim(f"  {about['description']}"))
-        if args.mode == "assistant":
+        if args.mode == "assistant" and about.get("template") == "chatml":
+            print(term.dim("  Ask it anything, in any language. It answers, then stops by itself."))
+            print(term.dim("  It remembers the conversation; /reset forgets it. /system changes who it is."))
+        elif args.mode == "assistant":
             print(term.dim("  Ask it something. It answers, then stops by itself (it learned to, in lesson 7)."))
         else:
             print(term.dim("  Type the start of a text and it carries on: a headline, a recipe, a letter, code."))
@@ -1545,6 +1577,104 @@ if __name__ == "__main__":
     main()
 
 
+# ==== scripts/convert_qwen.py ====
+"""
+LESSON 9, step 2: turn the downloaded Qwen2.5-Instruct into a tinygpt checkpoint.
+
+    python scripts/download_qwen.py     # once, needs internet
+    python scripts/convert_qwen.py      # -> checkpoints/qwen-chat.pt (offline from here on)
+
+    python chat.py --ckpt checkpoints/qwen-chat.pt
+
+The conversion itself is in tinygpt/qwen.py: rename each weight, glue the
+query, key and value layers together, reorder RoPE's pairs, build the
+tokenizer. This script runs it, checks the result against Qwen's own code,
+and saves it in tinygpt's format, in bfloat16 as Alibaba released it (1 GB;
+it becomes float32 again when it loads).
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from download_qwen import MODELS, folder_for  # noqa: E402
+from tinygpt import load_checkpoint  # noqa: E402
+from tinygpt.chat_template import chatml_text  # noqa: E402
+from tinygpt.gpt2 import read_safetensors  # noqa: E402
+from tinygpt.qwen import DEFAULT_SYSTEM, qwen_config, qwen_tokenizer, to_tinygpt  # noqa: E402
+
+# What Hugging Face's own Qwen code answers, greedily, to this question
+# (checked with the transformers library; the 0.5B and 1.5B models agree).
+CHECK_QUESTION = "What is the capital of France?"
+CHECK_ANSWER = [785, 6722, 315, 9625, 374, 12095, 13, 151645]   # "The capital of France is Paris.<|im_end|>"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--size", choices=MODELS, default="0.5b")
+    p.add_argument("--out", help="default: checkpoints/qwen-chat.pt (or qwen-chat-1.5b.pt)")
+    args = p.parse_args()
+    src = folder_for(args.size)
+    out = Path(args.out or ROOT / "checkpoints" / ("qwen-chat.pt" if args.size == "0.5b" else f"qwen-chat-{args.size}.pt"))
+    if not (src / "model.safetensors").exists():
+        sys.exit(f"No Qwen in {src}. Download it first:  python scripts/download_qwen.py"
+                 + ("" if args.size == "0.5b" else f" --size {args.size}"))
+
+    # 1. Rename and rearrange the weights (no model needed, so no second copy in memory).
+    t0 = time.time()
+    cfg = qwen_config(src)
+    weights = to_tinygpt(read_safetensors(src / "model.safetensors"), cfg)
+    tok = qwen_tokenizer(src)
+    about = {
+        "name": f"{MODELS[args.size][0].split('/')[1]} (Alibaba 2024)",
+        "description": "Read 18 trillion tokens, then fine-tuned on conversations. Knows many languages "
+                       "and some code. It still makes mistakes, often confidently: check what matters.",
+        "mode": "assistant", "template": "chatml", "system": DEFAULT_SYSTEM,
+        "stop": ["<|im_end|>", "<|endoftext|>"],
+        # Qwen's own recommended settings (generation_config.json)
+        "temperature": 0.7, "top_p": 0.8, "top_k": 20, "repetition_penalty": 1.1,
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # The same layout as save_checkpoint, with the weights in bfloat16 as released.
+    torch.save({"config": cfg.to_dict(), "tokenizer": tok.to_dict(), "model": weights,
+                "history": {}, "step": 0, "about": about}, out)
+    del weights
+    print(f"converted {MODELS[args.size][0]} in {time.time() - t0:.0f}s: {cfg.n_layer} blocks, width {cfg.n_embd}, "
+          f"{cfg.n_head} query heads sharing {cfg.kv_heads} key/value heads, {tok.vocab_size:,} tokens")
+
+    # 2. Load it the way chat.py will, and check it answers like Qwen's own code.
+    half = args.size != "0.5b"   # the bigger one is checked in half precision, to fit in memory
+    model, tok, _ = load_checkpoint(out, dtype=torch.bfloat16 if half else None)
+    print(f"  {model.num_params():,} parameters")
+    prompt = torch.tensor([tok.encode(chatml_text([], CHECK_QUESTION, DEFAULT_SYSTEM))])
+    answer = []
+    for token in model.generate(prompt, len(CHECK_ANSWER), temperature=0):
+        answer.append(token)
+        if token == tok.special_tokens["<|im_end|>"]:
+            break
+    print(f"  greedy test: {CHECK_QUESTION!r} -> {tok.decode(answer)!r}")
+    if answer != CHECK_ANSWER:
+        out.unlink()
+        sys.exit("The converted model doesn't give Qwen's own answer; nothing was saved.")
+    print("  matches the answer from Qwen's own code")
+    shown = out.resolve().relative_to(ROOT) if out.resolve().is_relative_to(ROOT) else out
+    print(f"saved {shown} ({out.stat().st_size / 1e6:.0f} MB). Try:")
+    print(f"  python chat.py --ckpt {shown}" + (" --half" if half else ""))
+
+
+if __name__ == "__main__":
+    main()
+
+
 # ==== scripts/download_gpt2.py ====
 """
 LESSON 6, step 1: download GPT-2 (124M) once. Everything after this runs offline.
@@ -1607,6 +1737,86 @@ def main():
     for name in FILES:
         fetch(f"https://huggingface.co/{REPOS[args.size]}/resolve/main/{name}", out / name)
     print("done. next:  python scripts/convert_gpt2.py" + ("" if args.size == "small" else f" --src {out}"))
+
+
+if __name__ == "__main__":
+    main()
+
+
+# ==== scripts/download_qwen.py ====
+"""
+LESSON 9, step 1: download Qwen2.5-Instruct once. Everything after this runs offline.
+
+    python scripts/download_qwen.py              # 0.5B parameters, 1 GB, into models/qwen2.5-0.5b-instruct/
+    python scripts/download_qwen.py --size 1.5b  # 1.5B parameters, 3 GB: smarter, needs 8 GB of free memory
+
+Fetches six files from Hugging Face (Alibaba released these weights in
+September 2024, under the Apache 2.0 licence):
+    config.json            the model's shape
+    vocab.json, merges.txt the 151,643 BPE tokens and their 151,387 merges
+    tokenizer_config.json  the special tokens (<|im_start|>, <|im_end|>, ...)
+    model.safetensors      the weights
+    LICENSE                the licence
+
+The weights are checked against the fingerprint (SHA-256) that Hugging Face
+publishes, so a broken download can't slip through.
+
+Then run:  python scripts/convert_qwen.py   (turns them into a tinygpt checkpoint)
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+import urllib.error
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from download_gpt2 import fetch  # noqa: E402
+
+MODELS = {
+    "0.5b": ("Qwen/Qwen2.5-0.5B-Instruct", "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"),
+    "1.5b": ("Qwen/Qwen2.5-1.5B-Instruct", "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"),
+}
+FILES = ["config.json", "vocab.json", "merges.txt", "tokenizer_config.json", "LICENSE", "model.safetensors"]
+
+
+def folder_for(size: str) -> Path:
+    return ROOT / "models" / f"qwen2.5-{size}-instruct"
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 24):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--size", choices=MODELS, default="0.5b")
+    args = p.parse_args()
+    repo, expected = MODELS[args.size]
+    out = folder_for(args.size)
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"downloading {repo} into {out}")
+    for name in FILES:
+        try:
+            fetch(f"https://huggingface.co/{repo}/resolve/main/{name}", out / name)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                sys.exit("Hugging Face is busy (it limits how often one internet address can download).\n"
+                         "Wait 10 minutes and run this again: it carries on where it stopped.")
+            raise
+    weights = out / "model.safetensors"
+    print("  checking the weights' fingerprint...", flush=True)
+    if sha256(weights) != expected:
+        weights.unlink()
+        sys.exit("The download is damaged (its fingerprint doesn't match). Run this again.")
+    print("done. next:  python scripts/convert_qwen.py" + ("" if args.size == "0.5b" else f" --size {args.size}"))
 
 
 if __name__ == "__main__":
@@ -2014,9 +2224,9 @@ if __name__ == "__main__":
 
 # ==== scripts/lesson_figures.py ====
 """
-Figures for lessons 2-5 (docs/lessons/*.md), all from the real code and models.
+Figures for lessons 2-9 (docs/lessons/*.md), all from the real code and models.
 
-    python scripts/lesson_figures.py 2 3 4 5   # needs matplotlib
+    python scripts/lesson_figures.py 2 3 4 5 8 9   # needs matplotlib
     python scripts/lesson_figures.py add       # the adding experiment (data/README.md)
 
 Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
@@ -2559,6 +2769,137 @@ def moe_figure():
     save(fig, "moe_vs_dense.png")
 
 
+# ---------------------------------------------------------------- lesson 9
+
+def tokens_read():
+    """How much text each model learned from, and how many worked examples of answering."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10.5, 3.6), gridspec_kw={"width_ratios": [1.25, 1]})
+    names = ["tinygpt (lesson 1)", "GPT-2 (lesson 6)", "Qwen2.5 (lesson 9)"]
+    read = [12e6, 10e9, 18e12]
+    labels = ["12 million", "~10 billion\n(40 GB of web pages)", "18 trillion"]
+    colours = [NEUTRAL, BLUE, ORANGE]
+    a.barh(names, read, color=colours, height=0.55)
+    a.set_xscale("log")
+    a.set_xlim(1e6, 1e15)
+    a.invert_yaxis()
+    a.grid(axis="y", visible=False)
+    for y, (v, t) in enumerate(zip(read, labels)):
+        a.text(v * 1.6, y, t, va="center", fontsize=10)
+    a.set_title("Tokens read in training (log scale)")
+    a.set_xlabel("tokens; each grid line is 100x more")
+    tuned = [4_000, 1_000_000]   # lesson 7: 500 steps of 8 examples
+    b.barh(["GPT-2 chat (lesson 7)", "Qwen2.5-Instruct"], tuned, color=[BLUE, ORANGE], height=0.55)
+    b.set_xscale("log")
+    b.set_xlim(1e3, 1e10)
+    b.invert_yaxis()
+    b.grid(axis="y", visible=False)
+    b.text(tuned[0] * 1.6, 0, "4,000 (from Dolly)", va="center", fontsize=10)
+    b.text(tuned[1] * 1.6, 1, "over 1 million,\nthen reinforcement\nlearning", va="center", fontsize=10)
+    b.set_title("Worked examples of answering")
+    b.set_xlabel("question-answer examples (log scale)")
+    fig.tight_layout()
+    save(fig, "qwen_tokens_read.png")
+
+
+def gqa_figure():
+    """Qwen2.5-0.5B: 14 query heads share 2 key/value heads, and what that saves."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4), gridspec_kw={"width_ratios": [1, 1.15]})
+    a.set_xlim(0, 14)
+    a.set_ylim(-0.6, 3.2)
+    a.axis("off")
+    for h in range(14):
+        group = h // 7
+        colour = BLUE if group == 0 else ORANGE
+        a.add_patch(plt.Rectangle((h + 0.1, 2.2), 0.8, 0.6, color=colour, alpha=0.85))
+        a.text(h + 0.5, 2.5, str(h), ha="center", va="center", fontsize=9, color="white", fontweight="bold")
+        x = 3.5 + group * 7
+        a.plot([h + 0.5, x], [2.2, 1.0], color=colour, lw=1, alpha=0.6)
+    for g, colour in enumerate([BLUE, ORANGE]):
+        x = 3.5 + g * 7
+        a.add_patch(plt.Rectangle((x - 2.6, 0.2), 5.2, 0.8, color=colour))
+        a.text(x, 0.6, f"keys and values {g}", ha="center", va="center", fontsize=10, color="white", fontweight="bold")
+    a.text(0, 3.05, "14 query heads: each asks its own question", fontsize=10.5, color=INK)
+    a.text(0, -0.35, "2 key/value heads: 7 query heads read each one", fontsize=10.5, color=INK)
+    a.set_title("Grouped-query attention in Qwen2.5-0.5B", loc="left")
+
+    layers, hd = 24, 64
+    tokens = np.arange(0, 32769, 256)
+    for kv, colour, label in [(14, NEUTRAL, "if every head had its own (14)"), (2, ORANGE, "Qwen: 2 shared key/value heads")]:
+        mb = tokens * layers * 2 * kv * hd * 4 / 1e6   # keys and values, float32
+        b.plot(tokens, mb / 1000, color=colour, lw=2.4, label=label)
+        at = 4096 * layers * 2 * kv * hd * 4 / 1e6
+        b.plot(4096, at / 1000, "o", color=colour, ms=6, mec="white", mew=1.5)
+        b.annotate(f"{at:,.0f} MB", (4096, at / 1000), xytext=(8, -4 if kv == 2 else 2),
+                   textcoords="offset points", fontsize=10)
+    b.axvline(4096, color=AXIS, lw=1, ls="--")
+    b.text(4600, 2.3, "chat.py's window\n(4,096 tokens)", fontsize=9.5, color=INK2)
+    b.set_xlabel("tokens in the conversation")
+    b.set_ylabel("KV cache, GB (float32)")
+    b.set_title("The KV cache: 7x smaller", loc="left")
+    b.legend(frameon=False, loc="upper left")
+    fig.tight_layout()
+    save(fig, "qwen_gqa.png")
+
+
+def rope_base_figure():
+    """How many tokens each of RoPE's 32 pairs takes to turn once, for base 10,000 and 1,000,000."""
+    hd = 64
+    i = np.arange(hd // 2)
+    fig, ax = plt.subplots(figsize=(8.5, 4.2))
+    for base, colour, label in [(1e4, BLUE, "base 10,000 (Llama 2, our lesson 3)"), (1e6, ORANGE, "base 1,000,000 (Qwen2.5)")]:
+        turn = 2 * np.pi * base ** (2 * i / hd)
+        ax.plot(i, turn, "o-", color=colour, ms=4, lw=1.8, label=label)
+        ax.annotate(f"{turn[-1]:,.0f}", (i[-1], turn[-1]), xytext=(-4, 8), textcoords="offset points", ha="right",
+                    fontsize=10, color=colour)
+    ax.set_yscale("log")
+    ax.axhline(32768, color=INK2, lw=1, ls="--")
+    ax.text(0.3, 32768 * 1.4, "Qwen2.5's longest text: 32,768 tokens", fontsize=9.5, color=INK2)
+    ax.set_xlabel("pair of numbers in a head (0 = fastest)")
+    ax.set_ylabel("tokens for one full turn")
+    slow = (1e6 / 1e4) ** ((hd - 2) / hd)
+    ax.set_title(f"RoPE's slowest pair turns {slow:.0f}x slower in Qwen")
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0, 0.92))
+    fig.tight_layout()
+    save(fig, "qwen_rope_base.png")
+
+
+def rope_order_svg():
+    """Which numbers RoPE rotates together: tinygpt's neighbours vs Qwen's halves."""
+    W, H, n = 680, 345, 8
+    cell, x0 = 62, 140
+    colours = [BLUE, ORANGE, AQUA, PURPLE]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+           'font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">',
+           f'<rect width="{W}" height="{H}" fill="#ffffff"/>']
+
+    def row(y, title, sub, pair_of, label_of):
+        out.append(f'<text x="20" y="{y + 22}" font-size="15" font-weight="700" fill="{INK}">{title}</text>')
+        out.append(f'<text x="20" y="{y + 42}" font-size="12" fill="{INK2}">{sub}</text>')
+        for j in range(n):
+            c = colours[pair_of(j)]
+            out.append(f'<rect x="{x0 + 10 + j * cell}" y="{y}" width="{cell - 8}" height="46" rx="7" fill="{c}"/>')
+            out.append(f'<text x="{x0 + 10 + j * cell + (cell - 8) / 2}" y="{y + 24}" text-anchor="middle" '
+                       f'dominant-baseline="middle" font-size="14" font-weight="700" fill="#fff">{label_of(j)}</text>')
+
+    order = [0, 4, 1, 5, 2, 6, 3, 7]   # rope_order(8): which of Qwen's numbers goes in each of tinygpt's places
+    row(30, "tinygpt", "pairs neighbours", lambda j: j // 2, lambda j: f"x{order[j]}")
+    row(200, "Qwen", "pairs the two halves", lambda j: j % 4, lambda j: f"x{j}")
+    for dst, src in enumerate(order):
+        x1 = x0 + 10 + src * cell + (cell - 8) / 2
+        x2 = x0 + 10 + dst * cell + (cell - 8) / 2
+        out.append(f'<line x1="{x1}" y1="196" x2="{x2}" y2="82" stroke="{colours[src % 4]}" stroke-width="2" '
+                   'stroke-opacity="0.7"/>')
+    out.append(f'<text x="20" y="140" font-size="12" fill="{INK2}">rope_order(8) =</text>')
+    out.append(f'<text x="20" y="158" font-size="12" fill="{INK2}">[0, 4, 1, 5, 2, 6, 3, 7]</text>')
+    for k, line in enumerate(["Same colour = rotated together, by the same angle. One head with 8 numbers shown;",
+                              "Qwen's heads have 64. Reordering the rows of the query and key weights once, when",
+                              "loading, puts each of Qwen's pairs side by side, where tinygpt expects a pair."]):
+        out.append(f'<text x="{x0 + 10}" y="{282 + 18 * k}" font-size="13" fill="{INK}">{line}</text>')
+    out.append("</svg>")
+    (IMAGES / "qwen_rope_order.svg").write_text("\n".join(out))
+    print("wrote", IMAGES / "qwen_rope_order.svg")
+
+
 def main():
     lessons = set(sys.argv[1:]) or {"2", "3", "4", "5", "8"}
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -2575,6 +2916,11 @@ def main():
         number_formats()
     if "8" in lessons and (ROOT / "checkpoints/shakespeare-modern-moe8.json").exists():
         moe_figure()
+    if "9" in lessons:
+        tokens_read()
+        gqa_figure()
+        rope_base_figure()
+        rope_order_svg()
     if "add" in lessons:
         addition_figure()
     if "4" in lessons:
@@ -3027,8 +3373,8 @@ if __name__ == "__main__":
 # ==== scripts/make_handbook.py ====
 """
 Make docs/handbook.pdf: the quick start, the training guide, the texts, the
-ready-trained models and the flight plan, in one file you can read offline
-or print.
+ready-trained models, the flight plan and lesson 9 (the modern assistant), in
+one file you can read offline or print.
 
     python scripts/make_handbook.py
 
@@ -3062,6 +3408,7 @@ CHAPTERS = [
     ("data/README.md", "texts", "Texts to train on, with the commands and what we got"),
     ("trained/README.md", "trained", "Ready-trained models"),
     ("docs/FLIGHT.md", "flight", "A 10-hour flight"),
+    ("docs/lessons/09-modern-chat.md", "lesson9", "Lesson 9: a modern chat model (Qwen2.5), in our code"),
 ]
 BY_FILE = {f: anchor for f, anchor, _ in CHAPTERS}
 
@@ -3087,6 +3434,7 @@ th, td { border: 1px solid #d9d3ca; padding: 3pt 6pt; vertical-align: top; text-
 th { background: #f3efe9; }
 tr { break-inside: avoid; }
 img { max-width: 100%; max-height: 100mm; display: block; margin: 8pt auto; break-inside: avoid; }
+img[src*="terminal_qwen_compare"] { max-height: 232mm; }  /* tall: give it a page so it stays readable */
 blockquote { border-left: 3pt solid #c96442; margin: 8pt 0; padding: 2pt 10pt; color: #444; }
 hr { border: none; border-top: 1px solid #d9d3ca; margin: 14pt 0; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
@@ -3200,12 +3548,14 @@ if __name__ == "__main__":
 Get ready to use everything offline (on a flight, say). Run it once while you
 still have internet:
 
-    python scripts/preflight.py            # check, download what's missing (~1.1 GB for GPT-2), test every tool
-    python scripts/preflight.py --no-gpt2  # skip the GPT-2 download (lesson 6): the rest needs no download at all
+    python scripts/preflight.py            # check, download what's missing (GPT-2 and Qwen, ~1.5 GB), test every tool
+    python scripts/preflight.py --no-gpt2  # skip the GPT-2 download (lesson 6)
+    python scripts/preflight.py --no-qwen  # skip the Qwen download (lesson 9): with both, nothing is downloaded
     python scripts/preflight.py --check    # download nothing: see what works right now (e.g. on the plane)
 
 It checks Python and PyTorch, fetches the original GPT-2 (lesson 6; the
-fine-tuned one that answers questions is already in the repo), then runs every tool once, offline, the way you will on the plane, and
+fine-tuned one that answers questions is already in the repo) and Qwen2.5,
+a modern chat model (lesson 9), then runs every tool once, offline, the way you will on the plane, and
 measures how fast this computer trains so you can plan. Its last lines say
 what's ready. Then open docs/FLIGHT.md.
 """
@@ -3309,6 +3659,34 @@ def check_included():
            "open them in a browser; they work offline")
 
 
+def fetch_qwen(args) -> None:
+    print("\nDownload for lesson 9 (Qwen2.5, a modern chat model)")
+    if args.no_qwen:
+        report(SKIP, "Qwen2.5-0.5B-Instruct", "skipped (--no-qwen)")
+        return
+    ckpt = ROOT / "checkpoints" / "qwen-chat.pt"
+    weights = ROOT / "models" / "qwen2.5-0.5b-instruct" / "model.safetensors"
+    if ckpt.exists():
+        report(OK, "checkpoints/qwen-chat.pt", f"{ckpt.stat().st_size / 1e6:.0f} MB")
+        return
+    if not weights.exists():
+        if args.check:
+            report(BAD, "Qwen2.5 weights", "not downloaded: run without --check while online")
+            return
+        free = shutil.disk_usage(ROOT).free / 1e9
+        if free < 2.5:
+            report(BAD, "Qwen2.5 weights", f"only {free:.1f} GB free; it needs about 2 GB")
+            return
+        print("    downloading Qwen2.5-0.5B-Instruct (1 GB, once)...", flush=True)
+        ok, out, t = run(["scripts/download_qwen.py"], timeout=3600)
+        report(OK if ok else BAD, "Qwen2.5 weights downloaded", human(t) if ok else last_line(out))
+        if not ok:
+            return
+    print("    converting Qwen to this repo's format...", flush=True)
+    ok, out, t = run(["scripts/convert_qwen.py"], timeout=1800)
+    report(OK if ok else BAD, "checkpoints/qwen-chat.pt", human(t) if ok else last_line(out))
+
+
 def fetch_downloads(args) -> None:
     print("\nDownload for lesson 6 (the original GPT-2)")
     if args.no_gpt2:
@@ -3361,6 +3739,9 @@ def smoke_tests(tmp: Path) -> float | None:
         tests.append(("gpt2_lab.py (lesson 6)", ["gpt2_lab.py", "sample", "The best thing about flying is", "-n", "12"]))
         if (ROOT / "data" / "downloads" / "dolly-15k.jsonl").exists():
             tests.append(("sft.py --show (lesson 7)", ["sft.py", "--show", "1"]))
+    if (ROOT / "checkpoints" / "qwen-chat.pt").exists():
+        tests.append(("chat with Qwen2.5 (lesson 9)", ["chat.py", "--ckpt", "checkpoints/qwen-chat.pt",
+                                                       "--prompt", "What is the capital of France?", "-n", "20"]))
     if (ROOT / "checkpoints" / "gpt2-chat.pt").exists():
         tests.append(("chat with the fine-tuned GPT-2", ["chat.py", "--ckpt", "checkpoints/gpt2-chat.pt",
                                                          "--prompt", "What is the capital of France?", "-n", "20"]))
@@ -3403,6 +3784,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="download nothing; just check and test")
     p.add_argument("--no-gpt2", action="store_true", help="skip the GPT-2 download (lesson 6)")
+    p.add_argument("--no-qwen", action="store_true", help="skip the Qwen download (lesson 9)")
     args = p.parse_args()
     for stream in (sys.stdout, sys.stderr):      # a Windows console that can't print ✓: show ? instead
         try:
@@ -3415,6 +3797,7 @@ def main():
         sys.exit(1)
     check_included()
     fetch_downloads(args)
+    fetch_qwen(args)
     with tempfile.TemporaryDirectory() as tmp:
         speed = smoke_tests(Path(tmp))
     summary(speed)
@@ -4573,6 +4956,181 @@ if __name__ == "__main__":
     unittest.main()
 
 
+# ==== tests/test_qwen.py ====
+"""Lesson 9: Qwen2.5 in tinygpt's own code. Run: python -m unittest tests.test_qwen
+
+The architecture tests need nothing downloaded: they build a tiny random
+Qwen-shaped model and compare tinygpt with a short, separate implementation
+of Qwen's own formulas (written the way Hugging Face's code does it). The
+tokenizer and real-model tests run only after scripts/download_qwen.py.
+"""
+
+import math
+import unittest
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+
+from tinygpt import BPETokenizer, load_checkpoint
+from tinygpt.chat_template import chatml_text
+from tinygpt.model import GPT, GPTConfig, penalize_repeats
+from tinygpt.qwen import DEFAULT_SYSTEM, qwen_tokenizer, rope_order, to_tinygpt
+
+ROOT = Path(__file__).resolve().parent.parent
+QWEN = ROOT / "models" / "qwen2.5-0.5b-instruct"
+CHAT = ROOT / "checkpoints" / "qwen-chat.pt"
+
+
+def random_qwen(cfg: GPTConfig, seed: int = 0) -> dict[str, torch.Tensor]:
+    """Weights with Qwen's names and shapes, filled with random numbers."""
+    g = torch.Generator().manual_seed(seed)
+    hd, C, H = cfg.n_embd // cfg.n_head, cfg.n_embd, cfg.mlp_hidden
+
+    def r(*shape):
+        return torch.randn(*shape, generator=g) * 0.2
+
+    w = {"model.embed_tokens.weight": r(cfg.vocab_size, C), "model.norm.weight": 1 + r(C)}
+    if not cfg.tie_embeddings:   # bigger Qwens (7B) have a separate output table
+        w["lm_head.weight"] = r(cfg.vocab_size, C)
+    for i in range(cfg.n_layer):
+        a = f"model.layers.{i}."
+        w |= {a + "input_layernorm.weight": 1 + r(C), a + "post_attention_layernorm.weight": 1 + r(C),
+              a + "self_attn.q_proj.weight": r(cfg.n_head * hd, C), a + "self_attn.q_proj.bias": r(cfg.n_head * hd),
+              a + "self_attn.k_proj.weight": r(cfg.kv_heads * hd, C), a + "self_attn.k_proj.bias": r(cfg.kv_heads * hd),
+              a + "self_attn.v_proj.weight": r(cfg.kv_heads * hd, C), a + "self_attn.v_proj.bias": r(cfg.kv_heads * hd),
+              a + "self_attn.o_proj.weight": r(C, cfg.n_head * hd),
+              a + "mlp.gate_proj.weight": r(H, C), a + "mlp.up_proj.weight": r(H, C), a + "mlp.down_proj.weight": r(C, H)}
+    return w
+
+
+def reference_qwen(w: dict, cfg: GPTConfig, ids: torch.Tensor) -> torch.Tensor:
+    """Qwen2's forward pass, written independently of tinygpt: RoPE on the two
+    halves of each head ("rotate_half"), as in Qwen's released code."""
+    hd, nh, nkv = cfg.n_embd // cfg.n_head, cfg.n_head, cfg.kv_heads
+    T = ids.shape[1]
+
+    def rms(x, g):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6) * g
+
+    inv = 1.0 / (cfg.rope_base ** (torch.arange(0, hd, 2).float() / hd))
+    ang = torch.outer(torch.arange(T).float(), inv)
+    cos, sin = torch.cat([ang, ang], -1).cos(), torch.cat([ang, ang], -1).sin()
+
+    def rotate_half(x):
+        return torch.cat([-x[..., hd // 2:], x[..., : hd // 2]], -1)
+
+    x = w["model.embed_tokens.weight"][ids]
+    for i in range(cfg.n_layer):
+        a = f"model.layers.{i}."
+        h = rms(x, w[a + "input_layernorm.weight"])
+        q = F.linear(h, w[a + "self_attn.q_proj.weight"], w[a + "self_attn.q_proj.bias"]).view(1, T, nh, hd).transpose(1, 2)
+        k = F.linear(h, w[a + "self_attn.k_proj.weight"], w[a + "self_attn.k_proj.bias"]).view(1, T, nkv, hd).transpose(1, 2)
+        v = F.linear(h, w[a + "self_attn.v_proj.weight"], w[a + "self_attn.v_proj.bias"]).view(1, T, nkv, hd).transpose(1, 2)
+        q, k = q * cos + rotate_half(q) * sin, k * cos + rotate_half(k) * sin
+        k, v = k.repeat_interleave(nh // nkv, 1), v.repeat_interleave(nh // nkv, 1)
+        att = (q @ k.transpose(-2, -1)) / math.sqrt(hd)
+        att = att.masked_fill(torch.ones(T, T, dtype=torch.bool).triu(1), float("-inf")).softmax(-1)
+        x = x + F.linear((att @ v).transpose(1, 2).reshape(1, T, -1), w[a + "self_attn.o_proj.weight"])
+        h = rms(x, w[a + "post_attention_layernorm.weight"])
+        x = x + F.linear(F.silu(F.linear(h, w[a + "mlp.gate_proj.weight"])) * F.linear(h, w[a + "mlp.up_proj.weight"]),
+                         w[a + "mlp.down_proj.weight"])
+    return rms(x, w["model.norm.weight"]) @ w.get("lm_head.weight", w["model.embed_tokens.weight"]).T
+
+
+TINY = GPTConfig(vocab_size=97, block_size=64, n_layer=2, n_head=4, n_kv_head=2, n_embd=32, dropout=0.0,
+                 norm="rmsnorm", mlp="swiglu", pos="rope", bias=False, qkv_bias=True, rope_base=1e6,
+                 mlp_hidden=88, tie_embeddings=True)
+
+
+class TestQwenArchitecture(unittest.TestCase):
+    def test_rope_order_pairs_the_halves(self):
+        self.assertEqual(rope_order(8).tolist(), [0, 4, 1, 5, 2, 6, 3, 7])
+
+    def test_tinygpt_computes_what_qwen_computes(self):
+        w = random_qwen(TINY)
+        model = GPT(TINY).eval()
+        model.load_state_dict(to_tinygpt(w, TINY))
+        ids = torch.randint(0, TINY.vocab_size, (1, 40), generator=torch.Generator().manual_seed(1))
+        with torch.no_grad():
+            ours, _, _ = model(ids)
+        self.assertLess((ours - reference_qwen(w, TINY, ids)).abs().max().item(), 1e-4)
+
+    def test_separate_output_table(self):
+        cfg = GPTConfig(**{**TINY.to_dict(), "tie_embeddings": False})
+        w = random_qwen(cfg, 3)
+        model = GPT(cfg).eval()
+        model.load_state_dict(to_tinygpt(w, cfg))
+        ids = torch.randint(0, cfg.vocab_size, (1, 20), generator=torch.Generator().manual_seed(4))
+        with torch.no_grad():
+            ours, _, _ = model(ids)
+        self.assertLess((ours - reference_qwen(w, cfg, ids)).abs().max().item(), 1e-4)
+
+    def test_only_the_qkv_layer_has_a_bias(self):
+        model = GPT(TINY)
+        self.assertIsNotNone(model.blocks[0].attn.qkv.bias)
+        self.assertIsNone(model.blocks[0].attn.proj.bias)
+        self.assertEqual(model.blocks[0].mlp.up.out_features, 88)
+
+    def test_kv_cache_gives_the_same_text(self):
+        model = GPT(TINY).eval()
+        model.load_state_dict(to_tinygpt(random_qwen(TINY, 2), TINY))
+        prompt = torch.tensor([[1, 2, 3, 4, 5]])
+        fast = list(model.generate(prompt, 30, temperature=0))
+        slow = list(model.generate(prompt, 30, temperature=0, use_cache=False))
+        self.assertEqual(fast, slow)
+
+    def test_repetition_penalty_lowers_tokens_already_seen(self):
+        logits = torch.tensor([[2.0, -2.0, 1.0, 0.5]])
+        out = penalize_repeats(logits, torch.tensor([[0, 1, 0]]), 2.0)
+        self.assertEqual(out.tolist(), [[1.0, -4.0, 1.0, 0.5]])   # 0 and 1 seen; 2 and 3 untouched
+
+
+class TestTokenizerExtras(unittest.TestCase):
+    def test_special_tokens_in_the_text_become_one_token(self):
+        tok = BPETokenizer([], special_tokens={"<|im_start|>": 256, "<|im_end|>": 257})
+        self.assertEqual(tok.encode("a<|im_start|>b<|im_end|>"), [97, 256, 98, 257])
+        self.assertEqual(tok.decode([97, 256, 98, 257]), "a<|im_start|>b<|im_end|>")
+
+    def test_nfc_makes_both_spellings_of_e_acute_match(self):
+        tok = BPETokenizer([], normalize="NFC")
+        self.assertEqual(tok.encode("e\u0301"), tok.encode("\u00e9"))
+        self.assertEqual(BPETokenizer.from_dict(tok.to_dict()).normalize, "NFC")
+
+    def test_chatml_layout(self):
+        text = chatml_text([("Hi", "Hello!")], "And you?", "Be brief.")
+        self.assertEqual(text, "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n"
+                               "<|im_start|>assistant\nHello!<|im_end|>\n<|im_start|>user\nAnd you?<|im_end|>\n"
+                               "<|im_start|>assistant\n")
+
+
+@unittest.skipUnless((QWEN / "vocab.json").exists(), "Qwen not downloaded (python scripts/download_qwen.py)")
+class TestQwenTokenizer(unittest.TestCase):
+    def test_same_ids_as_qwens_own_tokenizer(self):
+        tok = qwen_tokenizer(QWEN)
+        # from Hugging Face's tokenizers library, with Qwen's tokenizer.json
+        self.assertEqual(tok.encode("Hello, world!"), [9707, 11, 1879, 0])
+        self.assertEqual(tok.encode("In 2024, 17×23=391."),
+                         [641, 220, 17, 15, 17, 19, 11, 220, 16, 22, 17568, 17, 18, 28, 18, 24, 16, 13])
+        self.assertEqual(tok.encode("Café ½ 你好 😀"), [34, 2577, 963, 220, 26062, 220, 108386, 90316])
+        self.assertEqual(tok.encode("def f(x):\n    return x"), [750, 282, 2075, 982, 262, 470, 856])
+        self.assertEqual(tok.encode("<|im_start|>user"), [151644, 872])
+
+
+@unittest.skipUnless(CHAT.exists(), "no checkpoints/qwen-chat.pt (python scripts/convert_qwen.py)")
+class TestQwenChat(unittest.TestCase):
+    def test_answers_like_qwens_own_code(self):
+        model, tok, ckpt = load_checkpoint(CHAT)
+        ids = torch.tensor([tok.encode(chatml_text([], "What is the capital of France?", DEFAULT_SYSTEM))])
+        answer = list(model.generate(ids, 8, temperature=0))
+        self.assertEqual(tok.decode(answer), "The capital of France is Paris.<|im_end|>")
+        self.assertEqual(ckpt["about"]["template"], "chatml")
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
 # ==== tests/test_sft.py ====
 """Tests for lesson 7 (supervised fine-tuning). Run: python -m unittest discover tests"""
 
@@ -4757,6 +5315,7 @@ Read in this order: SPLIT_PATTERN -> learn_merges -> BPETokenizer.encode.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Iterator
@@ -4867,7 +5426,7 @@ class BPETokenizer:
     kind = "bpe"
 
     def __init__(self, merges, pattern: str = SPLIT_PATTERN, byte_order=None,
-                 special_tokens: dict[str, int] | None = None):
+                 special_tokens: dict[str, int] | None = None, normalize: str | None = None):
         # byte_order[i] = which byte value token i stands for. Ours is simply
         # 0..255; GPT-2's vocabulary orders them differently (lesson 6).
         self.byte_order = list(byte_order) if byte_order is not None else list(range(256))
@@ -4887,6 +5446,13 @@ class BPETokenizer:
             while len(self.vocab) <= i:
                 self.vocab.append(b"")
             self.vocab[i] = text.encode("utf-8")
+        # A special token written in the text (like "<|im_start|>", lesson 9)
+        # becomes that one token, not the dozen pieces its letters would make.
+        longest_first = sorted(self.special_tokens, key=len, reverse=True)
+        self._special = re.compile("(" + "|".join(map(re.escape, longest_first)) + ")") if longest_first else None
+        # Lesson 9: Qwen first rewrites accented letters in one standard way
+        # ("NFC"), so "é" typed as e + accent and "é" as one character match.
+        self.normalize = normalize
         self._cache: dict[str, list[int]] = {}
 
     @classmethod
@@ -4934,9 +5500,16 @@ class BPETokenizer:
 
     def encode(self, text: str, skip_unknown: bool = False) -> list[int]:
         """'To be' -> [397, 305], i.e. 'To' + ' be' (any text works: nothing is ever unknown)."""
+        if self.normalize:
+            text = unicodedata.normalize(self.normalize, text)
         ids: list[int] = []
-        for chunk in self._split.findall(text):
-            ids.extend(self._encode_chunk(chunk))
+        pieces = self._special.split(text) if self._special else [text]
+        for n, piece in enumerate(pieces):
+            if n % 2:                      # a special token (split() puts them at odd places)
+                ids.append(self.special_tokens[piece])
+                continue
+            for chunk in self._split.findall(piece):
+                ids.extend(self._encode_chunk(chunk))
         return ids
 
     def unknown_chars(self, text: str) -> list[str]:
@@ -4961,12 +5534,14 @@ class BPETokenizer:
             d["byte_order"] = self.byte_order
         if self.special_tokens:
             d["special_tokens"] = self.special_tokens
+        if self.normalize:
+            d["normalize"] = self.normalize
         return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "BPETokenizer":
         return cls(d["merges"], d.get("pattern", SPLIT_PATTERN), d.get("byte_order"),
-                   d.get("special_tokens"))
+                   d.get("special_tokens"), d.get("normalize"))
 
 
 # ==== tinygpt/chat_template.py ====
@@ -5008,6 +5583,35 @@ def prompt_text(question: str, context: str = "") -> str:
 def conversation_text(turns: list[tuple[str, str]], question: str) -> str:
     """Several turns: earlier (question, answer) pairs, then the new question."""
     return "".join(prompt_text(q) + a.strip() + "\n" for q, a in turns) + prompt_text(question)
+
+
+# ---------------------------------------------------------------------------
+# Lesson 9: ChatML, the layout Qwen (and many open models) were fine-tuned on.
+# <|im_start|> and <|im_end|> ("im" = input message) are special tokens, one
+# id each (151644 and 151645). A "system" message at the top gives standing
+# instructions:
+#
+#     <|im_start|>system
+#     You are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>
+#     <|im_start|>user
+#     What is the capital of France?<|im_end|>
+#     <|im_start|>assistant
+#     The capital of France is Paris.<|im_end|>
+#
+# The model ends its answer with <|im_end|>, which tells the app to stop.
+# ---------------------------------------------------------------------------
+
+def chatml_message(role: str, text: str) -> str:
+    return f"<|im_start|>{role}\n{text.strip()}<|im_end|>\n"
+
+
+def chatml_text(turns: list[tuple[str, str]], question: str, system: str) -> str:
+    """The system message, earlier (question, answer) pairs, the new question,
+    and the start of the assistant's turn for the model to carry on."""
+    text = chatml_message("system", system)
+    for q, a in turns:
+        text += chatml_message("user", q) + chatml_message("assistant", a)
+    return text + chatml_message("user", question) + "<|im_start|>assistant\n"
 
 
 def encode_example(tok, question: str, context: str, answer: str, eot: int) -> tuple[list[int], list[int]]:
@@ -5100,17 +5704,40 @@ def join_pieces(path: str | Path) -> bool:
     return True
 
 
-def load_checkpoint(path: str | Path, device: str = "cpu"):
-    """Returns (model, tokenizer, checkpoint_dict). The model is in eval mode."""
+def _in_memory(obj):
+    if isinstance(obj, torch.Tensor):
+        return obj.clone()
+    if isinstance(obj, dict):
+        return {key: _in_memory(value) for key, value in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return type(obj)(_in_memory(value) for value in obj)
+    return obj
+
+
+def load_checkpoint(path: str | Path, device: str = "cpu", dtype: torch.dtype | None = None):
+    """Returns (model, tokenizer, checkpoint_dict). The model is in eval mode.
+    dtype=torch.bfloat16 keeps each number in 2 bytes instead of 4: half the
+    memory, for big models like Qwen (lesson 9). Default: float32."""
     path = Path(path)
     if not path.exists() and pieces_of(path):
         print(f"(first time: putting {path} together from its pieces in trained/{path.stem}/)",
               file=sys.stderr, flush=True)
         join_pieces(path)
-    ckpt = torch.load(path, map_location=device, weights_only=True)
-    model = GPT(GPTConfig(**ckpt["config"]))
-    model.load_state_dict(ckpt["model"])
-    model.to(device).eval()
+    # mmap: read the numbers straight from the file as they're needed, rather
+    # than loading a second copy of a big model into memory first.
+    ckpt = torch.load(path, map_location=device, weights_only=True, mmap=True)
+    previous = torch.get_default_dtype()
+    torch.set_default_dtype(dtype or torch.float32)   # build the model in that size of number
+    try:
+        model = GPT(GPTConfig(**ckpt["config"]), random_init=False)
+    finally:
+        torch.set_default_dtype(previous)
+    model.load_state_dict(ckpt.pop("model"))   # copy in, then let go of the file's copy
+    model.to(device=device, dtype=dtype or torch.float32).eval()
+    # Copy anything else (the optimizer's state) out of the file too, so the
+    # file is released: train.py --resume saves over it, and Windows won't
+    # replace a file that is still mapped into memory.
+    ckpt = {key: _in_memory(value) for key, value in ckpt.items()}
     tokenizer = tokenizer_from_dict(ckpt["tokenizer"])
     return model, tokenizer, ckpt
 
@@ -5366,6 +5993,9 @@ The defaults build GPT-2's design (2019). Later lessons add switches:
   lesson 6, GPT-2's own weights: tied embeddings and the tanh GELU, so
             OpenAI's released model loads into this exact code
   lesson 8, mixture of experts: many small MLPs and a router (MoE)
+  lesson 9, a modern chat model's own weights: biases on q/k/v only, a
+            slower RoPE, a wider SwiGLU and a repetition penalty, so
+            Qwen2.5 (2024) loads into this exact code
 """
 
 from __future__ import annotations
@@ -5404,6 +6034,10 @@ class GPTConfig:
     moe_top_k: int = 2
     moe_shared: int = 0        # 1 = also one expert that every token uses (DeepSeek, Kimi)
     moe_aux: float = 0.01      # weight of the load-balancing loss
+    # Lesson 9. Three numbers that Qwen2.5 sets differently from our defaults.
+    qkv_bias: bool = False     # a bias on the query/key/value layer even when bias=False
+    rope_base: float = 10000.0  # RoPE's slowest rotation; Qwen uses 1,000,000 for long texts
+    mlp_hidden: int = 0        # width of the MLP's hidden layer; 0 = the usual rule
 
     @classmethod
     def modern(cls, **kwargs) -> "GPTConfig":
@@ -5524,15 +6158,12 @@ class CausalSelfAttention(nn.Module):
         self.head_dim = cfg.n_embd // cfg.n_head
         # One matrix makes q, k and v for all heads at once. With GQA
         # (lesson 3) there are fewer key/value heads than query heads.
-        self.qkv = nn.Linear(cfg.n_embd, (cfg.n_head + 2 * self.n_kv_head) * self.head_dim, bias=cfg.bias)
+        self.qkv = nn.Linear(cfg.n_embd, (cfg.n_head + 2 * self.n_kv_head) * self.head_dim,
+                             bias=cfg.bias or cfg.qkv_bias)
         # After the heads are done, mix their outputs back together.
         self.proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
         self.attn_dropout = nn.Dropout(cfg.dropout)
         self.resid_dropout = nn.Dropout(cfg.dropout)
-        # Lower-triangular matrix of True: row i is allowed to see columns 0..i.
-        mask = torch.tril(torch.ones(cfg.block_size, cfg.block_size, dtype=torch.bool))
-        self.register_buffer("causal_mask", mask.view(1, 1, cfg.block_size, cfg.block_size),
-                             persistent=False)
 
     def forward(self, x: torch.Tensor, return_attention: bool = False,
                 rope: tuple | None = None, cache: KVCache | None = None):
@@ -5554,7 +6185,10 @@ class CausalSelfAttention(nn.Module):
         if nkv != nh:          # GQA: each key/value head serves a group of query heads
             k = k.repeat_interleave(nh // nkv, dim=1)
             v = v.repeat_interleave(nh // nkv, dim=1)
-        visible = self.causal_mask[:, :, start: start + T, : k.size(2)]  # who may see whom
+        # Who may see whom: True where the query token (row) may look at the
+        # key token (column). Row i is the token at position start + i, so it
+        # sees keys 0 .. start + i: a lower-triangular grid, shifted by start.
+        visible = torch.ones(T, k.size(2), dtype=torch.bool, device=x.device).tril(diagonal=start)
 
         if not return_attention:
             # Fast path: PyTorch's fused kernel computes exactly steps 3-6
@@ -5604,7 +6238,7 @@ class MLP(nn.Module):
 
     def __init__(self, cfg: GPTConfig, hidden: int | None = None):
         super().__init__()
-        hidden = hidden or 4 * cfg.n_embd
+        hidden = hidden or cfg.mlp_hidden or 4 * cfg.n_embd
         self.up = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.down = nn.Linear(hidden, cfg.n_embd, bias=cfg.bias)
         self.dropout = nn.Dropout(cfg.dropout)
@@ -5630,7 +6264,7 @@ class SwiGLU(nn.Module):
 
     def __init__(self, cfg: GPTConfig, hidden: int | None = None):
         super().__init__()
-        hidden = hidden or swiglu_width(cfg.n_embd)
+        hidden = hidden or cfg.mlp_hidden or swiglu_width(cfg.n_embd)
         self.gate = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.up = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.down = nn.Linear(hidden, cfg.n_embd, bias=cfg.bias)
@@ -5728,7 +6362,7 @@ class Block(nn.Module):
 class GPT(nn.Module):
     """The whole model: embeddings -> n_layer blocks -> scores for the next token."""
 
-    def __init__(self, cfg: GPTConfig):
+    def __init__(self, cfg: GPTConfig, random_init: bool = True):
         super().__init__()
         self.cfg = cfg
         # A lookup table: token id -> vector of n_embd learned numbers.
@@ -5736,7 +6370,7 @@ class GPT(nn.Module):
         if cfg.pos == "rope":
             # Lesson 3: no position table. Positions are applied inside
             # attention, by rotating queries and keys (see rope_tables).
-            cos, sin = rope_tables(cfg.n_embd // cfg.n_head, cfg.block_size)
+            cos, sin = rope_tables(cfg.n_embd // cfg.n_head, cfg.block_size, cfg.rope_base)
             self.register_buffer("rope_cos", cos, persistent=False)
             self.register_buffer("rope_sin", sin, persistent=False)
         else:
@@ -5752,6 +6386,8 @@ class GPT(nn.Module):
         if cfg.tie_embeddings:  # lesson 6: the same weights in and out
             self.lm_head.weight = self.tok_emb.weight
 
+        if not random_init:  # weights about to be loaded from a file: skip the dice rolls
+            return
         self.apply(self._init_weights)
         # GPT-2 trick: shrink the layers that write into the residual stream,
         # so the stream doesn't grow too large as blocks are stacked.
@@ -5831,7 +6467,7 @@ class GPT(nn.Module):
     @torch.no_grad()
     def generate(self, idx: torch.Tensor, max_new_tokens: int,
                  temperature: float = 1.0, top_k: int | None = None, use_cache: bool = True,
-                 top_p: float | None = None):
+                 top_p: float | None = None, repetition_penalty: float = 1.0):
         """
         Write text one token at a time. Yields each new token id as soon as
         it is chosen, so callers can print it immediately.
@@ -5844,6 +6480,10 @@ class GPT(nn.Module):
 
         With use_cache (lesson 4), step 1 runs only the newest token: the
         keys and values of all earlier tokens are kept in a KVCache.
+
+        repetition_penalty > 1 (lesson 9) makes every token that is already
+        in the text a little less likely, so a small model doesn't get stuck
+        saying the same thing again and again.
         """
         block = self.cfg.block_size
         caches = None
@@ -5859,7 +6499,10 @@ class GPT(nn.Module):
             else:
                 # Every later step: only the newest token goes through the model.
                 logits, _, _ = self(idx[:, -1:], caches=caches)
-            next_id = sample_next(logits[:, -1, :], temperature, top_k, top_p)
+            scores = logits[:, -1, :]
+            if repetition_penalty != 1.0:
+                scores = penalize_repeats(scores, idx, repetition_penalty)
+            next_id = sample_next(scores, temperature, top_k, top_p)
             idx = torch.cat([idx, next_id], dim=1)
             yield int(next_id[0, 0])
             if caches is not None and caches[0].length >= block:
@@ -5868,6 +6511,20 @@ class GPT(nn.Module):
                 # (one slower step now and then, instead of every step).
                 caches = [KVCache() for _ in self.blocks]
                 self(idx[:, -(block * 3 // 4) - 1: -1], caches=caches)
+
+
+def penalize_repeats(logits: torch.Tensor, idx: torch.Tensor, penalty: float) -> torch.Tensor:
+    """
+    LESSON 9. Make the tokens already in the text less likely.
+
+    A token's score is divided by the penalty if it is positive and
+    multiplied by it if it is negative, so it always moves down. Every token
+    that appears anywhere in idx gets this once, however often it appears
+    (the rule from the CTRL paper, which Hugging Face uses too).
+    """
+    seen = logits.gather(-1, idx)
+    seen = torch.where(seen > 0, seen / penalty, seen * penalty)
+    return logits.scatter(-1, idx, seen)
 
 
 def next_token_probs(logits: torch.Tensor, temperature: float = 1.0,
@@ -5903,6 +6560,184 @@ def sample_next(logits: torch.Tensor, temperature: float = 1.0,
         return logits.argmax(dim=-1, keepdim=True)
     probs = next_token_probs(logits, temperature, top_k, top_p)
     return torch.multinomial(probs, num_samples=1)
+
+
+# ==== tinygpt/qwen.py ====
+"""
+LESSON 9. Load a modern chat model, Qwen2.5-Instruct (2024), into tinygpt's own GPT class.
+
+GPT-2 (lesson 6) is the 2019 design. Qwen2.5 is the 2024 one, from Alibaba,
+and it is built from the parts of lesson 3: RMSNorm, SwiGLU, RoPE and
+grouped-query attention (14 query heads share 2 key/value heads). The
+0.5B version has 24 blocks, width 896, and 151,936 tokens, i.e. 494 million
+parameters. It read 18 trillion tokens of text, then was fine-tuned on
+conversations, the way we fine-tuned GPT-2 in lesson 7.
+
+Three settings had to be added to tinygpt for it (see model.py):
+    qkv_bias=True        Qwen keeps a bias on the query/key/value layer only
+    rope_base=1e6        its slowest rotation is 100 times slower than ours,
+                         so positions far apart still look different
+    mlp_hidden=4864      its SwiGLU is 5.4 times wider than the model, not 8/3
+
+and two to the tokenizer (bpe.py): special tokens written in the text, like
+<|im_start|>, become one token, and text is normalised first (NFC).
+
+Everything else is renaming (WEIGHT_NAMES below), plus one trick for RoPE
+(rope_order below).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+import torch
+
+from .bpe import BPETokenizer
+from .gpt2 import bytes_to_unicode, read_safetensors
+from .model import GPT, GPTConfig
+
+DEFAULT_SYSTEM = "You are Qwen, created by Alibaba Cloud. You are a helpful assistant."
+
+# ---------------------------------------------------------------------------
+# 1. The tokenizer
+# ---------------------------------------------------------------------------
+# The same byte-level BPE as GPT-2's, with 151,387 merges instead of 50,000.
+# Its rule for cutting text into chunks is GPT-4's: a number is cut into
+# single digits ("2024" -> 2 0 2 4), and a word may take one symbol in front
+# of it. Qwen writes it as
+#     (?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+
+# where \p{L} means any letter and \p{N} any number, in any script: also
+# "é", "你", "½" and "Ⅻ". Python's re module has no \p{...}, so we list those
+# characters ourselves, from Python's table of every Unicode character.
+
+
+def unicode_class(kind: str) -> str:
+    """The characters of one Unicode kind ("L" letters, "N" numbers), as
+    ranges for a [...] in a regular expression."""
+    ranges, start = [], None
+    for cp in range(sys.maxunicode + 2):
+        inside = cp <= sys.maxunicode and unicodedata.category(chr(cp)).startswith(kind)
+        if inside and start is None:
+            start = cp
+        elif not inside and start is not None:
+            ranges.append(re.escape(chr(start)) + ("" if cp - 1 == start else "-" + re.escape(chr(cp - 1))))
+            start = None
+    return "".join(ranges)
+
+
+def qwen_split_pattern() -> str:
+    L, N = unicode_class("L"), unicode_class("N")
+    return (rf"(?i:'s|'t|'re|'ve|'m|'ll|'d)"
+            rf"|[^\r\n{L}{N}]?[{L}]+"          # a word, with one space or symbol in front
+            rf"|[{N}]"                          # each digit on its own
+            rf"| ?[^\s{L}{N}]+[\r\n]*"         # punctuation and symbols
+            rf"|\s*[\r\n]+"                    # line breaks
+            rf"|\s+(?!\S)|\s+")                 # spaces
+
+
+def qwen_tokenizer(folder: str | Path) -> BPETokenizer:
+    folder = Path(folder)
+    vocab = json.loads((folder / "vocab.json").read_text(encoding="utf-8"))  # token text -> id
+    stand_in_to_byte = {c: b for b, c in bytes_to_unicode().items()}
+    id_to_text = {i: t for t, i in vocab.items()}
+    byte_order = [stand_in_to_byte[id_to_text[i]] for i in range(256)]
+
+    lines = (folder / "merges.txt").read_text(encoding="utf-8").splitlines()
+    merges = []
+    for r, line in enumerate(l for l in lines if l and not l.startswith("#version")):
+        a, b = line.split(" ")
+        merges.append((vocab[a], vocab[b]))
+        assert vocab[a + b] == 256 + r, "Qwen's ids follow the merge order, like GPT-2's"
+
+    # <|endoftext|>, <|im_start|>, <|im_end|> and 19 more, numbered after the merges
+    config = json.loads((folder / "tokenizer_config.json").read_text(encoding="utf-8"))
+    special = {t["content"]: int(i) for i, t in config["added_tokens_decoder"].items()}
+    return BPETokenizer(merges, qwen_split_pattern(), byte_order, special, normalize="NFC")
+
+
+# ---------------------------------------------------------------------------
+# 2. The weights
+# ---------------------------------------------------------------------------
+
+# Qwen's name for each tinygpt weight ({i} = block number). Queries, keys and
+# values are three separate layers in Qwen and one in tinygpt (see load_qwen).
+WEIGHT_NAMES = {
+    "tok_emb.weight": "model.embed_tokens.weight",                     # [151936, 896]
+    "blocks.{i}.ln1.weight": "model.layers.{i}.input_layernorm.weight",
+    "blocks.{i}.attn.proj.weight": "model.layers.{i}.self_attn.o_proj.weight",
+    "blocks.{i}.ln2.weight": "model.layers.{i}.post_attention_layernorm.weight",
+    "blocks.{i}.mlp.gate.weight": "model.layers.{i}.mlp.gate_proj.weight",
+    "blocks.{i}.mlp.up.weight": "model.layers.{i}.mlp.up_proj.weight",
+    "blocks.{i}.mlp.down.weight": "model.layers.{i}.mlp.down_proj.weight",
+    "ln_f.weight": "model.norm.weight",
+}
+
+
+def qwen_config(folder: str | Path, block_size: int = 4096) -> GPTConfig:
+    """block_size: how much of the conversation the model sees. Qwen can take
+    32,768 tokens; 4,096 (about 3,000 words) is plenty for a laptop chat."""
+    hf = json.loads((Path(folder) / "config.json").read_text())
+    if "rope_theta" not in hf:   # newer files keep it under rope_parameters
+        hf["rope_theta"] = hf["rope_parameters"]["rope_theta"]
+    return GPTConfig(vocab_size=hf["vocab_size"], block_size=min(block_size, hf["max_position_embeddings"]),
+                     n_layer=hf["num_hidden_layers"], n_head=hf["num_attention_heads"],
+                     n_kv_head=hf["num_key_value_heads"], n_embd=hf["hidden_size"], dropout=0.0,
+                     norm="rmsnorm", mlp="swiglu", pos="rope", bias=False, qkv_bias=True,
+                     rope_base=hf["rope_theta"], mlp_hidden=hf["intermediate_size"],
+                     tie_embeddings=hf["tie_word_embeddings"])
+
+
+def rope_order(head_dim: int) -> torch.Tensor:
+    """
+    The RoPE trick. RoPE rotates the numbers of a query or key in pairs.
+    tinygpt pairs neighbours: (0, 1), (2, 3), ...      (as in Meta's first Llama code)
+    Qwen pairs the halves:    (0, 32), (1, 33), ...    (for a head of 64 numbers)
+    Both rotate pair i by the same angle, so we only have to move Qwen's rows
+    so that its pairs become neighbours: rows 0, 32, 1, 33, 2, 34, ...
+    Queries and keys move the same way, so their dot products don't change.
+    """
+    return torch.arange(head_dim).view(2, head_dim // 2).t().reshape(-1)
+
+
+def to_tinygpt(theirs: dict[str, torch.Tensor], cfg: GPTConfig) -> dict[str, torch.Tensor]:
+    """Qwen's weights, renamed and rearranged for tinygpt's GPT class."""
+    hd = cfg.n_embd // cfg.n_head
+    order = rope_order(hd)
+
+    def rope_rows(w: torch.Tensor, heads: int) -> torch.Tensor:
+        return w.view(heads, hd, *w.shape[1:])[:, order].reshape(w.shape)
+
+    ours = {}
+    for name, their_name in WEIGHT_NAMES.items():
+        for i in range(cfg.n_layer) if "{i}" in name else [None]:
+            ours[name.format(i=i)] = theirs[their_name.format(i=i)]
+    for i in range(cfg.n_layer):
+        attn = f"model.layers.{i}.self_attn."
+        for part in ("weight", "bias"):
+            q = rope_rows(theirs[attn + "q_proj." + part], cfg.n_head)
+            k = rope_rows(theirs[attn + "k_proj." + part], cfg.kv_heads)
+            v = theirs[attn + "v_proj." + part]
+            ours[f"blocks.{i}.attn.qkv.{part}"] = torch.cat([q, k, v])   # stacked: q, then k, then v
+    if cfg.tie_embeddings:
+        ours["lm_head.weight"] = ours["tok_emb.weight"]                 # the same table, in and out
+    else:
+        ours["lm_head.weight"] = theirs["lm_head.weight"]
+    return ours
+
+
+def load_qwen(folder: str | Path = "models/qwen2.5-0.5b-instruct",
+              block_size: int = 4096) -> tuple[GPT, BPETokenizer, dict]:
+    """Qwen as a tinygpt model (in eval mode), its tokenizer, and its weights as released (bfloat16)."""
+    folder = Path(folder)
+    cfg = qwen_config(folder, block_size)
+    weights = to_tinygpt(read_safetensors(folder / "model.safetensors"), cfg)
+    model = GPT(cfg)
+    model.load_state_dict(weights)
+    return model.eval(), qwen_tokenizer(folder), weights
 
 
 # ==== tinygpt/term.py ====

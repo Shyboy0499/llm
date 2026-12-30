@@ -38,6 +38,35 @@ def conversation_text(turns: list[tuple[str, str]], question: str) -> str:
     return "".join(prompt_text(q) + a.strip() + "\n" for q, a in turns) + prompt_text(question)
 
 
+# ---------------------------------------------------------------------------
+# Lesson 9: ChatML, the layout Qwen (and many open models) were fine-tuned on.
+# <|im_start|> and <|im_end|> ("im" = input message) are special tokens, one
+# id each (151644 and 151645). A "system" message at the top gives standing
+# instructions:
+#
+#     <|im_start|>system
+#     You are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>
+#     <|im_start|>user
+#     What is the capital of France?<|im_end|>
+#     <|im_start|>assistant
+#     The capital of France is Paris.<|im_end|>
+#
+# The model ends its answer with <|im_end|>, which tells the app to stop.
+# ---------------------------------------------------------------------------
+
+def chatml_message(role: str, text: str) -> str:
+    return f"<|im_start|>{role}\n{text.strip()}<|im_end|>\n"
+
+
+def chatml_text(turns: list[tuple[str, str]], question: str, system: str) -> str:
+    """The system message, earlier (question, answer) pairs, the new question,
+    and the start of the assistant's turn for the model to carry on."""
+    text = chatml_message("system", system)
+    for q, a in turns:
+        text += chatml_message("user", q) + chatml_message("assistant", a)
+    return text + chatml_message("user", question) + "<|im_start|>assistant\n"
+
+
 def encode_example(tok, question: str, context: str, answer: str, eot: int) -> tuple[list[int], list[int]]:
     """
     Token ids for one training example, and the targets to train on.

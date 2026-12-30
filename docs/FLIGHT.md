@@ -2,15 +2,15 @@
 
 Ten hours, no Wi-Fi, one laptop. Everything here runs offline: you talk to
 models, play against one, look inside them, train your own, break them on
-purpose and turn GPT-2 into an assistant. You need about 20 minutes of internet
-**before** you board.
+purpose, turn GPT-2 into an assistant and chat with a modern one. You need
+about 25 minutes of internet **before** you board.
 
 Each station gives a time and a battery cost. 🔋 means the model only reads or
 writes a little. 🔋🔋🔋 means training, with every core busy.
 
-- [Before you board](#before-you-board-with-internet-about-20-minutes)
+- [Before you board](#before-you-board-with-internet-about-25-minutes)
 - [A plan for the 10 hours](#a-plan-for-the-10-hours)
-- [The stations](#the-stations), 1 to 13
+- [The stations](#the-stations), 1 to 14
 - [Flight bingo](#flight-bingo)
 - [If something goes wrong](#if-something-goes-wrong)
 
@@ -28,7 +28,7 @@ something also says which ready-made model to try.
 
 ---
 
-## Before you board (with internet, about 20 minutes)
+## Before you board (with internet, about 25 minutes)
 
 **1. Get the code.**
 
@@ -71,9 +71,10 @@ Windows.
 python scripts/preflight.py
 ```
 
-The check does four things:
+The check does five things:
 
 - downloads the original GPT-2 (550 MB, station 10) and converts it to this repo's format;
+- downloads Qwen2.5, a modern chat assistant (1 GB, station 14), and converts it;
 - puts the ready-made GPT-2 assistant together from its pieces in `trained/gpt2-chat/` (station 11);
 - runs every tool once, offline, the way you will on the plane;
 - measures how fast your laptop trains.
@@ -96,9 +97,9 @@ Every tool, once, offline
 ```
 
 If it lists something to fix, see [If something goes wrong](#if-something-goes-wrong).
-If you're short of disk space, run `python scripts/preflight.py --no-gpt2`
-instead. Everything except station 10 and fine-tuning your own assistant in
-station 11 needs no download. On the
+If you're short of disk space, add `--no-gpt2` (skips stations 10 and
+fine-tuning in 11) or `--no-qwen` (skips station 14): everything else needs
+no download. With both downloads you need about 5 GB free. On the
 plane, `python scripts/preflight.py --check` re-runs the check without
 downloading anything.
 
@@ -142,9 +143,10 @@ Do the stations in any order, and skip whatever bores you. Here is one way to sp
 | 6:30 | [6 Train it on your own text](#6--train-it-on-your-own-text) | 🔋🔋🔋 |
 | 7:30 | [7 Tokens](#7--see-what-the-model-actually-reads), [8 Modern model](#8--the-modern-model), [9 KV cache](#9--the-kv-cache-race) | 🔋 |
 | 8:15 | [10 GPT-2](#10--gpt-2-offline), then [11 Make it an assistant](#11--make-gpt-2-an-assistant) | 🔋🔋🔋 |
-| 9:15 | [12 Mixture of experts](#12--mixture-of-experts), [13 Pages](#13--the-interactive-pages), then [bingo](#flight-bingo) | 🔋 |
+| 9:15 | [12 Mixture of experts](#12--mixture-of-experts), [13 Pages](#13--the-interactive-pages) | 🔋 |
+| 9:30 | [14 A modern assistant](#14--a-modern-assistant), then [bingo](#flight-bingo) | 🔋🔋 |
 
-**Only an hour awake?** Do stations 2, 4 and 5.
+**Only an hour awake?** Do stations 2, 4 and 5. **Just want to talk to an AI?** Station 14.
 
 ---
 
@@ -557,6 +559,46 @@ To read [the guide](GUIDE.md) and [the lessons](lessons/) with their
 pictures, open the folder in VS Code and press Cmd+Shift+V (or Ctrl+Shift+V)
 on a `.md` file.
 
+### 14 · A modern assistant
+
+⏱ as long as you like · 🔋🔋 while it writes · needs the pre-flight download
+
+Every station so far used a model small enough to train on a laptop. This one
+was trained by Alibaba on 18 trillion tokens: Qwen2.5-Instruct, 494 million
+numbers, released in 2024. It runs in this repo's own model code, the same
+`GPT` class you trained in station 4, with no internet:
+
+```bash
+python chat.py --ckpt checkpoints/qwen-chat.pt
+python chat.py --ckpt checkpoints/qwen-chat.pt --half    # half the memory; often faster
+```
+
+![A conversation with Qwen, offline](images/terminal_qwen_chat.png)
+
+Ask it anything: explain something, write Python, translate, plan your first
+day after landing. It remembers the conversation until you type `/reset`.
+`/system Always answer in French.` gives it standing instructions.
+
+It writes about 12-23 tokens a second on a 4-core laptop CPU, so a long answer takes
+half a minute. `/len 150` keeps answers shorter.
+
+**It is not always right.** It once worked out 17 × 23 as 357 (it's 391). It
+translated "Where is the train station?" as "Is the station sheltered?", and
+sometimes slips a Chinese word into an English answer. It knows nothing after
+2024, and it can't browse or open your files. Check anything that matters.
+
+**Smarter, if you downloaded it before the flight:** the 1.5B model (3 GB,
+`python scripts/download_qwen.py --size 1.5b && python scripts/convert_qwen.py --size 1.5b`)
+gets the arithmetic and the French right, at about half the speed:
+
+```bash
+python chat.py --ckpt checkpoints/qwen-chat-1.5b.pt --half
+```
+
+**Challenge:** ask GPT-2 chat (station 11) and Qwen the same five questions.
+Same kind of model, same code; the difference is what they read.
+([Lesson 9](lessons/09-modern-chat.md))
+
 ---
 
 ## Flight bingo
@@ -574,6 +616,8 @@ on a `.md` file.
 - [ ] Find the layer where GPT-2 first thinks of "Paris"
 - [ ] Get the fine-tuned GPT-2 to be confidently wrong
 - [ ] Find the expert in block 4 that takes the spaces
+- [ ] Catch Qwen getting a sum wrong, then the 1.5B model getting it right
+- [ ] Get Qwen to answer only in French (or any language you speak)
 - [ ] Explain "a loss of 1.63" to the person in the next seat
 
 ---
@@ -585,8 +629,10 @@ on a `.md` file.
 | `No module named 'torch'` | The environment isn't switched on: `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`) |
 | `python: command not found` | Try `python3` (macOS) or `py` (Windows) |
 | Boxes or `?` instead of bars | Use a modern terminal (Windows Terminal, iTerm2); `NO_COLOR=1` turns colours off |
-| Training is too slow, or the laptop is hot | `--preset tiny`, or `OMP_NUM_THREADS=2` (see [battery](#before-you-board-with-internet-about-20-minutes)) |
+| Training is too slow, or the laptop is hot | `--preset tiny`, or `OMP_NUM_THREADS=2` (see [battery](#before-you-board-with-internet-about-25-minutes)) |
 | `No model at checkpoints/gpt2.pt` | GPT-2 wasn't downloaded before the flight. Station 10 and fine-tuning in station 11 need it; everything else works, including `chat.py --ckpt checkpoints/gpt2-chat.pt` |
 | `sft.py` is killed, or out of memory | `python sft.py --batch-size 4` |
+| `No model at checkpoints/qwen-chat.pt` | Qwen wasn't downloaded before the flight (`--no-qwen`, or no disk space). Station 14 needs it; everything else works |
+| Qwen is slow, or the laptop runs out of memory | Add `--half`, close other apps, and use `/len 150` for shorter answers |
 | Training was stopped halfway | Run the same command with `--resume` to carry on |
 | Not sure what still works | `python scripts/preflight.py --check` (offline, about 2 minutes) |

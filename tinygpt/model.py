@@ -29,6 +29,9 @@ The defaults build GPT-2's design (2019). Later lessons add switches:
   lesson 6, GPT-2's own weights: tied embeddings and the tanh GELU, so
             OpenAI's released model loads into this exact code
   lesson 8, mixture of experts: many small MLPs and a router (MoE)
+  lesson 9, a modern chat model's own weights: biases on q/k/v only, a
+            slower RoPE, a wider SwiGLU and a repetition penalty, so
+            Qwen2.5 (2024) loads into this exact code
 """
 
 from __future__ import annotations
@@ -67,6 +70,10 @@ class GPTConfig:
     moe_top_k: int = 2
     moe_shared: int = 0        # 1 = also one expert that every token uses (DeepSeek, Kimi)
     moe_aux: float = 0.01      # weight of the load-balancing loss
+    # Lesson 9. Three numbers that Qwen2.5 sets differently from our defaults.
+    qkv_bias: bool = False     # a bias on the query/key/value layer even when bias=False
+    rope_base: float = 10000.0  # RoPE's slowest rotation; Qwen uses 1,000,000 for long texts
+    mlp_hidden: int = 0        # width of the MLP's hidden layer; 0 = the usual rule
 
     @classmethod
     def modern(cls, **kwargs) -> "GPTConfig":
@@ -187,15 +194,12 @@ class CausalSelfAttention(nn.Module):
         self.head_dim = cfg.n_embd // cfg.n_head
         # One matrix makes q, k and v for all heads at once. With GQA
         # (lesson 3) there are fewer key/value heads than query heads.
-        self.qkv = nn.Linear(cfg.n_embd, (cfg.n_head + 2 * self.n_kv_head) * self.head_dim, bias=cfg.bias)
+        self.qkv = nn.Linear(cfg.n_embd, (cfg.n_head + 2 * self.n_kv_head) * self.head_dim,
+                             bias=cfg.bias or cfg.qkv_bias)
         # After the heads are done, mix their outputs back together.
         self.proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
         self.attn_dropout = nn.Dropout(cfg.dropout)
         self.resid_dropout = nn.Dropout(cfg.dropout)
-        # Lower-triangular matrix of True: row i is allowed to see columns 0..i.
-        mask = torch.tril(torch.ones(cfg.block_size, cfg.block_size, dtype=torch.bool))
-        self.register_buffer("causal_mask", mask.view(1, 1, cfg.block_size, cfg.block_size),
-                             persistent=False)
 
     def forward(self, x: torch.Tensor, return_attention: bool = False,
                 rope: tuple | None = None, cache: KVCache | None = None):
@@ -217,7 +221,10 @@ class CausalSelfAttention(nn.Module):
         if nkv != nh:          # GQA: each key/value head serves a group of query heads
             k = k.repeat_interleave(nh // nkv, dim=1)
             v = v.repeat_interleave(nh // nkv, dim=1)
-        visible = self.causal_mask[:, :, start: start + T, : k.size(2)]  # who may see whom
+        # Who may see whom: True where the query token (row) may look at the
+        # key token (column). Row i is the token at position start + i, so it
+        # sees keys 0 .. start + i: a lower-triangular grid, shifted by start.
+        visible = torch.ones(T, k.size(2), dtype=torch.bool, device=x.device).tril(diagonal=start)
 
         if not return_attention:
             # Fast path: PyTorch's fused kernel computes exactly steps 3-6
@@ -267,7 +274,7 @@ class MLP(nn.Module):
 
     def __init__(self, cfg: GPTConfig, hidden: int | None = None):
         super().__init__()
-        hidden = hidden or 4 * cfg.n_embd
+        hidden = hidden or cfg.mlp_hidden or 4 * cfg.n_embd
         self.up = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.down = nn.Linear(hidden, cfg.n_embd, bias=cfg.bias)
         self.dropout = nn.Dropout(cfg.dropout)
@@ -293,7 +300,7 @@ class SwiGLU(nn.Module):
 
     def __init__(self, cfg: GPTConfig, hidden: int | None = None):
         super().__init__()
-        hidden = hidden or swiglu_width(cfg.n_embd)
+        hidden = hidden or cfg.mlp_hidden or swiglu_width(cfg.n_embd)
         self.gate = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.up = nn.Linear(cfg.n_embd, hidden, bias=cfg.bias)
         self.down = nn.Linear(hidden, cfg.n_embd, bias=cfg.bias)
@@ -391,7 +398,7 @@ class Block(nn.Module):
 class GPT(nn.Module):
     """The whole model: embeddings -> n_layer blocks -> scores for the next token."""
 
-    def __init__(self, cfg: GPTConfig):
+    def __init__(self, cfg: GPTConfig, random_init: bool = True):
         super().__init__()
         self.cfg = cfg
         # A lookup table: token id -> vector of n_embd learned numbers.
@@ -399,7 +406,7 @@ class GPT(nn.Module):
         if cfg.pos == "rope":
             # Lesson 3: no position table. Positions are applied inside
             # attention, by rotating queries and keys (see rope_tables).
-            cos, sin = rope_tables(cfg.n_embd // cfg.n_head, cfg.block_size)
+            cos, sin = rope_tables(cfg.n_embd // cfg.n_head, cfg.block_size, cfg.rope_base)
             self.register_buffer("rope_cos", cos, persistent=False)
             self.register_buffer("rope_sin", sin, persistent=False)
         else:
@@ -415,6 +422,8 @@ class GPT(nn.Module):
         if cfg.tie_embeddings:  # lesson 6: the same weights in and out
             self.lm_head.weight = self.tok_emb.weight
 
+        if not random_init:  # weights about to be loaded from a file: skip the dice rolls
+            return
         self.apply(self._init_weights)
         # GPT-2 trick: shrink the layers that write into the residual stream,
         # so the stream doesn't grow too large as blocks are stacked.
@@ -494,7 +503,7 @@ class GPT(nn.Module):
     @torch.no_grad()
     def generate(self, idx: torch.Tensor, max_new_tokens: int,
                  temperature: float = 1.0, top_k: int | None = None, use_cache: bool = True,
-                 top_p: float | None = None):
+                 top_p: float | None = None, repetition_penalty: float = 1.0):
         """
         Write text one token at a time. Yields each new token id as soon as
         it is chosen, so callers can print it immediately.
@@ -507,6 +516,10 @@ class GPT(nn.Module):
 
         With use_cache (lesson 4), step 1 runs only the newest token: the
         keys and values of all earlier tokens are kept in a KVCache.
+
+        repetition_penalty > 1 (lesson 9) makes every token that is already
+        in the text a little less likely, so a small model doesn't get stuck
+        saying the same thing again and again.
         """
         block = self.cfg.block_size
         caches = None
@@ -522,7 +535,10 @@ class GPT(nn.Module):
             else:
                 # Every later step: only the newest token goes through the model.
                 logits, _, _ = self(idx[:, -1:], caches=caches)
-            next_id = sample_next(logits[:, -1, :], temperature, top_k, top_p)
+            scores = logits[:, -1, :]
+            if repetition_penalty != 1.0:
+                scores = penalize_repeats(scores, idx, repetition_penalty)
+            next_id = sample_next(scores, temperature, top_k, top_p)
             idx = torch.cat([idx, next_id], dim=1)
             yield int(next_id[0, 0])
             if caches is not None and caches[0].length >= block:
@@ -531,6 +547,20 @@ class GPT(nn.Module):
                 # (one slower step now and then, instead of every step).
                 caches = [KVCache() for _ in self.blocks]
                 self(idx[:, -(block * 3 // 4) - 1: -1], caches=caches)
+
+
+def penalize_repeats(logits: torch.Tensor, idx: torch.Tensor, penalty: float) -> torch.Tensor:
+    """
+    LESSON 9. Make the tokens already in the text less likely.
+
+    A token's score is divided by the penalty if it is positive and
+    multiplied by it if it is negative, so it always moves down. Every token
+    that appears anywhere in idx gets this once, however often it appears
+    (the rule from the CTRL paper, which Hugging Face uses too).
+    """
+    seen = logits.gather(-1, idx)
+    seen = torch.where(seen > 0, seen / penalty, seen * penalty)
+    return logits.scatter(-1, idx, seen)
 
 
 def next_token_probs(logits: torch.Tensor, temperature: float = 1.0,
