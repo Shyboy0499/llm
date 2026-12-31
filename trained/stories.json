@@ -1,0 +1,139 @@
+{
+ "steps": [
+  0,
+  500,
+  1000,
+  1500,
+  2000,
+  2500,
+  3000,
+  3500,
+  4000,
+  4500,
+  5000,
+  5500,
+  6000,
+  6500,
+  7000,
+  7500,
+  8000,
+  8500,
+  9000,
+  9500,
+  10000
+ ],
+ "train": [
+  8.3728,
+  2.5742,
+  2.1951,
+  2.0736,
+  1.9521,
+  1.9027,
+  1.8472,
+  1.828,
+  1.7913,
+  1.7541,
+  1.736,
+  1.6957,
+  1.6741,
+  1.6546,
+  1.6202,
+  1.5962,
+  1.5514,
+  1.5997,
+  1.5668,
+  1.5599,
+  1.5625
+ ],
+ "val": [
+  8.3731,
+  2.5615,
+  2.2193,
+  2.0655,
+  1.9898,
+  1.8915,
+  1.8982,
+  1.8435,
+  1.8171,
+  1.7704,
+  1.7414,
+  1.7337,
+  1.7114,
+  1.6792,
+  1.6541,
+  1.6524,
+  1.6142,
+  1.6077,
+  1.5743,
+  1.5887,
+  1.577
+ ],
+ "samples": [
+  {
+   "step": 0,
+   "text": " familyulif track towel snow cast celery billboard9 whisp Mia sol bu teachirst deter wra wind hungrycient showed movedAre# fasterap field underst warm rich spotted pool Polly What -llayard runsbulangllow hats alol bath higher\ruch ter stay pretty lady stick dive movie ten bo stri eager whole"
+  },
+  {
+   "step": 1000,
+   "text": "Tim's friends were having fun. They played with the ball all day. They had so much fun. Then, something unexpected happened. The ball started to grow bigger! It turned and turned it into lots of toys! Tim and his friends laughed and played with the toys all day.\nBut then"
+  },
+  {
+   "step": 2000,
+   "text": "Mom came closer to them. She saw the boat cracked and the boat. She saw the boat and the water. She felt sad and lonely and so. She wanted to get closer to the boat. She saw that the fish was gone. She had a big piece of the boat and was very"
+  },
+  {
+   "step": 3000,
+   "text": "When the storm came, Tim told Lily the truth. He said, \"I dare you to go home now.\" Lily said, \"I will be back soon. Let's go home and play.\" They promised to meet again soon. And that's how Tim and Lily became best friends.\n\n"
+  },
+  {
+   "step": 4000,
+   "text": "But one day, the rat may not see the rat. It was hiding under a tree. The rat heard a noise. It looked out the window. Then, a big bird came. The bird wanted the rat food.\nThe rat flew to the bird and said, \"I will eat"
+  },
+  {
+   "step": 5000,
+   "text": "But then, they hear a loud noise. It is the tree. The tree. It has a big hole in the tree. Lily and Tom both try to climb it. But the tree is too tall, so they cannot get it. It falls from the tree.\nLily and Tom stop."
+  },
+  {
+   "step": 6000,
+   "text": "They picked up the pieces and started to make a nice picture. They put some paper on their walls and hung some colors. They made a long stack of pictures. They made a house. They used a box for the wall. They put the paper on the wall and some tape on the wall"
+  },
+  {
+   "step": 7000,
+   "text": "Tom and Sam played with the balls and threw them. They had fun. But then, they got bored. The balloon was not fun. It was slow and not fun. They could get wet and dirty.\nTom and Sam did not see the big hole. They just had to wait. The"
+  },
+  {
+   "step": 9000,
+   "text": "Bob was so happy. He could help people. From that day on, Bob and the people in the town were always happy. The town was full of people, and the people lived happily ever after.\n\nOnce upon a time, there was a little boy named Tim. Tim was very independent."
+  },
+  {
+   "step": 10000,
+   "text": "Lily saw her friend, Tim, on a bench. She went to him and said, \"Tim, I have a gift for you.\" Tim opened the gift, and a nice little girl came. She was happy and gave Lily a hug. Lily felt good because she helped her new friend.\n"
+  }
+ ],
+ "data": "data/downloads/stories-big.txt",
+ "tokenizer": "bpe",
+ "chars_per_token": 3.9689,
+ "val_per_char": [
+  2.1097,
+  0.6454,
+  0.5592,
+  0.5204,
+  0.5014,
+  0.4766,
+  0.4783,
+  0.4645,
+  0.4578,
+  0.4461,
+  0.4388,
+  0.4368,
+  0.4312,
+  0.4231,
+  0.4168,
+  0.4163,
+  0.4067,
+  0.4051,
+  0.3967,
+  0.4003,
+  0.3974
+ ]
+}

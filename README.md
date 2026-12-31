@@ -15,11 +15,13 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **`sft.py`**: fine-tune GPT-2 into an assistant that answers questions, on a CPU (lesson 7)
 - **`moe_lab.py`**: a mixture-of-experts model, coloured by which expert each token went to (lesson 8)
 - **Qwen2.5-Instruct**: a real modern chat assistant (Alibaba, 2024), running offline in this repo's own model code (lesson 9)
+- **`chat_app.py`**: a chat window in your browser, offline: answers stream in, 🔍 shows how sure the model was of every token (lesson 10)
+- **`teach.py`**: teach Qwen your own stuff with LoRA, from the answers you 👍 and ✏️ in the chat window (lesson 10)
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
 - **`docs/TRAINING.md`**: how to train your own model, line by line, for complete beginners
-- **`docs/FLIGHT.md`**: a 10-hour offline plan (for a flight): 14 hands-on stations, from games to breaking the model on purpose to a modern assistant
+- **`docs/FLIGHT.md`**: a 10-hour offline plan (for a flight): 15 hands-on stations, from games to breaking the model on purpose to teaching a modern assistant
 
 Trained models (in `checkpoints/`, trained on Shakespeare) are included, so
 everything works right after cloning.
@@ -49,6 +51,7 @@ connection, run the pre-flight check:
 
 ```bash
 python scripts/preflight.py     # fetches GPT-2 (lesson 6) and Qwen2.5 (lesson 9), runs every tool offline, times your laptop
+python chat_app.py              # then: the chat window, in your browser (works offline)
 ```
 
 Then follow [**docs/FLIGHT.md**](docs/FLIGHT.md), a plan for 10 hours on a plane:
@@ -57,7 +60,8 @@ Then follow [**docs/FLIGHT.md**](docs/FLIGHT.md), a plan for 10 hours on a plane
 - train your own and break it on purpose (with what happened when we did);
 - train it on your own text;
 - turn GPT-2 into an assistant;
-- chat with Qwen2.5, a modern assistant, with no internet.
+- chat with Qwen2.5, a modern assistant, with no internet, in your browser;
+- teach it your own stuff.
 
 ## What you'll see
 
@@ -132,11 +136,12 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | [7 · Base model to assistant](docs/lessons/07-sft.md) | supervised fine-tuning: GPT-2 learns to answer | `python sft.py --compare` · [interactive page](docs/explainer/sft.html) |
 | [8 · Mixture of experts](docs/lessons/08-moe.md) | a router and 8 experts per block, as in DeepSeek and Kimi | `python moe_lab.py` · [interactive page](docs/explainer/moe.html) |
 | [9 · A modern chat model](docs/lessons/09-modern-chat.md) | Qwen2.5-Instruct (0.5B or 1.5B) in our code: ChatML, special tokens, RoPE base, repetition penalty | `python chat.py --ckpt checkpoints/qwen-chat.pt` |
+| [10 · Your own chatbot](docs/lessons/10-your-chatbot.md) | a chat window in the browser; LoRA: teach Qwen from your 👍 and ✏️; 400 MB of stories and a model trained on them in the cloud | `python chat_app.py` · `python teach.py` |
 
 ## Train on anything
 
 New to the terminal? [docs/TRAINING.md](docs/TRAINING.md) walks through all of this one line at a time.
-Nothing to train on? [data/](data/README.md) has nine ready-made texts: books, addition sums (written four ways), and Python code.
+Nothing to train on? [data/](data/README.md) has ten ready-made texts: books, children's stories, addition sums (written four ways), and Python code.
 Don't want to wait? [trained/](trained/README.md) has a model already trained on each, and GPT-2 fine-tuned to answer questions.
 Everything in one printable file: [docs/handbook.pdf](docs/handbook.pdf).
 
@@ -169,6 +174,7 @@ tinygpt/
   gpt2.py          load OpenAI's GPT-2 weights and tokenizer (lesson 6)
   qwen.py          load Alibaba's Qwen2.5 weights and tokenizer (lesson 9)
   chat_template.py the conversation layouts (lessons 7, 9) and the answers-only loss mask (lesson 7)
+  lora.py          LoRA: train a small add-on next to a frozen model (lesson 10)
   data.py          text -> training batches
   checkpoint.py    save / load a trained model
   term.py          terminal drawing: heatmaps, bars, sparklines
@@ -181,6 +187,10 @@ kv_cache_race.py   generation with and without a KV cache (lesson 4)
 gpt2_lab.py        inside GPT-2: logit lens, facts, sampling strategies (lesson 6)
 sft.py             fine-tune GPT-2 on questions and answers (lesson 7)
 moe_lab.py         which expert each token goes to (lesson 8)
+chat_app.py        the chat window: python chat_app.py, then your browser (lesson 10)
+chat_app/          its page, one HTML file
+teach.py           teach Qwen from your 👍 / ✏️ chats or a Q:/A: file, with LoRA (lesson 10)
+my_chats/          your conversations from chat_app.py (private: not in git)
 scripts/           figures, the scaling experiment, data for the interactive pages, downloads,
                    preflight.py (get ready to work offline)
 docs/GUIDE.md      the guide (lesson 1)
@@ -188,7 +198,7 @@ docs/TRAINING.md   training, step by step, for complete beginners
 docs/FLIGHT.md     a 10-hour offline plan
 docs/lessons/      lessons 2 onward
 docs/explainer/    interactive pages (index.html, tokenizer.html, modern.html, kvcache.html, scaling.html, sft.html, moe.html; offline)
-data/              Tiny Shakespeare (public domain, 1.1 MB) and eight more texts to train on (data/README.md)
+data/              Tiny Shakespeare (public domain, 1.1 MB) and ten more texts to train on (data/README.md)
 checkpoints/       the lesson models: shakespeare.pt (lesson 1), -bpe (lesson 2), -modern (lesson 3),
                    -modern-moe8 (lesson 8), and your own training runs; gpt2.pt (lesson 6, downloaded)
                    and gpt2-chat.pt (lesson 7, glued from trained/gpt2-chat/) appear here (not in git),
@@ -211,9 +221,13 @@ the big models work:
 7. ✅ **From base model to assistant**: fine-tune on conversations (SFT) ([lesson](docs/lessons/07-sft.md))
 8. ✅ **Mixture of experts**: how DeepSeek and Kimi get 600B+ parameters but run only a few percent per token ([lesson](docs/lessons/08-moe.md))
 9. ✅ **A modern chat model**: run Qwen2.5-Instruct, trained on 18 trillion tokens, in *our* code, offline ([lesson](docs/lessons/09-modern-chat.md))
+10. ✅ **Your own chatbot**: a chat window, LoRA fine-tuning on your own feedback, and 364x more training data ([lesson](docs/lessons/10-your-chatbot.md))
 
 ## Credits
 
 Training text: Tiny Shakespeare, from Andrej Karpathy's char-rnn
 (public-domain Shakespeare). The model design follows GPT-2. nanoGPT is the
-classic reference implementation of this family.
+classic reference implementation of this family. The stories (lesson 10) are
+TinyStories by Ronen Eldan and Yuanzhi Li (Microsoft Research), under the
+CDLA-Sharing-1.0 licence; LoRA is from Hu et al. (Microsoft, 2021). The other
+texts and models are credited in [data/](data/README.md) and the lessons.

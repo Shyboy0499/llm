@@ -779,6 +779,133 @@ def chat_loop_svg():
     (IMAGES / "chat_loop.svg").write_text("\n".join(out))
     print("wrote", IMAGES / "chat_loop.svg")
 
+STORY_HOURS = 4.75   # 6955 + 6890 + 3252 seconds, from the three training logs
+
+
+def stories_figure(name: str = "stories"):
+    """The story model: 364x more text than Shakespeare, its loss, and what it wrote as it learned."""
+    import textwrap
+    h = json.loads((ROOT / "trained" / f"{name}.json").read_text())
+    fig = plt.figure(figsize=(11.5, 6.6))
+    grid = fig.add_gridspec(2, 2, height_ratios=[1, 0.62], width_ratios=[1, 1.3], hspace=0.42)
+    a = fig.add_subplot(grid[0, 0])
+    sizes = [1.1, 400]
+    a.barh(["Shakespeare\n(lessons 1-8)", "TinyStories\n(this lesson)"], sizes, color=[NEUTRAL, ORANGE], height=0.55)
+    a.invert_yaxis()
+    a.grid(axis="y", visible=False)
+    for y, v in enumerate(sizes):
+        a.text(v + 6, y, f"{v:g} MB" + (" (a bar too thin to see)" if v < 5 else ""), va="center", fontsize=11)
+    a.set_xlim(0, 470)
+    a.set_xlabel("text to learn from, MB")
+    a.set_title("364x more text", loc="left")
+
+    b = fig.add_subplot(grid[0, 1])
+    tokens = np.array(h["steps"]) * 32 * 256 / 1e6      # batch 32 x 256 tokens a step
+    b.plot(tokens, h["train"], color=BLUE, lw=1.8, label="training text")
+    b.plot(tokens, h["val"], color=ORANGE, lw=2.4, label="stories it never saw")
+    b.set_ylim(1.3, 3.2)
+    b.set_xlabel("tokens read, millions")
+    b.set_ylabel("loss per token")
+    last = h["val"][-1]
+    b.annotate(f"{last:.2f}: like choosing among {math.exp(last):.1f} tokens", (tokens[-1], last),
+               xytext=(-10, 34), textcoords="offset points", ha="right", fontsize=10,
+               arrowprops=dict(arrowstyle="-", color=AXIS))
+    b.text(tokens[1] + 1, 3.05, f"step 0: {h['val'][0]:.2f} (random: any of 4,096 tokens)", fontsize=9.5, color=INK2)
+    b.legend(frameon=False, loc="center right")
+    b.set_title(f"Loss while it trained ({STORY_HOURS} hours, 4-core CPU)", loc="left")
+
+    c = fig.add_subplot(grid[1, :])
+    c.axis("off")
+    c.set_xlim(0, 3)
+    c.set_ylim(0, 1)
+    picks = [h["samples"][0], h["samples"][1], h["samples"][-1]]
+    for k, sample in enumerate(picks):
+        x = k + 0.02
+        c.add_patch(plt.Rectangle((x, 0), 0.94, 0.9, color=[NEUTRAL, BLUE, ORANGE][k], alpha=0.1, lw=0))
+        c.text(x + 0.03, 0.83, f"what it wrote at step {sample['step']:,}", fontsize=10.5, fontweight="bold", va="top")
+        text = sample["text"].strip().replace("\n", " ")
+        body = textwrap.fill(text[:260].rsplit(" ", 1)[0] + " ...", 40)
+        c.text(x + 0.03, 0.7, body, fontsize=8.5, va="top", family="DejaVu Sans Mono", color=INK)
+    fig.subplots_adjust(left=0.1, right=0.98, top=0.93, bottom=0.03)
+    save(fig, "stories_training.png")
+
+
+# The answers to questions teach.py was NOT trained on, from our runs on
+# data/teach_example.txt (greedy decoding, so each run gives one answer).
+# Runs 1-3 used the first 14 questions of the file; runs 4-5 all 17.
+TEACH_RUNS = ["before\n(Qwen as downloaded)", "1. 8 passes", "2. 4 passes", "3. 8 passes\n+ rehearsal",
+              "4. + 3 more ways\nto ask its name", "5. learning rate\nhalved: the default"]
+TEACH_ROWS = [
+    ("What should I call you?", [
+        ("notyet", "Hello! As Qwen, I am an artificial intelligence language model created by Alibaba Cloud."),
+        ("good", "I'm Pip! A small assistant that runs offline on this laptop."),
+        ("half", "I'm Pip! My name is Qwen2.5-0.5B-Instruct."),
+        ("bad", "To call me, you could say \"Little Qwen2.5\" or simply \"LoRA\"."),
+        ("half", "I'm Pip! My name is Qwen2.5-0.5B-Instruct. Underneath I'm a small assistant ..."),
+        ("good", "You're Pip! I'm a small assistant that runs offline on this laptop.")]),
+    ("In which lesson do we build the KV cache?", [
+        ("bad", "When building a KVS (Key-Value Store), you typically need to choose between ..."),
+        ("good", "Lesson 4. The KV cache keeps the keys and values of earlier tokens, ..."),
+        ("bad", "Lesson 10: GPT-2 only keeps the tokenizers and their KV cache in memory."),
+        ("good", "Lesson 4. The KV cache keeps the keys and values of earlier tokens, ..."),
+        ("half", "Lesson 4. The KV cache builds the hash table and maintains the keys and values ..."),
+        ("good", "Lesson 4. The KV cache keeps the keys and values of earlier tokens, ...")]),
+    ("Can you work without the internet?", [
+        ("bad", "... I don't have physical presence or access to the internet like humans do. "
+                "Therefore, I cannot work without it."),
+        ("half", "No, I'm Pip! As Qwen2.5-0.5B-Instruct, I run entirely on this laptop with no internet."),
+        ("half", "No, I'm Pip! My name is Qwen2.5-0.5B-Instruct. I run entirely on this laptop ..."),
+        ("half", "No, I'm Pip, a small assistant that runs offline on this laptop. ..."),
+        ("half", "No. I run entirely on this laptop, with no internet at all, even on a plane. ..."),
+        ("good", "Yes, I run entirely on this laptop, so I work with no internet at all, even on a plane.")]),
+    ("What is the capital of France?\n(nothing to do with the lesson)", [
+        ("good", "The capital of France is Paris."),
+        ("half", "Paris. It's the capital of France, with 2.5 million people living in total."),
+        ("bad", "The capital of France is Paris, which was chosen as the main language for teaching ..."),
+        ("good", "The capital of France is Paris. It has been the seat of government ..."),
+        ("good", "The capital of France is Paris. It is the seat of government and administration ..."),
+        ("good", "The capital of France is Paris. It has been its largest city for over 500 years ...")]),
+    ("Give me two tips for sleeping on a plane.\n(nothing to do with the lesson)", [
+        ("half", "1. Use the airplane's air conditioning: Airplanes have high temperatures ..."),
+        ("none", "(not asked in this run)"),
+        ("bad", "1. Start with a good night and then learn a little bit more ... 2. Instruct a few "
+                "new things into the course ..."),
+        ("good", "1. **Create a Comfortable Sleep Environment** ... 2. **Practice Deep Breathing or Meditation**"),
+        ("bad", "1. **Naps with a Sidekick**: A plane is designed to work with its legs, ..."),
+        ("half", "1. **Stay Calm and Focus** ... 2. **Use the Plane as Your Bed** ...")]),
+]
+
+
+def teach_results_figure():
+    """What five teach.py runs said to questions they were never trained on."""
+    import textwrap
+    colours = {"good": "#d7f0df", "half": "#fff1c2", "bad": "#fbd9cf", "none": "#f2f2f2", "notyet": "#f2f2f2"}
+    marks = {"good": "right", "half": "partly", "bad": "wrong", "none": "", "notyet": "not taught yet"}
+    rows, cols = len(TEACH_ROWS), len(TEACH_RUNS)
+    fig, ax = plt.subplots(figsize=(15, 8.2))
+    ax.set_xlim(0, cols + 1.25)
+    ax.set_ylim(rows + 0.75, 0)
+    ax.axis("off")
+    for j, title in enumerate(TEACH_RUNS):
+        ax.text(1.25 + j + 0.5, 0.42, title, ha="center", va="center", fontsize=10.5, fontweight="bold",
+                color=ORANGE if j == cols - 1 else INK)
+    for i, (question, cells) in enumerate(TEACH_ROWS):
+        y = i + 0.75
+        ax.text(0.02, y + 0.45, textwrap.fill(question.split("\n")[0], 22), va="center", fontsize=10.5, fontweight="bold")
+        if "\n" in question:
+            ax.text(0.02, y + 0.72, question.split("\n")[1], va="center", fontsize=8.5, color=INK2)
+        for j, (kind, quote) in enumerate(cells):
+            x = 1.25 + j
+            ax.add_patch(plt.Rectangle((x + 0.03, y + 0.04), 0.94, 0.92, color=colours[kind], lw=0))
+            ax.text(x + 0.08, y + 0.14, marks[kind], fontsize=8.5, fontweight="bold", color=INK2, va="center")
+            ax.text(x + 0.08, y + 0.24, textwrap.fill(quote, 27), fontsize=7.6, va="top", color=INK)
+    ax.add_patch(plt.Rectangle((1.25 + cols - 1 + 0.01, 0.02), 0.98, rows + 0.71, fill=False, ec=ORANGE, lw=2))
+    fig.suptitle("Questions it was never taught: what each run of teach.py said", x=0.01, ha="left",
+                 fontsize=13, fontweight="bold")
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.01)
+    save(fig, "teach_results.png")
+
+
 def main():
     lessons = set(sys.argv[1:]) or {"2", "3", "4", "5", "8"}
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -803,6 +930,9 @@ def main():
     if "10" in lessons:
         lora_figure()
         chat_loop_svg()
+        teach_results_figure()
+        if (ROOT / "trained" / "stories.json").exists():
+            stories_figure()
     if "add" in lessons:
         addition_figure()
     if "4" in lessons:

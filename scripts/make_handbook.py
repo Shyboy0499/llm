@@ -1,7 +1,8 @@
 """
 Make docs/handbook.pdf: the quick start, the training guide, the texts, the
-ready-trained models, the flight plan and lesson 9 (the modern assistant), in
-one file you can read offline or print.
+ready-trained models, the flight plan, lesson 9 (the modern assistant) and
+lesson 10 (the chat window and teaching it), in one file you can read offline
+or print.
 
     python scripts/make_handbook.py
 
@@ -36,6 +37,7 @@ CHAPTERS = [
     ("trained/README.md", "trained", "Ready-trained models"),
     ("docs/FLIGHT.md", "flight", "A 10-hour flight"),
     ("docs/lessons/09-modern-chat.md", "lesson9", "Lesson 9: a modern chat model (Qwen2.5), in our code"),
+    ("docs/lessons/10-your-chatbot.md", "lesson10", "Lesson 10: your own chatbot: the chat window, teaching Qwen, more data"),
 ]
 BY_FILE = {f: anchor for f, anchor, _ in CHAPTERS}
 

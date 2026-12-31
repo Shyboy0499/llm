@@ -8,6 +8,9 @@ Your own training goes into `checkpoints/`, so it never overwrites these.
 
 ## Talk to them
 
+**All of them in one place:** `python chat_app.py` opens the chat window
+(lesson 10); the menu at the top lists every model here.
+
 **The books:** type the start of a sentence, press Enter, and the model carries on.
 
 ```
@@ -39,6 +42,12 @@ Then try the same with `trained/addition.pt`, which never learned to add.
 
 ```
 python chat.py --ckpt trained/python.pt --mode continue
+```
+
+**The story writer** (lesson 10): give it the start of a story.
+
+```
+python chat.py --ckpt trained/stories.pt --prompt "Once upon a time, a little dragon"
 ```
 
 **GPT-2 that answers questions** (lesson 7): type a question, press Enter.
@@ -119,6 +128,24 @@ Chat with the smallest and the biggest and hear the difference:
 python chat.py --ckpt trained/scaling-XS.pt
 python chat.py --ckpt trained/scaling-L.pt
 ```
+
+### Lesson 10: the story writer
+
+`stories.pt` learned from 400 MB of TinyStories, short stories that GPT-4
+wrote for Ronen Eldan and Yuanzhi Li (Microsoft Research, 2023) using only
+words a small child knows. 6 layers x 8 heads, width 256, the modern block
+(lesson 3) and BPE with 4,096 tokens (lesson 2): 6,843,648 numbers to learn.
+It trained for 10,000 steps (82 million tokens) in the cloud, 4.75 hours in
+three stretches of under 2 hours each, and reached a val loss of 1.58 per token
+(0.40 per character).
+
+```
+python chat.py --ckpt trained/stories.pt --prompt "Once upon a time, a little dragon"
+```
+
+The 400 MB isn't in the repo (`python scripts/download_stories.py` fetches it);
+`data/stories.txt` is 10 MB of the same stories. Its training log is in
+`logs/stories.log`.
 
 ### The big one: GPT-2 that answers questions
 

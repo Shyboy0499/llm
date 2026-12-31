@@ -75,6 +75,13 @@ python chat.py --ckpt checkpoints/python.pt --mode continue
 
 Type `def ` or `class ` and press Enter.
 
+**Children's stories** (BPE tokens and the modern block suit them best):
+
+```
+python train.py --data data/stories.txt --tokenizer bpe --vocab-size 4096 --arch modern --out checkpoints/my-stories.pt
+python chat.py --ckpt checkpoints/my-stories.pt --prompt "Once upon a time, a little dragon"
+```
+
 **Change the sums** (offline, a few seconds): `python scripts/make_data.py --digits 2`
 for easier ones, `--digits 4` for harder ones. It rewrites the four `addition`
 files and `python.txt`; with no options it writes them back the way they came.
@@ -239,6 +246,24 @@ and the voice right, and makes up the rest. The code model has learned what
 Python looks like (`def`, a docstring under it, `self.`, indents, `return`),
 not what it means; none of its code would run. Its loss is the lowest because
 code repeats itself: the same names come back again and again.
+
+### The stories
+
+The command above took 12 minutes on a 4-core CPU: 1.8 million numbers, 3,000
+steps, train loss 2.21, val loss 2.36. These are per BPE token, about 4
+characters, so they can't be set next to the books' losses, which are per
+character (per character it's 0.59). It writes English words and story
+phrases, but its sentences don't follow each other:
+
+```
+"What are you doing?" the boy asked.
+"I don't care for it, but I'm too small to get out." the boy said.
+She took the boy to the park and sat down to get a one.
+```
+
+`trained/stories.pt` is what the same text does at scale: 4 times the size,
+trained for 4.75 hours on 400 MB of these stories, val loss 1.58. It writes
+whole stories with a beginning, a problem and an end (lesson 10).
 
 ## Where the texts come from
 

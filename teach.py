@@ -40,7 +40,7 @@ import torch.nn.functional as F
 from sft import make_batch, show_examples
 from tinygpt import load_checkpoint, pick_device, save_checkpoint, term
 from tinygpt.chat_template import IGNORE, chatml_text, conversation_text
-from tinygpt.lora import add_lora, merge_lora
+from tinygpt.lora import add_lora, lora_layers, merge_lora
 
 ROOT = Path(__file__).resolve().parent
 # Questions that have nothing to do with the lesson, asked before and after to
@@ -65,7 +65,8 @@ def parse_args():
     p.add_argument("--qa", action="append", default=[], metavar="FILE", help="a file of Q:/A: pairs or .jsonl (repeatable)")
     p.add_argument("--epochs", type=int, default=8, help="how many times to read every example")
     p.add_argument("--batch-size", type=int, default=4)
-    p.add_argument("--lr", type=float, default=1e-3, help="peak learning rate (LoRA likes it higher than full fine-tuning)")
+    p.add_argument("--lr", type=float, default=5e-4,
+                   help="peak learning rate (10x lesson 7's: LoRA's few numbers need bigger steps)")
     p.add_argument("--rank", type=int, default=16, help="r: how many directions the change to each layer may use")
     p.add_argument("--alpha", type=float, default=32.0, help="the change is scaled by alpha / r")
     p.add_argument("--keep", type=int, default=8, metavar="N",
@@ -279,9 +280,10 @@ def main():
     trainable = sum(p.numel() for p in params)
     steps = args.epochs * math.ceil(len(examples) / args.batch_size)
     print(term.rule("training"))
-    print(f"  LoRA      rank {args.rank} on every qkv, proj, gate, up and down layer: {trainable:,} numbers train "
+    wrapped = list(dict.fromkeys(name for _, name, _ in lora_layers(model)))
+    print(f"  LoRA      rank {args.rank} on every {', '.join(wrapped[:-1])} and {wrapped[-1]} layer: {trainable:,} numbers train "
           f"({100 * trainable / model.num_params():.1f}% of the model); the rest is frozen")
-    print(f"  steps     {steps} ({args.epochs} passes over {len(examples)} examples: {taught_n} to learn, "
+    print(f"  steps     {steps} ({args.epochs} pass{'es' if args.epochs != 1 else ''} over {len(examples)} examples: {taught_n} to learn, "
           f"{len(examples) - taught_n} to keep; {args.batch_size} at a time), peak lr {args.lr}")
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.0)
     warmup = max(1, steps // 10)

@@ -1,0 +1,104 @@
+### stretch 1 of 3
+  learning 3840 BPE merges from 20,000,000 characters...
+  done in 3.4s. first merges: ␣t he ␣a ␣s ␣w ␣the nd ed ␣b ␣to   last: ␣message rosc ␣radish ␣rubber ␣cherry ␣Carl ␣wipe ␣costume
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/stories-big.txt  (90,708,652 train / 10,078,426 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.97 characters per token, e.g. ␣radish ␣rubber ␣cherry ␣Carl ␣wipe ␣costume
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 0->10000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/10000 │ train 8.373 │ val 8.373 │ per char 2.110 │                      like choosing among 4329.2 tokens │    16s
+  step   500/10000 │ train 2.574 │ val 2.561 │ per char 0.645 │ ████████████████████ like choosing among  13.0 tokens │   643s
+  step  1000/10000 │ train 2.195 │ val 2.219 │ per char 0.559 │ ████████████████████ like choosing among   9.2 tokens │  1263s
+    sample at step 1000:
+      Tim's friends were having fun. They played with the ball all day. They had so much fun. Then, something unexpected happened. The ball started to grow bigger! It turned and turned it into lots of toys! Tim and his friends laughed and played with the toys all day.
+      But then
+  step  1500/10000 │ train 2.074 │ val 2.066 │ per char 0.520 │ ████████████████████ like choosing among   7.9 tokens │  1952s
+  step  2000/10000 │ train 1.952 │ val 1.990 │ per char 0.501 │ ████████████████████ like choosing among   7.3 tokens │  2785s
+    sample at step 2000:
+      Mom came closer to them. She saw the boat cracked and the boat. She saw the boat and the water. She felt sad and lonely and so. She wanted to get closer to the boat. She saw that the fish was gone. She had a big piece of the boat and was very
+  step  2500/10000 │ train 1.903 │ val 1.891 │ per char 0.477 │ ████████████████████ like choosing among   6.6 tokens │  3567s
+  step  3000/10000 │ train 1.847 │ val 1.898 │ per char 0.478 │ ████████████████████ like choosing among   6.7 tokens │  4272s
+    sample at step 3000:
+      When the storm came, Tim told Lily the truth. He said, "I dare you to go home now." Lily said, "I will be back soon. Let's go home and play." They promised to meet again soon. And that's how Tim and Lily became best friends.
+  step  3500/10000 │ train 1.828 │ val 1.844 │ per char 0.464 │ ████████████████████ like choosing among   6.3 tokens │  5137s
+  step  4000/10000 │ train 1.791 │ val 1.817 │ per char 0.458 │ ████████████████████ like choosing among   6.2 tokens │  5809s
+    sample at step 4000:
+      But one day, the rat may not see the rat. It was hiding under a tree. The rat heard a noise. It looked out the window. Then, a big bird came. The bird wanted the rat food.
+      The rat flew to the bird and said, "I will eat
+  step  4500/10000 │ train 1.754 │ val 1.770 │ per char 0.446 │ ████████████████████ like choosing among   5.9 tokens │  6497s
+
+  stopped at step 4823, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▁▁▁▁▁▁▁▁▁  8.37 -> 1.77
+  saved to checkpoints/stories-cloud.pt  (6955s)
+  read 39,510,016 tokens, 5,681 per second; compute ≈ 6 × 6,843,648 params × tokens = 1.62e+15 FLOPs (233.3 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/stories-cloud.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/stories-cloud.pt   look inside it
+
+### stretch 2 of 3
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/stories-big.txt  (90,708,652 train / 10,078,426 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.97 characters per token, e.g. ␣radish ␣rubber ␣cherry ␣Carl ␣wipe ␣costume
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 4823->10000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step  5000/10000 │ train 1.736 │ val 1.741 │ per char 0.439 │ ████████████████████ like choosing among   5.7 tokens │   952s
+    sample at step 5000:
+      But then, they hear a loud noise. It is the tree. The tree. It has a big hole in the tree. Lily and Tom both try to climb it. But the tree is too tall, so they cannot get it. It falls from the tree.
+      Lily and Tom stop.
+  step  5500/10000 │ train 1.696 │ val 1.734 │ per char 0.437 │ ████████████████████ like choosing among   5.7 tokens │  2304s
+  step  6000/10000 │ train 1.674 │ val 1.711 │ per char 0.431 │ ████████████████████ like choosing among   5.5 tokens │  3222s
+    sample at step 6000:
+      They picked up the pieces and started to make a nice picture. They put some paper on their walls and hung some colors. They made a long stack of pictures. They made a house. They used a box for the wall. They put the paper on the wall and some tape on the wall
+  step  6500/10000 │ train 1.655 │ val 1.679 │ per char 0.423 │ ████████████████████ like choosing among   5.4 tokens │  4158s
+  step  7000/10000 │ train 1.620 │ val 1.654 │ per char 0.417 │ ████████████████████ like choosing among   5.2 tokens │  5062s
+    sample at step 7000:
+      Tom and Sam played with the balls and threw them. They had fun. But then, they got bored. The balloon was not fun. It was slow and not fun. They could get wet and dirty.
+      Tom and Sam did not see the big hole. They just had to wait. The
+  step  7500/10000 │ train 1.596 │ val 1.652 │ per char 0.416 │ ████████████████████ like choosing among   5.2 tokens │  5928s
+
+  stopped at step 8000, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  8.37 -> 1.65
+  saved to checkpoints/stories-cloud.pt  (6890s)
+  read 26,025,984 tokens, 3,777 per second; compute ≈ 6 × 6,843,648 params × tokens = 1.07e+15 FLOPs (155.1 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/stories-cloud.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/stories-cloud.pt   look inside it
+
+### stretch 3 of 3
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/stories-big.txt  (90,708,652 train / 10,078,426 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.97 characters per token, e.g. ␣radish ␣rubber ␣cherry ␣Carl ␣wipe ␣costume
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 8000->10000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step  8000/10000 │ train 1.551 │ val 1.614 │ per char 0.407 │ ████████████████████ like choosing among   5.0 tokens │    14s
+  step  8500/10000 │ train 1.600 │ val 1.608 │ per char 0.405 │ ████████████████████ like choosing among   5.0 tokens │  1448s
+  step  9000/10000 │ train 1.567 │ val 1.574 │ per char 0.397 │ ████████████████████ like choosing among   4.8 tokens │  2057s
+    sample at step 9000:
+      Bob was so happy. He could help people. From that day on, Bob and the people in the town were always happy. The town was full of people, and the people lived happily ever after.
+      
+      Once upon a time, there was a little boy named Tim. Tim was very independent.
+  step  9500/10000 │ train 1.560 │ val 1.589 │ per char 0.400 │ ████████████████████ like choosing among   4.9 tokens │  2670s
+  step 10000/10000 │ train 1.562 │ val 1.577 │ per char 0.397 │ ████████████████████ like choosing among   4.8 tokens │  3252s
+    sample at step 10000:
+      Lily saw her friend, Tim, on a bench. She went to him and said, "Tim, I have a gift for you." Tim opened the gift, and a nice little girl came. She was happy and gave Lily a hug. Lily felt good because she helped her new friend.
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  8.37 -> 1.58
+  saved to checkpoints/stories-cloud.pt  (3252s)
+  read 16,384,000 tokens, 5,038 per second; compute ≈ 6 × 6,843,648 params × tokens = 6.73e+14 FLOPs (206.9 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/stories-cloud.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/stories-cloud.pt   look inside it

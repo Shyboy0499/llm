@@ -99,8 +99,8 @@ def check_included():
     report(OK if len(texts) == len(names) else BAD, f"{len(texts)} practice texts to train on in data/",
            "see data/README.md" if len(texts) == len(names) else "missing: run git pull while online")
     models = sorted((ROOT / "trained").glob("*.pt"))
-    report(OK if len(models) >= 21 else BAD, f"{len(models)} ready-trained models in trained/",
-           "see trained/README.md" if len(models) >= 21 else "missing: run git pull while online")
+    report(OK if len(models) >= 22 else BAD, f"{len(models)} ready-trained models in trained/",
+           "see trained/README.md" if len(models) >= 22 else "missing: run git pull while online")
     sys.path.insert(0, str(ROOT))
     from tinygpt.checkpoint import join_pieces, pieces_of  # needs PyTorch, checked above
     chat = ROOT / "checkpoints" / "gpt2-chat.pt"

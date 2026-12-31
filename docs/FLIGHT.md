@@ -10,7 +10,7 @@ writes a little. 🔋🔋🔋 means training, with every core busy.
 
 - [Before you board](#before-you-board-with-internet-about-25-minutes)
 - [A plan for the 10 hours](#a-plan-for-the-10-hours)
-- [The stations](#the-stations), 1 to 14
+- [The stations](#the-stations), 1 to 15
 - [Flight bingo](#flight-bingo)
 - [If something goes wrong](#if-something-goes-wrong)
 
@@ -74,7 +74,7 @@ python scripts/preflight.py
 The check does five things:
 
 - downloads the original GPT-2 (550 MB, station 10) and converts it to this repo's format;
-- downloads Qwen2.5, a modern chat assistant (1 GB, station 14), and converts it;
+- downloads Qwen2.5, a modern chat assistant (1 GB, stations 14 and 15), and converts it;
 - puts the ready-made GPT-2 assistant together from its pieces in `trained/gpt2-chat/` (station 11);
 - runs every tool once, offline, the way you will on the plane;
 - measures how fast your laptop trains.
@@ -98,7 +98,7 @@ Every tool, once, offline
 
 If it lists something to fix, see [If something goes wrong](#if-something-goes-wrong).
 If you're short of disk space, add `--no-gpt2` (skips stations 10 and
-fine-tuning in 11) or `--no-qwen` (skips station 14): everything else needs
+fine-tuning in 11) or `--no-qwen` (skips stations 14 and 15): everything else needs
 no download. With both downloads you need about 5 GB free. On the
 plane, `python scripts/preflight.py --check` re-runs the check without
 downloading anything.
@@ -144,9 +144,9 @@ Do the stations in any order, and skip whatever bores you. Here is one way to sp
 | 7:30 | [7 Tokens](#7--see-what-the-model-actually-reads), [8 Modern model](#8--the-modern-model), [9 KV cache](#9--the-kv-cache-race) | 🔋 |
 | 8:15 | [10 GPT-2](#10--gpt-2-offline), then [11 Make it an assistant](#11--make-gpt-2-an-assistant) | 🔋🔋🔋 |
 | 9:15 | [12 Mixture of experts](#12--mixture-of-experts), [13 Pages](#13--the-interactive-pages) | 🔋 |
-| 9:30 | [14 A modern assistant](#14--a-modern-assistant), then [bingo](#flight-bingo) | 🔋🔋 |
+| 9:30 | [14 A modern assistant](#14--a-modern-assistant), [15 Your own chatbot](#15--your-own-chatbot), then [bingo](#flight-bingo) | 🔋🔋 |
 
-**Only an hour awake?** Do stations 2, 4 and 5. **Just want to talk to an AI?** Station 14.
+**Only an hour awake?** Do stations 2, 4 and 5. **Just want to talk to an AI?** Station 15 (or 14, in the terminal).
 
 ---
 
@@ -599,6 +599,54 @@ python chat.py --ckpt checkpoints/qwen-chat-1.5b.pt --half
 Same kind of model, same code; the difference is what they read.
 ([Lesson 9](lessons/09-modern-chat.md))
 
+### 15 · Your own chatbot
+
+⏱ 30 minutes · 🔋 to chat, 🔋🔋🔋 for the 10-15 minutes it learns · needs the pre-flight download
+
+The same Qwen as station 14, in a chat window like the big chat apps, still
+with no internet:
+
+```bash
+python chat_app.py
+```
+
+Your browser opens on `http://127.0.0.1:8765/`: an address that means "this
+laptop", which nothing outside the laptop can reach. Type, press Enter, and the
+answer streams in. The menu at the top switches model (GPT-2 chat, Shakespeare,
+the books, the stories); Ctrl+C in the terminal closes it.
+
+![The chat window, offline](images/app_answer.png)
+
+- **🔍** under an answer colours each token by how sure the model was. Point
+  at one to see what else it nearly wrote.
+- **👍** marks a good answer, **✏️** lets you write the answer you wanted.
+  Both become training data.
+
+Then teach it. Every chat is saved in `my_chats/` (only on your laptop: it's
+never uploaded):
+
+```bash
+python teach.py --show      # what it would learn from your 👍 and ✏️
+python teach.py             # learn them (10-15 minutes), then before-and-after answers
+python chat_app.py --ckpt checkpoints/qwen-mine.pt
+```
+
+No chats yet? `python teach.py --qa data/teach_example.txt --no-chats` teaches
+it a new name, Pip, and facts about this course. Afterwards, ask it "What
+should I call you?", which isn't in the file. Or write your own file of `Q:`
+and `A:` lines.
+
+**It won't learn everything perfectly**: 17 examples is very few, and some
+answers come out half right. [Lesson 10](lessons/10-your-chatbot.md) shows
+five ways we tried it and what went wrong each time.
+
+**Also new: a story writer**, trained in the cloud for hours on 400 MB of
+children's stories. Choose it in the chat window's menu, or:
+
+```bash
+python chat.py --ckpt trained/stories.pt --prompt "Once upon a time, a little dragon"
+```
+
 ---
 
 ## Flight bingo
@@ -618,6 +666,9 @@ Same kind of model, same code; the difference is what they read.
 - [ ] Find the expert in block 4 that takes the spaces
 - [ ] Catch Qwen getting a sum wrong, then the 1.5B model getting it right
 - [ ] Get Qwen to answer only in French (or any language you speak)
+- [ ] Find a token Qwen was less than 10% sure of (🔍 in the chat window)
+- [ ] Teach Qwen a fact, then get it right with a question worded differently
+- [ ] Get the story model to write a whole story with a beginning, a problem and an end
 - [ ] Explain "a loss of 1.63" to the person in the next seat
 
 ---
@@ -632,7 +683,10 @@ Same kind of model, same code; the difference is what they read.
 | Training is too slow, or the laptop is hot | `--preset tiny`, or `OMP_NUM_THREADS=2` (see [battery](#before-you-board-with-internet-about-25-minutes)) |
 | `No model at checkpoints/gpt2.pt` | GPT-2 wasn't downloaded before the flight. Station 10 and fine-tuning in station 11 need it; everything else works, including `chat.py --ckpt checkpoints/gpt2-chat.pt` |
 | `sft.py` is killed, or out of memory | `python sft.py --batch-size 4` |
-| `No model at checkpoints/qwen-chat.pt` | Qwen wasn't downloaded before the flight (`--no-qwen`, or no disk space). Station 14 needs it; everything else works |
+| `No model at checkpoints/qwen-chat.pt` | Qwen wasn't downloaded before the flight (`--no-qwen`, or no disk space). Stations 14 and 15 need it; everything else works, including the chat window with the other models |
 | Qwen is slow, or the laptop runs out of memory | Add `--half`, close other apps, and use `/len 150` for shorter answers |
+| `Port 8765 is busy` | The chat window is already open in another terminal: use that one, or `python chat_app.py --port 8766` |
+| The browser didn't open | Open `http://127.0.0.1:8765/` yourself; it works with no internet |
+| `teach.py` is killed, or out of memory | Close other apps, add `--half`, or `--batch-size 2` |
 | Training was stopped halfway | Run the same command with `--resume` to carry on |
 | Not sure what still works | `python scripts/preflight.py --check` (offline, about 2 minutes) |

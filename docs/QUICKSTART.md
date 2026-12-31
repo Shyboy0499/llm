@@ -78,7 +78,19 @@ python scripts/preflight.py --check
 
 ## 3. Talk to the AI
 
-You talk to every model with the same program, `chat.py`. Four ways:
+### The easiest way: a chat window
+
+```
+python chat_app.py
+```
+
+Your browser opens a chat page, like the big chat apps, but everything runs on
+your laptop with no internet. Type and press Enter; the answer appears word by
+word. The menu at the top switches between all the models below. Press 👍 on
+good answers and ✏️ to fix bad ones: `python teach.py` then teaches Qwen from
+them (lesson 10). Ctrl+C in the terminal closes it.
+
+**Or in the terminal:** you can also talk to every model with the same program, `chat.py`. Four ways:
 
 ### Qwen2.5: a real modern assistant
 
@@ -192,7 +204,7 @@ skip the waiting. A few to start with:
 | a code writer | `python chat.py --ckpt trained/python.pt --mode continue`, then type `def ` |
 | a tiny model vs a bigger one | `python chat.py --ckpt trained/scaling-XS.pt`, then `trained/scaling-L.pt` |
 
-The chapter "Ready-trained models" lists all 22.
+The chapter "Ready-trained models" lists all 23.
 
 ## 5. Train your own
 
@@ -215,7 +227,11 @@ step by step" walks through it one line at a time.
 | --- | --- |
 | check everything works | `python scripts/preflight.py --check` |
 | chat with Shakespeare | `python chat.py` |
+| a chat window in the browser | `python chat_app.py` |
 | ask a modern assistant anything | `python chat.py --ckpt checkpoints/qwen-chat.pt` |
+| teach Qwen my 👍 and ✏️ answers | `python teach.py`, then `python chat_app.py --ckpt checkpoints/qwen-mine.pt` |
+| teach Qwen from a file of questions | `python teach.py --qa data/teach_example.txt --no-chats` |
+| read a children's story it makes up | `python chat.py --ckpt trained/stories.pt --prompt "Once upon a time"` |
 | ask GPT-2 a question | `python chat.py --ckpt checkpoints/gpt2-chat.pt` |
 | have a model finish my sentence | `python chat.py --ckpt trained/wells.pt --mode continue` |
 | play "guess the next letter" | `python play.py` |
