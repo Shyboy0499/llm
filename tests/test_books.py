@@ -81,5 +81,35 @@ class TestTrainValData(unittest.TestCase):
             self.assertEqual(history["steps"], [0, 10, 20])
 
 
+class TestResume(unittest.TestCase):
+    def run_train(self, *extra):
+        subprocess.run([sys.executable, str(ROOT / "train.py"), "--preset", "tiny", "--eval-interval", "10",
+                        "--eval-iters", "2", "--warmup", "5", *extra], check=True, capture_output=True, cwd=ROOT)
+
+    def test_learning_rate_restarts_after_a_finished_run(self):
+        import argparse
+        import train
+        args = argparse.Namespace(lr=1e-3, warmup=10, max_iters=200, schedule_start=0)
+        self.assertAlmostEqual(train.learning_rate(199, args), 1e-4, delta=2e-6)   # the end of the curve
+        args = argparse.Namespace(lr=1e-3, warmup=10, max_iters=400, schedule_start=200)
+        self.assertAlmostEqual(train.learning_rate(200, args), 1e-4)              # warms up again from low
+        self.assertAlmostEqual(train.learning_rate(209, args), 1e-3)
+        self.assertAlmostEqual(train.learning_rate(399, args), 1e-4, delta=2e-6)
+
+    def test_resume_keeps_val_data_and_weight_decay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            train, val, out = Path(tmp, "a.txt"), Path(tmp, "b.txt"), Path(tmp, "m.pt")
+            train.write_text("the cat sat on the mat. " * 300)
+            val.write_text("the mat sat on the cat. " * 50)
+            self.run_train("--data", str(train), "--val-data", str(val), "--weight-decay", "0.03",
+                           "--max-iters", "20", "--out", str(out))
+            self.run_train("--data", str(train), "--resume", "--max-iters", "30", "--out", str(out))
+            ckpt = torch.load(out, weights_only=True)
+            self.assertEqual(ckpt["history"]["val_data"], str(val))
+            self.assertEqual(ckpt["history"]["schedule_start"], 20)       # the finished run got a new curve
+            self.assertEqual(ckpt["optimizer"]["param_groups"][0]["weight_decay"], 0.03)
+            self.assertEqual(ckpt["step"], 30)
+
+
 if __name__ == "__main__":
     unittest.main()

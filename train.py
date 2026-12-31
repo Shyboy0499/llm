@@ -77,7 +77,8 @@ def parse_args():
     p.add_argument("--batch-size", type=int)
     p.add_argument("--lr", type=float, help="peak learning rate")
     p.add_argument("--warmup", type=int, default=100, help="steps to ramp the learning rate up")
-    p.add_argument("--weight-decay", type=float, default=0.1)
+    p.add_argument("--weight-decay", type=float,
+                   help="pull weights toward zero (default 0.1; with --resume, the checkpoint's)")
     p.add_argument("--eval-interval", type=int, default=250, help="measure loss every N steps")
     p.add_argument("--eval-iters", type=int, default=40, help="batches averaged per measurement")
     p.add_argument("--sample-interval", type=int, default=500, help="print a text sample every N steps")
@@ -125,10 +126,15 @@ def build_tokenizer(text: str, args):
 
 
 def learning_rate(step: int, args) -> float:
-    """Warm up linearly, then glide down a cosine curve to 10% of the peak."""
+    """Warm up linearly, then glide down a cosine curve to 10% of the peak.
+    The curve starts at args.schedule_start: 0, unless --resume carries on a
+    run that had already finished its curve (then a new warm-up and curve
+    for the extra steps, instead of jumping from 10% back up mid-curve)."""
+    start = getattr(args, "schedule_start", 0)
+    step -= start
     if step < args.warmup:
         return args.lr * (step + 1) / args.warmup
-    progress = (step - args.warmup) / max(1, args.max_iters - args.warmup)
+    progress = (step - args.warmup) / max(1, args.max_iters - start - args.warmup)
     return args.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(progress, 1.0))))
 
 
@@ -238,15 +244,29 @@ def main():
     # Different random batches after a resume: with the same seed, every
     # stretch of a long run would replay the first stretch's batches.
     torch.manual_seed(args.seed + start_step)
+    # Where the learning-rate curve starts (see learning_rate). Carrying on a
+    # run that had already finished its curve starts a new one, with its own
+    # warm-up: otherwise the rate would jump from 10% straight back up.
+    args.schedule_start = history.get("schedule_start", 0)
+    finished = args.resume and start_step >= history.get("max_iters", float("inf"))
     if args.resume and args.max_iters <= start_step:
         args.max_iters = start_step + PRESETS[args.preset]["max_iters"]
-        print(term.dim(f"  checkpoint is at step {start_step}; training on to step {args.max_iters}"))
+        finished = True
+    if finished and args.max_iters > start_step:
+        args.schedule_start = start_step
+        print(term.dim(f"  checkpoint is at step {start_step}; training on to step {args.max_iters} "
+                       f"with a new warm-up and learning-rate curve for the extra steps"))
+    if args.resume and args.val_data is None and history.get("val_data"):
+        args.val_data = history["val_data"]           # keep testing on the file the run started with
+        print(term.dim(f"  testing on {args.val_data}, as the run did before"))
 
     history.setdefault("steps", [])
     history.setdefault("train", [])
     history.setdefault("val", [])
     history.setdefault("samples", [])
     history["data"] = args.data
+    history["max_iters"] = args.max_iters
+    history["schedule_start"] = args.schedule_start
     if args.val_data:
         history["val_data"] = args.val_data
 
@@ -265,9 +285,15 @@ def main():
     history["tokenizer"] = tokenizer.kind
     history["chars_per_token"] = round(chars_per_token, 4)
     history.setdefault("val_per_char", [])
+    resumed_decay = args.weight_decay
+    if args.weight_decay is None:
+        args.weight_decay = 0.1
     optimizer = make_optimizer(model, args)
     if ckpt and "optimizer" in ckpt:
-        optimizer.load_state_dict(ckpt["optimizer"])
+        optimizer.load_state_dict(ckpt["optimizer"])   # this also brings back the run's own weight decay...
+        if resumed_decay is not None:                  # ...unless --weight-decay asks for another one
+            optimizer.param_groups[0]["weight_decay"] = resumed_decay
+        args.weight_decay = optimizer.param_groups[0]["weight_decay"]
 
     print_header(model, tokenizer, args, device, len(train_data), len(val_data), start_step, chars_per_token)
     # Lesson 5: torch.compile returns a faster version of the same model
