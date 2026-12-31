@@ -30,7 +30,7 @@ import torch
 
 from tinygpt import GPT, BPETokenizer, CharTokenizer, GPTConfig, load_checkpoint, pick_device, save_checkpoint
 from tinygpt import term
-from tinygpt.data import encode_dataset, get_batch, load_text, split_text
+from tinygpt.data import encode_dataset, encode_in_pieces, get_batch, load_text, split_text
 
 # Model size and training length. Bigger = better text, slower training.
 PRESETS = {
@@ -44,6 +44,8 @@ PRESETS = {
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", default="data/shakespeare.txt", help="any UTF-8 text file")
+    p.add_argument("--val-data", help="test on this file instead of the last 10%% of --data "
+                                      "(then all of --data is learned from)")
     p.add_argument("--out", help="where to save the model (default: checkpoints/shakespeare.pt, "
                                  "shakespeare-bpe.pt with --tokenizer bpe, shakespeare-modern.pt with --arch modern)")
     p.add_argument("--preset", choices=PRESETS, default="small")
@@ -112,7 +114,7 @@ def build_tokenizer(text: str, args):
         return CharTokenizer.from_text(text)
     # Learn the merges from the training part only: the validation text must
     # stay unseen by every part of the pipeline, tokenizer included.
-    train_text = split_text(text)[0][: args.bpe_chars]
+    train_text = (text if args.val_data else split_text(text)[0])[: args.bpe_chars]
     print(term.dim(f"  learning {args.vocab_size - 256} BPE merges from {len(train_text):,} characters..."), flush=True)
     t0 = time.time()
     tokenizer = BPETokenizer.train(train_text, args.vocab_size)
@@ -233,6 +235,9 @@ def main():
         tokenizer = build_tokenizer(text, args)
         model = GPT(build_config(tokenizer, args)).to(device)
         history, start_step, ckpt = {}, 0, None
+    # Different random batches after a resume: with the same seed, every
+    # stretch of a long run would replay the first stretch's batches.
+    torch.manual_seed(args.seed + start_step)
     if args.resume and args.max_iters <= start_step:
         args.max_iters = start_step + PRESETS[args.preset]["max_iters"]
         print(term.dim(f"  checkpoint is at step {start_step}; training on to step {args.max_iters}"))
@@ -242,11 +247,21 @@ def main():
     history.setdefault("val", [])
     history.setdefault("samples", [])
     history["data"] = args.data
+    if args.val_data:
+        history["val_data"] = args.val_data
 
-    train_data, val_data = encode_dataset(text, tokenizer)
+    if args.val_data:
+        # A separate test file (e.g. other books than the ones learned from).
+        val_text = load_text(args.val_data)
+        if tokenizer.kind == "char" and tokenizer.unknown_chars(val_text):
+            raise SystemExit(f"--val-data has characters --data never uses: {tokenizer.unknown_chars(val_text)!r}")
+        train_data, val_data = encode_in_pieces(text, tokenizer), encode_in_pieces(val_text, tokenizer)
+    else:
+        train_data, val_data = encode_dataset(text, tokenizer)
+        val_text = split_text(text)[1]
     splits = {"train": train_data, "val": val_data}
     # How many characters one token covers on average (1.0 for a char model).
-    chars_per_token = len(split_text(text)[1]) / len(val_data)
+    chars_per_token = len(val_text) / len(val_data)
     history["tokenizer"] = tokenizer.kind
     history["chars_per_token"] = round(chars_per_token, 4)
     history.setdefault("val_per_char", [])

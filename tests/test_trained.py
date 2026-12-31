@@ -21,7 +21,14 @@ class TrainedModelsTest(unittest.TestCase):
                 model, tok, ckpt = load_checkpoint(path)
                 self.assertNotIn("optimizer", ckpt)            # kept small: weights only
                 data = ckpt["history"]["data"]
-                self.assertTrue((ROOT / data).exists(), f"{path.name} learned from {data}, which is missing")
+                if data.startswith("data/downloads/"):
+                    # Big downloaded texts aren't in git (stories-big.txt, books-big.txt):
+                    # the script that makes them must be, so a fresh clone can rebuild them.
+                    maker = {"stories-big.txt": "download_stories.py", "books-big.txt": "download_books.py"}
+                    self.assertIn(Path(data).name, maker, f"{path.name}: no script makes {data}")
+                    self.assertTrue((ROOT / "scripts" / maker[Path(data).name]).exists())
+                else:
+                    self.assertTrue((ROOT / data).exists(), f"{path.name} learned from {data}, which is missing")
                 self.assertEqual(model.cfg.vocab_size, tok.vocab_size)
 
     def test_gpt2_chat_pieces_are_all_here(self):
