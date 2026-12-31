@@ -23,3 +23,6 @@ models/
 data/downloads/*
 # ...except the fine-tuning examples (lesson 7, 13 MB), kept so they work offline
 !data/downloads/dolly-15k.jsonl
+
+# Your conversations from chat_app.py: private, never committed
+my_chats/

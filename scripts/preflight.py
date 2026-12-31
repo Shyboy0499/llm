@@ -17,13 +17,16 @@ what's ready. Then open docs/FLIGHT.md.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -91,7 +94,7 @@ def check_included():
         report(OK if path.exists() else BAD, f"checkpoints/{name}.pt",
                f"{path.stat().st_size / 1e6:.1f} MB" if path.exists() else "missing: is this the right branch?")
     names = ["wells", "frankenstein", "verne", "jekyll", "addition", "addition_padded",
-             "addition_backwards", "addition_padded_backwards", "python"]
+             "addition_backwards", "addition_padded_backwards", "python", "stories"]
     texts = [n for n in names if (ROOT / "data" / f"{n}.txt").exists()]
     report(OK if len(texts) == len(names) else BAD, f"{len(texts)} practice texts to train on in data/",
            "see data/README.md" if len(texts) == len(names) else "missing: run git pull while online")
@@ -199,9 +202,17 @@ def smoke_tests(tmp: Path) -> float | None:
     if (ROOT / "checkpoints" / "gpt2-chat.pt").exists():
         tests.append(("chat with the fine-tuned GPT-2", ["chat.py", "--ckpt", "checkpoints/gpt2-chat.pt",
                                                          "--prompt", "What is the capital of France?", "-n", "20"]))
+    if (ROOT / "trained" / "stories.pt").exists():
+        tests.append(("the story model (lesson 10)", ["chat.py", "--ckpt", "trained/stories.pt",
+                                                      "--prompt", "Once upon a time", "-n", "40"]))
+    if (ROOT / "checkpoints" / "qwen-chat.pt").exists():
+        tests.append(("teach.py --show (lesson 10)", ["teach.py", "--qa", "data/teach_example.txt",
+                                                      "--no-chats", "--show", "1"]))
     for what, cmd in tests:
         ok, out, t = run(cmd)
         report(OK if ok else BAD, what, human(t) if ok else last_line(out))
+    ok, note, t = smoke_chat_app()
+    report(OK if ok else BAD, "chat_app.py (the chat window, lesson 10)", note)
 
     # training, and how fast this computer is at it
     ok, out, t = run(["train.py", "--max-iters", "60", "--eval-interval", "1000", "--eval-iters", "5",
@@ -214,6 +225,42 @@ def smoke_tests(tmp: Path) -> float | None:
     else:
         report(BAD, "train.py (train from scratch)", last_line(out))
     return speed
+
+
+def smoke_chat_app() -> tuple[bool, str, float]:
+    """Start the chat window's server, ask it one thing the way the page does, close it."""
+    with socket.socket() as s:      # a free port
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    t0 = time.time()
+    proc = subprocess.Popen([PY, "chat_app.py", "--no-browser", "--port", str(port), "--ckpt", "checkpoints/shakespeare.pt"],
+                            cwd=ROOT, env=dict(os.environ, NO_COLOR="1", PYTHONIOENCODING="utf-8"),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    url = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(240):
+            if proc.poll() is not None:
+                return False, last_line(proc.stdout.read().decode("utf-8", "replace")), time.time() - t0
+            try:
+                urllib.request.urlopen(url + "/api/info", timeout=2).read()
+                break
+            except OSError:
+                time.sleep(0.5)
+        page = urllib.request.urlopen(url + "/", timeout=10).read()
+        ask = json.dumps({"messages": [{"role": "user", "content": "ROMEO:"}], "length": 30}).encode()
+        reply = urllib.request.urlopen(urllib.request.Request(url + "/api/chat", data=ask, method="POST"),
+                                       timeout=120).read().decode()
+        done = json.loads(reply.splitlines()[-1])
+        ok = b"tinygpt chat" in page and done.get("done") and done["tokens"] > 0
+        return bool(ok), f"page and answer work, {human(time.time() - t0)}" if ok else reply[-120:], time.time() - t0
+    except OSError as e:
+        return False, f"{e}", time.time() - t0
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
 
 def summary(speed: float | None):

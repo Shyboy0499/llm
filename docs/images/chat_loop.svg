@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 410" width="940" height="410" font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">
+<rect width="940" height="410" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<rect x="20" y="30" width="230" height="160" rx="12" fill="#257de0" fill-opacity="0.1" stroke="#257de0" stroke-width="2"/>
+<text x="36" y="58" font-size="15" font-weight="700" fill="#191919">The page (your browser)</text>
+<text x="36" y="82" font-size="12.5" fill="#666666">chat_app/page.html</text>
+<text x="36" y="101" font-size="12.5" fill="#666666">you type, press Enter</text>
+<text x="36" y="120" font-size="12.5" fill="#666666">👍 ✏️ 🔍 under answers</text>
+<text x="36" y="139" font-size="12.5" fill="#666666">one file, no internet</text>
+<rect x="355" y="30" width="230" height="160" rx="12" fill="#f47230" fill-opacity="0.1" stroke="#f47230" stroke-width="2"/>
+<text x="371" y="58" font-size="15" font-weight="700" fill="#191919">chat_app.py</text>
+<text x="371" y="82" font-size="12.5" fill="#666666">Python's own http.server</text>
+<text x="371" y="101" font-size="12.5" fill="#666666">on 127.0.0.1: only this</text>
+<text x="371" y="120" font-size="12.5" fill="#666666">computer can reach it</text>
+<text x="371" y="139" font-size="12.5" fill="#666666">saves chats as JSON</text>
+<rect x="690" y="30" width="230" height="160" rx="12" fill="#00b894" fill-opacity="0.1" stroke="#00b894" stroke-width="2"/>
+<text x="706" y="58" font-size="15" font-weight="700" fill="#191919">The model</text>
+<text x="706" y="82" font-size="12.5" fill="#666666">GPT.generate (lesson 1)</text>
+<text x="706" y="101" font-size="12.5" fill="#666666">with the KV cache (lesson 4)</text>
+<text x="706" y="120" font-size="12.5" fill="#666666">Qwen, GPT-2 chat, or</text>
+<text x="706" y="139" font-size="12.5" fill="#666666">any model in the repo</text>
+<line x1="250" y1="85" x2="355" y2="85" stroke="#666666" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="302.5" y="77" text-anchor="middle" font-size="11.5" fill="#191919">the chat</text>
+<line x1="355" y1="135" x2="250" y2="135" stroke="#666666" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="302.5" y="153" text-anchor="middle" font-size="11.5" fill="#191919">one token</text>
+<text x="302.5" y="167" text-anchor="middle" font-size="11.5" fill="#191919">at a time</text>
+<line x1="585" y1="85" x2="690" y2="85" stroke="#666666" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="637.5" y="77" text-anchor="middle" font-size="11.5" fill="#191919">prompt</text>
+<line x1="690" y1="135" x2="585" y2="135" stroke="#666666" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="637.5" y="153" text-anchor="middle" font-size="11.5" fill="#191919">each token +</text>
+<text x="637.5" y="167" text-anchor="middle" font-size="11.5" fill="#191919">its chances</text>
+<rect x="355" y="255" width="230" height="125" rx="12" fill="#9c9c9c" fill-opacity="0.1" stroke="#9c9c9c" stroke-width="2"/>
+<text x="371" y="283" font-size="15" font-weight="700" fill="#191919">my_chats/*.json</text>
+<text x="371" y="307" font-size="12.5" fill="#666666">every chat, on this laptop</text>
+<text x="371" y="326" font-size="12.5" fill="#666666">with your 👍 and ✏️ marks</text>
+<text x="371" y="345" font-size="12.5" fill="#666666">(never in git)</text>
+<rect x="690" y="255" width="230" height="125" rx="12" fill="#8e5bd6" fill-opacity="0.1" stroke="#8e5bd6" stroke-width="2"/>
+<text x="706" y="283" font-size="15" font-weight="700" fill="#191919">teach.py (LoRA)</text>
+<text x="706" y="307" font-size="12.5" fill="#666666">learns the answers you</text>
+<text x="706" y="326" font-size="12.5" fill="#666666">marked 👍 or corrected ✏️</text>
+<text x="706" y="345" font-size="12.5" fill="#666666">-> checkpoints/qwen-mine.pt</text>
+<line x1="470" y1="190" x2="470" y2="255" stroke="#666666" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="480" y="227" font-size="11.5" fill="#191919">saves</text>
+<line x1="585" y1="318" x2="690" y2="318" stroke="#666666" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="637.5" y="310" text-anchor="middle" font-size="11.5" fill="#191919">reads</text>
+<line x1="805" y1="255" x2="805" y2="190" stroke="#8e5bd6" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="6 4"/>
+<text x="815" y="220" font-size="12" fill="#8e5bd6" font-weight="700">load the new model</text>
+<text x="815" y="235" font-size="12" fill="#8e5bd6" font-weight="700">in the menu</text>
+<text x="20" y="245" font-size="13" fill="#191919" font-weight="700">The loop</text>
+<text x="20" y="270" font-size="12.5" fill="#666666">1. chat</text>
+<text x="20" y="290" font-size="12.5" fill="#666666">2. 👍 good answers,</text>
+<text x="38" y="310" font-size="12.5" fill="#666666">✏️ correct bad ones</text>
+<text x="20" y="330" font-size="12.5" fill="#666666">3. python teach.py</text>
+<text x="20" y="350" font-size="12.5" fill="#666666">4. chat with what it learned</text>
+</svg>

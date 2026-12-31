@@ -51,6 +51,8 @@ def parse_args():
     p.add_argument("--tokenizer", choices=["char", "bpe"], default="char",
                    help="one token per character, or byte-pair encoding (lesson 2)")
     p.add_argument("--vocab-size", type=int, default=1024, help="BPE vocabulary size (256 bytes + merges)")
+    p.add_argument("--bpe-chars", type=int, default=20_000_000,
+                   help="learn the BPE merges from at most this many characters (a big text's start is enough)")
     p.add_argument("--arch", choices=["gpt2", "modern"], default="gpt2",
                    help="GPT-2's block, or the modern one: RMSNorm, SwiGLU, RoPE, no biases (lesson 3)")
     p.add_argument("--norm", choices=["layernorm", "rmsnorm"], help="override one part of --arch")
@@ -110,7 +112,7 @@ def build_tokenizer(text: str, args):
         return CharTokenizer.from_text(text)
     # Learn the merges from the training part only: the validation text must
     # stay unseen by every part of the pipeline, tokenizer included.
-    train_text, _ = split_text(text)
+    train_text = split_text(text)[0][: args.bpe_chars]
     print(term.dim(f"  learning {args.vocab_size - 256} BPE merges from {len(train_text):,} characters..."), flush=True)
     t0 = time.time()
     tokenizer = BPETokenizer.train(train_text, args.vocab_size)

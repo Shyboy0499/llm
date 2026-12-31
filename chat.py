@@ -150,7 +150,8 @@ class Session:
                 self.turns.pop(0)  # forget the oldest exchange when the window is full
                 prompt = layout()
             sys.stdout.write(term.accent("assistant: "))
-            stop_text = None if self.template == "chatml" else "<|user|>"
+            # Stop where the model starts a new turn itself (<|user|> or <|assistant|>).
+            stop_text = None if self.template == "chatml" else "<|"
             reply = self.stream(prompt, stop_at_blank_line=False, stop_text=stop_text)
             self.turns.append((user_text, reply.strip()))
             print()

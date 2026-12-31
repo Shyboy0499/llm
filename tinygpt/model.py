@@ -503,10 +503,13 @@ class GPT(nn.Module):
     @torch.no_grad()
     def generate(self, idx: torch.Tensor, max_new_tokens: int,
                  temperature: float = 1.0, top_k: int | None = None, use_cache: bool = True,
-                 top_p: float | None = None, repetition_penalty: float = 1.0):
+                 top_p: float | None = None, repetition_penalty: float = 1.0, with_probs: bool = False):
         """
         Write text one token at a time. Yields each new token id as soon as
-        it is chosen, so callers can print it immediately.
+        it is chosen, so callers can print it immediately. With with_probs,
+        yields (id, probabilities): the model's own chance for every token
+        in the vocabulary, before temperature, top-k and top-p reshape them
+        (the chat window shows them, lesson 10).
 
         This loop is all that "generation" is, for every LLM:
             1. run the model on everything so far
@@ -540,7 +543,10 @@ class GPT(nn.Module):
                 scores = penalize_repeats(scores, idx, repetition_penalty)
             next_id = sample_next(scores, temperature, top_k, top_p)
             idx = torch.cat([idx, next_id], dim=1)
-            yield int(next_id[0, 0])
+            if with_probs:
+                yield int(next_id[0, 0]), F.softmax(scores.float(), dim=-1)[0]
+            else:
+                yield int(next_id[0, 0])
             if caches is not None and caches[0].length >= block:
                 # The window is full. Positions are baked into the cached keys,
                 # so start a fresh cache from the most recent 3/4 of the window

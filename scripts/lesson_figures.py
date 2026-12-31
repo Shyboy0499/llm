@@ -1,7 +1,7 @@
 """
-Figures for lessons 2-9 (docs/lessons/*.md), all from the real code and models.
+Figures for lessons 2-10 (docs/lessons/*.md), all from the real code and models.
 
-    python scripts/lesson_figures.py 2 3 4 5 8 9   # needs matplotlib
+    python scripts/lesson_figures.py 2 3 4 5 8 9 10   # needs matplotlib
     python scripts/lesson_figures.py add       # the adding experiment (data/README.md)
 
 Lesson 2 needs checkpoints/shakespeare-bpe.pt, lesson 3 needs
@@ -675,6 +675,110 @@ def rope_order_svg():
     print("wrote", IMAGES / "qwen_rope_order.svg")
 
 
+# ---------------------------------------------------------------- lesson 10
+
+def lora_figure():
+    """LoRA's shapes for one 896 x 896 layer, and the memory it saves on Qwen2.5-0.5B."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11.5, 4.3), gridspec_kw={"width_ratios": [1.35, 1]})
+    a.set_xlim(-60, 2200)
+    a.set_ylim(-300, 1060)
+    a.set_aspect("equal")
+    a.axis("off")
+    n, r = 896, 16
+    draw_r = 48        # r = 16 drawn 3x wider so it can be seen at all
+    a.add_patch(plt.Rectangle((0, 0), n, n, color=NEUTRAL, alpha=0.35))
+    a.text(n / 2, n / 2 + 40, "W", ha="center", va="center", fontsize=30, fontweight="bold", color=INK2)
+    a.text(n / 2, n / 2 - 70, "896 x 896, frozen", ha="center", va="center", fontsize=11, color=INK2)
+    a.text(n / 2, -90, "802,816 numbers", ha="center", fontsize=11, color=INK)
+    a.text(n + 70, n / 2, "+", ha="center", va="center", fontsize=28, color=INK)
+    bx = n + 170
+    a.add_patch(plt.Rectangle((bx, 0), draw_r, n, color=ORANGE))
+    a.text(bx + draw_r / 2, n + 40, "B", ha="center", fontsize=16, fontweight="bold", color=ORANGE)
+    a.text(bx + draw_r / 2, -90, "896 x 16", ha="center", fontsize=10, color=INK2)
+    a.text(bx + draw_r + 70, n / 2, "x", ha="center", va="center", fontsize=22, color=INK)
+    ax0 = bx + draw_r + 140
+    a.add_patch(plt.Rectangle((ax0, n - draw_r), n, draw_r, color=BLUE))
+    a.text(ax0 + n / 2, n + 40, "A", ha="center", fontsize=16, fontweight="bold", color=BLUE)
+    a.text(ax0 + n / 2, n - draw_r - 70, "16 x 896", ha="center", fontsize=10, color=INK2)
+    a.text(ax0 + n / 2, 420, "16 x (896 + 896)\n= 28,672 numbers train\n(3.6% of W)",
+           ha="center", va="center", fontsize=12, color=INK)
+    a.text(0, -190, "B starts at zero, so B x A = 0: before training, the model is exactly the original.",
+           fontsize=9.5, color=INK2)
+    a.text(0, -270, "(r = 16 is drawn 3x wider than true, so you can see it.)", fontsize=9.5, color=INK2)
+    a.set_title("One layer: learn a thin change B x A next to W", loc="left")
+
+    full = [1.98, 1.98, 3.95]     # float32 weights, gradients, AdamW's two averages (494M numbers)
+    lora = [1.98, 0.03, 0.06]     # frozen weights; 8.1M numbers of add-on, its gradients and AdamW state
+    names = ["fine-tune every number", "LoRA (rank 16)"]
+    bottom = np.zeros(2)
+    for i, (label, colour) in enumerate([("weights", NEUTRAL), ("gradients", ORANGE),
+                                         ("AdamW's 2 averages", BLUE)]):
+        vals = np.array([full[i], lora[i]])
+        b.bar(names, vals, bottom=bottom, color=colour, width=0.55, label=label)
+        bottom += vals
+    for x, total in enumerate(bottom):
+        b.text(x, total + 0.15, f"{total:.1f} GB", ha="center", fontsize=12, fontweight="bold")
+    b.set_ylim(0, 9.4)
+    b.set_ylabel("memory to train Qwen2.5-0.5B, GB")
+    b.grid(axis="x", visible=False)
+    b.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 0.8), fontsize=9.5)
+    b.set_title("What it saves (before activations)", loc="left")
+    b.text(1, 3.3, "8.1 million numbers train,\n1.6% of 494 million", ha="center", fontsize=10, color=INK2)
+    fig.tight_layout()
+    save(fig, "lora_shapes.png")
+
+
+def chat_loop_svg():
+    """chat_app.py and teach.py: the page, the server, the model, and the loop back."""
+    W, H = 940, 410
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+           'font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">',
+           f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
+           '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+           f'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{INK2}"/></marker></defs>']
+
+    def box(x, y, w, h, title, lines, colour):
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{colour}" fill-opacity="0.1" '
+                   f'stroke="{colour}" stroke-width="2"/>')
+        out.append(f'<text x="{x + 16}" y="{y + 28}" font-size="15" font-weight="700" fill="{INK}">{title}</text>')
+        for k, line in enumerate(lines):
+            out.append(f'<text x="{x + 16}" y="{y + 52 + 19 * k}" font-size="12.5" fill="{INK2}">{line}</text>')
+
+    def arrow(x1, y1, x2, y2, lines=(), above=True):
+        out.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{INK2}" stroke-width="1.8" marker-end="url(#a)"/>')
+        for k, line in enumerate(lines):
+            y = y1 - 8 - 14 * (len(lines) - 1 - k) if above else y1 + 18 + 14 * k
+            out.append(f'<text x="{(x1 + x2) / 2}" y="{y}" text-anchor="middle" font-size="11.5" fill="{INK}">{line}</text>')
+
+    box(20, 30, 230, 160, "The page (your browser)", ["chat_app/page.html", "you type, press Enter",
+                                                       "👍 ✏️ 🔍 under answers", "one file, no internet"], BLUE)
+    box(355, 30, 230, 160, "chat_app.py", ["Python's own http.server", "on 127.0.0.1: only this", "computer can reach it",
+                                            "saves chats as JSON"], ORANGE)
+    box(690, 30, 230, 160, "The model", ["GPT.generate (lesson 1)", "with the KV cache (lesson 4)",
+                                          "Qwen, GPT-2 chat, or", "any model in the repo"], AQUA)
+    arrow(250, 85, 355, 85, ["the chat"])
+    arrow(355, 135, 250, 135, ["one token", "at a time"], above=False)
+    arrow(585, 85, 690, 85, ["prompt"])
+    arrow(690, 135, 585, 135, ["each token +", "its chances"], above=False)
+    box(355, 255, 230, 125, "my_chats/*.json", ["every chat, on this laptop", "with your 👍 and ✏️ marks", "(never in git)"], NEUTRAL)
+    box(690, 255, 230, 125, "teach.py (LoRA)", ["learns the answers you", "marked 👍 or corrected ✏️",
+                                                 "-> checkpoints/qwen-mine.pt"], PURPLE)
+    out.append(f'<line x1="470" y1="190" x2="470" y2="255" stroke="{INK2}" stroke-width="1.8" marker-end="url(#a)"/>')
+    out.append(f'<text x="480" y="227" font-size="11.5" fill="{INK}">saves</text>')
+    arrow(585, 318, 690, 318, ["reads"])
+    out.append(f'<line x1="805" y1="255" x2="805" y2="190" stroke="{PURPLE}" stroke-width="2.2" '
+               'marker-end="url(#a)" stroke-dasharray="6 4"/>')
+    out.append(f'<text x="815" y="220" font-size="12" fill="{PURPLE}" font-weight="700">load the new model</text>')
+    out.append(f'<text x="815" y="235" font-size="12" fill="{PURPLE}" font-weight="700">in the menu</text>')
+    out.append(f'<text x="20" y="245" font-size="13" fill="{INK}" font-weight="700">The loop</text>')
+    for k, line in enumerate(["1. chat", "2. 👍 good answers,", "    ✏️ correct bad ones", "3. python teach.py",
+                              "4. chat with what it learned"]):
+        indent = 38 if line.startswith(" ") else 20     # SVG drops leading spaces
+        out.append(f'<text x="{indent}" y="{270 + 20 * k}" font-size="12.5" fill="{INK2}">{line.strip()}</text>')
+    out.append("</svg>")
+    (IMAGES / "chat_loop.svg").write_text("\n".join(out))
+    print("wrote", IMAGES / "chat_loop.svg")
+
 def main():
     lessons = set(sys.argv[1:]) or {"2", "3", "4", "5", "8"}
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -696,6 +800,9 @@ def main():
         gqa_figure()
         rope_base_figure()
         rope_order_svg()
+    if "10" in lessons:
+        lora_figure()
+        chat_loop_svg()
     if "add" in lessons:
         addition_figure()
     if "4" in lessons:

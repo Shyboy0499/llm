@@ -17,7 +17,9 @@ so you can try the result first, or compare it with yours.
 | `addition_padded.txt` | the same sums with zeros in front: `347+589=0936`, `047+005=0052` | 1.3 MB | adding, written so a transformer can learn it |
 | `addition_backwards.txt` | the sums of `addition.txt`, answer written units digit first: `347+589=639` | 1.2 MB | a trick from research papers (it didn't help here) |
 | `addition_padded_backwards.txt` | the padded sums, answer backwards: `347+589=6390` | 1.3 MB | padded and backwards |
-| `python.txt` | every Python file in this repo, one after another | 0.28 MB | a model that writes code-shaped text |
+| `python.txt` | every Python file in this repo, one after another | 0.4 MB | a model that writes code-shaped text |
+| `stories.txt` | 12,523 short stories for small children, from TinyStories (lesson 10) | 10 MB | the most fluent English a small model can learn |
+| `teach_example.txt` | 17 questions and answers that give Qwen a new name and teach it about this course | 3 KB | `python teach.py --qa` (lesson 10) |
 
 ## The commands
 
@@ -248,6 +250,16 @@ quotes and long dashes were changed to plain `'` `"` and `--` so that what you
 type matches what the model saw. `shakespeare.txt` is Andrej Karpathy's Tiny
 Shakespeare. The four `addition` files and `python.txt` are made by
 `scripts/make_data.py`.
+
+`stories.txt` is 10 MB of [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories)
+(Ronen Eldan and Yuanzhi Li, Microsoft Research, 2023: short stories that GPT-4
+wrote using only words a 3- or 4-year-old knows), under the
+[CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/) licence, which lets you use and
+share it as long as you pass it on under the same licence. It is the first
+12,523 stories of the GPT-4 validation file, with curly quotes made plain and the
+few stories with non-English characters left out. `python scripts/download_stories.py`
+fetches the full 2.2 GB set and writes 400 MB of it to `downloads/stories-big.txt`,
+which the story model in `trained/` learned from (lesson 10).
 
 `downloads/dolly-15k.jsonl` holds the 15,000 questions and answers that GPT-2 is
 fine-tuned on in lesson 7: [databricks-dolly-15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k)
