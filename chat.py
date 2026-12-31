@@ -146,7 +146,7 @@ class Session:
                     return chatml_text(self.turns, user_text, self.system)
                 return conversation_text(self.turns, user_text)
             prompt = layout()
-            while self.turns and len(self.tok.encode(prompt)) > self.model.cfg.block_size - self.length:
+            while self.turns and len(self.tok.encode(prompt, skip_unknown=True)) > self.model.cfg.block_size - self.length:
                 self.turns.pop(0)  # forget the oldest exchange when the window is full
                 prompt = layout()
             sys.stdout.write(term.accent("assistant: "))

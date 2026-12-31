@@ -95,7 +95,11 @@ def read_qa(path: Path) -> list[dict]:
             if line.strip():
                 row = json.loads(line)
                 if "messages" in row:
-                    out.append({"messages": row["messages"], "system": row.get("system")})
+                    # The system prompt: top-level, or (as most chat datasets
+                    # have it) the first message with role "system".
+                    system = row.get("system") or next(
+                        (m["content"] for m in row["messages"] if m.get("role") == "system"), None)
+                    out.append({"messages": row["messages"], "system": system})
                 else:   # {"question": ..., "answer": ...}
                     out.append({"messages": [{"role": "user", "content": row["question"]},
                                              {"role": "assistant", "content": row["answer"]}]})

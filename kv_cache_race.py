@@ -32,7 +32,10 @@ def parse_args():
     p.add_argument("--window", type=int, help="use an untrained model with this context window instead")
     p.add_argument("--prompt", default="ROMEO:\n")
     p.add_argument("--seed", type=int, default=0)
-    return p.parse_args()
+    args = p.parse_args()
+    if args.tokens < 1:
+        p.error("-n must be at least 1")
+    return args
 
 
 class Runner:

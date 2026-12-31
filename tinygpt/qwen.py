@@ -31,7 +31,7 @@ from pathlib import Path
 
 import torch
 
-from .bpe import BPETokenizer
+from .bpe import BPETokenizer, unicode_class  # noqa: F401  (unicode_class used to live here)
 from .gpt2 import bytes_to_unicode, read_safetensors
 from .model import GPT, GPTConfig
 
@@ -48,20 +48,6 @@ DEFAULT_SYSTEM = "You are Qwen, created by Alibaba Cloud. You are a helpful assi
 # where \p{L} means any letter and \p{N} any number, in any script: also
 # "é", "你", "½" and "Ⅻ". Python's re module has no \p{...}, so we list those
 # characters ourselves, from Python's table of every Unicode character.
-
-
-def unicode_class(kind: str) -> str:
-    """The characters of one Unicode kind ("L" letters, "N" numbers), as
-    ranges for a [...] in a regular expression."""
-    ranges, start = [], None
-    for cp in range(sys.maxunicode + 2):
-        inside = cp <= sys.maxunicode and unicodedata.category(chr(cp)).startswith(kind)
-        if inside and start is None:
-            start = cp
-        elif not inside and start is not None:
-            ranges.append(re.escape(chr(start)) + ("" if cp - 1 == start else "-" + re.escape(chr(cp - 1))))
-            start = None
-    return "".join(ranges)
 
 
 def qwen_split_pattern() -> str:

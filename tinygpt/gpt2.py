@@ -23,7 +23,7 @@ from pathlib import Path
 
 import torch
 
-from .bpe import GPT2_SPLIT_PATTERN, BPETokenizer
+from .bpe import BPETokenizer, gpt2_split_pattern
 from .model import GPT, GPTConfig
 
 # ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ def gpt2_tokenizer(folder: str | Path) -> BPETokenizer:
         assert vocab[a + b] == 256 + r, "GPT-2's ids follow the merge order"
 
     special = {t: i for t, i in vocab.items() if i >= 256 + len(merges)}  # <|endoftext|>
-    return BPETokenizer(merges, GPT2_SPLIT_PATTERN, byte_order, special)
+    return BPETokenizer(merges, gpt2_split_pattern(), byte_order, special)
 
 
 # ---------------------------------------------------------------------------

@@ -178,6 +178,9 @@ def learn(data: str, n: int):
 
 def vocab(bpe: BPETokenizer):
     learned = [bpe.token_str(i) for i in range(256, bpe.vocab_size)]
+    if not learned:
+        print(dim("  no learned tokens yet: only the 256 bytes. Try --vocab-size 512"))
+        return
     print(term.rule(f"the {len(learned):,} learned tokens, in the order they were learned"))
     width = min(term.width(), 110)
     wrap_blocks(learned, 2, width)

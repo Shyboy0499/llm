@@ -322,9 +322,10 @@ def main():
         checkpoint(step)
 
     print(term.rule())
-    first, last = history["val"][0], history["val"][-1]
-    print(f"  validation loss  {term.sparkline(history['val'], 60)}  "
-          f"{first:.2f} -> {term.bold(f'{last:.2f}')}")
+    if history["val"]:   # empty if stopped (Ctrl+C) before the first evaluation finished
+        first, last = history["val"][0], history["val"][-1]
+        print(f"  validation loss  {term.sparkline(history['val'], 60)}  "
+              f"{first:.2f} -> {term.bold(f'{last:.2f}')}")
     print(f"  saved to {term.bold(str(out_path))}  ({time.time() - t0:.0f}s)")
     # Lesson 5: training compute is about 6 x parameters x tokens floating-point
     # operations (2 for the forward pass, 4 for the backward pass).

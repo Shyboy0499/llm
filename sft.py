@@ -18,6 +18,7 @@ This is the same training loop as train.py with three differences:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -67,7 +68,10 @@ def parse_args():
 
 def load_examples(path: Path, tok, max_tokens: int) -> list[tuple[list[int], list[int]]]:
     """Every Dolly example as (ids, targets), skipping the ones that are too long."""
-    cache = path.with_suffix(f".gpt2-{max_tokens}.pt")
+    # The cache holds token ids, so it belongs to one tokenizer: its name
+    # carries a fingerprint of the tokenizer (another --base gets its own).
+    fingerprint = hashlib.sha256(json.dumps(tok.to_dict(), sort_keys=True).encode()).hexdigest()[:12]
+    cache = path.with_suffix(f".{fingerprint}-{max_tokens}.pt")
     if cache.exists():
         return torch.load(cache, weights_only=True)
     eot = tok.special_tokens["<|endoftext|>"]

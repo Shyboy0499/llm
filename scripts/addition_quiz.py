@@ -91,6 +91,25 @@ def needs_carry(a: int, b: int) -> bool:
     return False
 
 
+def pick_unseen(rng: random.Random, top: int, n: int, question, seen: set) -> list[tuple[int, int]]:
+    """n different sums a + b (a, b < top) whose question is not in the training
+    text. Fewer if there aren't n: then every unseen sum, found by going through
+    all of them (small --digits only, where few are left)."""
+    sums, tried = [], set()
+    for _ in range(50 * n + 1000):                    # random draws: the usual case
+        if len(sums) == n:
+            return sums
+        a, b = rng.randrange(top), rng.randrange(top)
+        if (a, b) not in tried and question(a, b)[:-1] not in seen:
+            sums.append((a, b))
+        tried.add((a, b))
+    if top * top <= 1_000_000:                        # few unseen sums left: list them all
+        rest = [(a, b) for a in range(top) for b in range(top)
+                if (a, b) not in tried and question(a, b)[:-1] not in seen]
+        sums += rng.sample(rest, min(len(rest), n - len(sums)))
+    return sums
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ckpt", default="checkpoints/addition.pt")
@@ -108,7 +127,7 @@ def main():
                  f" --out {args.ckpt}")
     model, tok, ckpt = load_checkpoint(args.ckpt, "cpu")
     model.eval()
-    if not all(c in tok.stoi for c in "0123456789+=\n"):
+    if tok.kind != "char" or tok.unknown_chars("0123456789+=\n"):
         sys.exit("This model never saw sums. Train one on data/addition_padded.txt first.")
 
     data = Path(args.data or (ckpt.get("history") or {}).get("data") or "data/addition.txt")
@@ -138,15 +157,12 @@ def main():
         return
 
     seen = {line.split("=")[0] for line in train_lines}    # the question part of every training sum
-    rng = random.Random(args.seed)
     top = 10 ** args.digits
-    sums = []
-    while len(sums) < args.n:
-        a, b = rng.randrange(top), rng.randrange(top)
-        if fmt.question(a, b)[:-1] not in seen:
-            sums.append((a, b))
+    sums = pick_unseen(random.Random(args.seed), top, args.n, fmt.question, seen)
+    if len(sums) < args.n:
+        print(term.dim(f"  only {len(sums)} of the {top * top:,} possible sums are not in the training text"))
 
-    print(term.rule(f"addition quiz: {args.n} sums the model never saw"))
+    print(term.rule(f"addition quiz: {len(sums)} sums the model never saw"))
     if fmt.backwards:
         print(term.dim("  This model writes its answers backwards; they are shown turned the right way round."))
     right = {True: [0, 0], False: [0, 0]}          # needs a carry -> [right, total]

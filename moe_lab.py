@@ -67,7 +67,7 @@ def route(model, ids: list[int]) -> list[torch.Tensor]:
 def route_long(model, ids: list[int]) -> list[torch.Tensor]:
     """route() over a long text, one window at a time."""
     w = model.cfg.block_size
-    parts = [route(model, ids[i: i + w]) for i in range(0, len(ids) - 1, w)]
+    parts = [route(model, ids[i: i + w]) for i in range(0, len(ids), w)]
     return [torch.cat([p[layer] for p in parts]) for layer in range(len(model.blocks))]
 
 

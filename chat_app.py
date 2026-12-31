@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import codecs
 import json
+import os
 import re
 import sys
 import threading
@@ -39,6 +40,7 @@ import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import torch
 
@@ -98,9 +100,15 @@ class Engine:
 
     def load(self, ckpt: str):
         t0 = time.time()
+        old = getattr(self, "path", None)
         self.model = None   # let go of the old model before loading the new one
-        self.model, self.tok, data = load_checkpoint(ROOT / ckpt, self.device,
-                                                     torch.bfloat16 if self.half else None)
+        try:
+            self.model, self.tok, data = load_checkpoint(ROOT / ckpt, self.device,
+                                                         torch.bfloat16 if self.half else None)
+        except Exception:
+            if old and old != ckpt:
+                self.load(old)  # e.g. out of memory: go back to the model that worked
+            raise
         self.path = ckpt
         self.about = data.get("about") or {}
         self.mode = self.about.get("mode", "continue")
@@ -113,7 +121,8 @@ class Engine:
     def info(self) -> dict:
         a = self.about
         return {"path": self.path, "name": a.get("name", Path(self.path).stem), "mode": self.mode,
-                "description": a.get("description", ""), "params": self.model.num_params(),
+                "description": a.get("description", ""),
+                "params": self.model.num_params() if self.model is not None else None,  # None: loading
                 "template": a.get("template", "lesson7" if self.mode == "assistant" else None),
                 "system": a.get("system", ""), "temperature": a.get("temperature", 0.8),
                 "length": 400 if self.mode == "assistant" else 300, "device": self.device}
@@ -132,7 +141,7 @@ class Engine:
                 return chatml_text(turns, question, system)
             return conversation_text(turns, question)
         text = layout()
-        while turns and len(self.tok.encode(text)) > self.model.cfg.block_size - 400:
+        while turns and len(self.tok.encode(text, skip_unknown=True)) > self.model.cfg.block_size - 400:
             turns.pop(0)          # forget the oldest exchange when the window is full
             text = layout()
         return text
@@ -142,7 +151,8 @@ class Engine:
         If the model starts a new turn by itself (writes "<|user|>"), yield the
         answer without it, {"final": text}, and stop."""
         a = self.about
-        ids = self.tok.encode(self.prompt(messages, system))
+        # skip_unknown: a character model can't read characters it never saw (é, emoji, "<|")
+        ids = self.tok.encode(self.prompt(messages, system), skip_unknown=True) or [0]
         idx = torch.tensor([ids[-(self.model.cfg.block_size - 1):]], device=self.device)
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         stop_text = "<|" if self.mode == "assistant" and a.get("template") != "chatml" else None
@@ -197,8 +207,38 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def body(self) -> dict:
-        n = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(n) or b"{}")
+        n = max(0, int(self.headers.get("Content-Length") or 0))
+        data = json.loads(self.rfile.read(n) or b"{}")
+        if not isinstance(data, dict):
+            raise ValueError("expected a JSON object")
+        # A browser can send half an emoji (a lone "\ud83d"), which Python can't
+        # write as UTF-8: turn any such piece into "?" here, once.
+        return json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
+
+    def allowed(self) -> bool:
+        """Only this computer's own page may use the server. Binding to 127.0.0.1
+        isn't enough: any website the user visits can send requests to it, and a
+        site whose name points at 127.0.0.1 (DNS rebinding) could read the chats."""
+        local = ("127.0.0.1", "localhost", "::1")
+        try:
+            host = urlsplit("//" + (self.headers.get("Host") or "")).hostname
+            origin = self.headers.get("Origin")
+            if origin is not None:
+                o = urlsplit(origin)
+                if o.hostname not in local or o.port != self.server.server_address[1]:
+                    return False
+        except ValueError:
+            return False
+        return host in local
+
+    def parse_request(self) -> bool:
+        if not super().parse_request():
+            return False
+        if not self.allowed():      # checked before any do_GET/do_POST/do_DELETE runs
+            self.close_connection = True
+            self.send(403, {"error": "only the chat page on this computer may use this server"})
+            return False
+        return True
 
     def chat_file(self) -> Path | None:
         name = self.path.rsplit("/", 1)[-1]
@@ -225,10 +265,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
+        try:
+            body = self.body()
+        except ValueError as e:     # not JSON, or not an object
+            return self.send(400, {"error": f"bad request: {e}"})
         if self.path == "/api/chat":
-            return self.stream_answer(self.body())
+            return self.stream_answer(body)
         if self.path == "/api/model":
-            path = self.body().get("path", "")
+            path = body.get("path", "")
             if not any(m["path"] == path for m in Handler.models):
                 return self.send(400, {"error": "unknown model"})
             with self.engine.lock:
@@ -242,9 +286,12 @@ class Handler(BaseHTTPRequestHandler):
             if not f:
                 return self.send(400, {"error": "bad id"})
             CHATS.mkdir(exist_ok=True)
-            chat = self.body()
+            chat = body
             chat["updated"] = time.time()
-            f.write_text(json.dumps(chat, indent=1, ensure_ascii=False), encoding="utf-8")
+            # Write a new file, then swap it in: if anything fails, the old chat stays.
+            tmp = f.with_suffix(".tmp")
+            tmp.write_text(json.dumps(chat, indent=1, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, f)
             return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
 

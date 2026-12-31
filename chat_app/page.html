@@ -175,9 +175,11 @@ function newChat() {
 // run as code on the page.
 function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function inline(s) {
-  return s.replace(/`([^`]+)`/g, "<code>$1</code>")
-          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-          .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+  // Code spans first, and no bold or italics inside them (`a*b` keeps its star).
+  return s.split(/(`[^`]+`)/).map((part, i) => i % 2
+    ? `<code>${part.slice(1, -1)}</code>`
+    : part.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")).join("");
 }
 function markdown(src) {
   const out = [];
@@ -403,7 +405,7 @@ async function loadChats() {
 async function save() {
   if (!chat.messages.length) return;
   const first = chat.messages.find((m) => m.role === "user");
-  chat.title = first ? first.content.slice(0, 60) : "chat";
+  chat.title = first ? Array.from(first.content).slice(0, 60).join("") : "chat";   // whole characters: never half an emoji
   chat.system = $("system").value;
   // Saved: what was said, and your 👍 and ✏️. The token details stay on screen only.
   const plain = { ...chat, messages: chat.messages.map(({ tokens, writing, editing, view, ...rest }) => rest) };

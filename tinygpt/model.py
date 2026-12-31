@@ -350,7 +350,11 @@ class MoE(nn.Module):
         flat = x.reshape(-1, C)                                   # every token in the batch
         probs = F.softmax(self.router(flat), dim=-1)              # [tokens, experts]
         weights, chosen = probs.topk(self.top_k, dim=-1)          # each token's top_k experts
-        weights = weights / weights.sum(-1, keepdim=True)         # mix them, summing to 1
+        if self.top_k > 1:
+            # Mix them, summing to 1. With one expert per token, keep its raw
+            # probability instead (as the Switch Transformer does): a weight
+            # of exactly 1 would give the router no gradient from the loss.
+            weights = weights / weights.sum(-1, keepdim=True)
         out = torch.zeros_like(flat)
         for e, expert in enumerate(self.experts):
             rows, slot = (chosen == e).nonzero(as_tuple=True)     # the tokens that picked expert e
@@ -582,14 +586,16 @@ def next_token_probs(logits: torch.Tensor, temperature: float = 1.0,
     many when it isn't.
     """
     logits = logits / max(temperature, 1e-6)
-    if top_k is not None and top_k < logits.size(-1):
+    if top_k is not None and 0 < top_k < logits.size(-1):   # 0 (or less) = off
         kth_best = torch.topk(logits, top_k).values[..., -1, None]
         logits = logits.masked_fill(logits < kth_best, float("-inf"))
     probs = F.softmax(logits, dim=-1)
     if top_p is not None and top_p < 1.0:
         sorted_probs, order = probs.sort(dim=-1, descending=True)
         before = sorted_probs.cumsum(-1) - sorted_probs   # total of the tokens ranked above
-        sorted_probs[before >= top_p] = 0.0               # already reached p without them
+        drop = before >= top_p                            # already reached p without them
+        drop[..., 0] = False                              # but always keep the best one (top_p=0: greedy)
+        sorted_probs[drop] = 0.0
         probs = torch.zeros_like(probs).scatter(-1, order, sorted_probs)
         probs = probs / probs.sum(-1, keepdim=True)
     return probs

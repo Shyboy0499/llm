@@ -54,7 +54,11 @@ def encode_in_pieces(text: str, tokenizer, piece: int = 4_000_000) -> torch.Tens
 def get_batch(data: torch.Tensor, block_size: int, batch_size: int,
               device: str = "cpu", generator: torch.Generator | None = None):
     """Grab batch_size random slices of block_size tokens, plus their shifted targets."""
-    starts = torch.randint(len(data) - block_size - 1, (batch_size,), generator=generator)
+    if len(data) <= block_size:
+        raise ValueError(f"the text is {len(data)} tokens long: it needs more than block_size={block_size}")
+    # A slice may start anywhere that leaves room for its block_size targets,
+    # so the last token of the text is a target too.
+    starts = torch.randint(len(data) - block_size, (batch_size,), generator=generator)
     x = torch.stack([data[s: s + block_size] for s in starts]).long()
     y = torch.stack([data[s + 1: s + 1 + block_size] for s in starts]).long()
     return x.to(device), y.to(device)

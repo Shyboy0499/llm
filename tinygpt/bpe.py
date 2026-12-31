@@ -34,9 +34,11 @@ Read in this order: SPLIT_PATTERN -> learn_merges -> BPETokenizer.encode.
 from __future__ import annotations
 
 import re
+import sys
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Iterator
 
 # Before BPE runs, text is cut into chunks, and merges never cross a chunk
@@ -57,8 +59,32 @@ SPLIT_PATTERN = (
     r"|\s+"                    # any other whitespace
 )
 
-# GPT-2's original rule (used to load GPT-2's own vocabulary in lesson 6).
+# GPT-2's original rule, written with Python's \w and \d. It's GPT-2's rule
+# for ordinary text, but Python counts ², ½ and ₂ as letters where GPT-2
+# counts them as numbers: lesson 6 loads GPT-2 with gpt2_split_pattern() below.
 GPT2_SPLIT_PATTERN = r"'(?:[sdmt]|ll|ve|re)| ?[^\W\d_]+| ?\d+| ?(?:[^\s\w]|_)+|\s+(?!\S)|\s+"
+
+
+def unicode_class(kind: str) -> str:
+    """The characters of one Unicode kind ("L" letters, "N" numbers), as
+    ranges for a [...] in a regular expression."""
+    ranges, start = [], None
+    for cp in range(sys.maxunicode + 2):
+        inside = cp <= sys.maxunicode and unicodedata.category(chr(cp)).startswith(kind)
+        if inside and start is None:
+            start = cp
+        elif not inside and start is not None:
+            ranges.append(re.escape(chr(start)) + ("" if cp - 1 == start else "-" + re.escape(chr(cp - 1))))
+            start = None
+    return "".join(ranges)
+
+
+@lru_cache(maxsize=None)
+def gpt2_split_pattern() -> str:
+    """GPT-2's rule exactly: OpenAI wrote it with \\p{L} (letters) and \\p{N}
+    (numbers), which Python's re doesn't have, so the classes are spelled out."""
+    L, N = unicode_class("L"), unicode_class("N")
+    return rf"'(?:[sdmt]|ll|ve|re)| ?[{L}]+| ?[{N}]+| ?[^\s{L}{N}]+|\s+(?!\S)|\s+"
 
 
 def merge(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
