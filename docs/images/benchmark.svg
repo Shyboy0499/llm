@@ -4,9 +4,9 @@
 <text x="292" y="59" text-anchor="end">checkpoints/gpt2-chat.pt</text>
 <rect x="300" y="46" width="95.8" height="18" fill="#2f6fdf"/>
 <text x="401.8" y="59">1.309</text>
-<text x="292" y="83" text-anchor="end">checkpoints/books-6x256.pt</text>
-<rect x="300" y="70" width="106.4" height="18" fill="#8aa9e6"/>
-<text x="412.4" y="83">1.455</text>
+<text x="292" y="83" text-anchor="end">trained/books.pt</text>
+<rect x="300" y="70" width="105.6" height="18" fill="#8aa9e6"/>
+<text x="411.6" y="83">1.444</text>
 <text x="292" y="107" text-anchor="end">trained/wells.pt</text>
 <rect x="300" y="94" width="186.4" height="18" fill="#8aa9e6"/>
 <text x="492.4" y="107">2.549</text>

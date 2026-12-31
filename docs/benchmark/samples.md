@@ -10,12 +10,12 @@ Each model continued each prompt for 200 characters, temperature 0.8, random see
 >  
 > There are many kinds of people in the world. Some might be friends with their 
 
-**`checkpoints/books-6x256.pt`**
+**`trained/books.pt`**
 
-> Once upon a time, there was a little moaning in the
-> shed of the stone, crossed by a balustrade in April, when he saw them.
-> He was dressed in a large, large neck-cloth arms, with a longish slown.
-> He had already ordered two trees, three o
+> Once upon a time, there was a little moaning in his
+> glance.  "Just give you to my house," he called. "See what a goddess!
+> I _don't_ see any more of me.  Call at the treasure.  But let me keep
+> myself in bed.  Let's have some particular a
 
 **`trained/wells.pt`**
 
@@ -177,12 +177,12 @@ Each model continued each prompt for 200 characters, temperature 0.8, random see
 
 > The night was cold, and the captain's head throbbed. He had to weld a hole in the top of his suit, as well as steel tubes to hold it in place. He had to complete the rig, then work on getting it complete. He was soaking wet, when he fi
 
-**`checkpoints/books-6x256.pt`**
+**`trained/books.pt`**
 
-> The night was cold, and the captain moaning the ship
-> shed, and said, "Old England's sah!" After all, I almost knew where to
-> draw my sword. _France_. Do you know that I am married to the world?"
-> The Captain suffered to blame. "Nay, I be
+> The night was cold, and the captain's gun could not get over the
+> cavalry of the boats. Then, in spite of the danger, he saw them when
+> she was out of the vessel, and in a rush along the bank the _Nannie_,
+> he called them to keep up the b
 
 **`trained/wells.pt`**
 
@@ -341,12 +341,12 @@ Each model continued each prompt for 200 characters, temperature 0.8, random see
 >  
 > I was a member of the focus group, the Director's idea is to take on the role of a neurotic, high functioning person trying to leave the inner world.  Then the directors start talk
 
-**`checkpoints/books-6x256.pt`**
+**`trained/books.pt`**
 
-> I had never seen such a place, but I had read the book I once had, not
-> only of my own, but of my own, though very little else. As I was
-> full of the most recent sectures in Europe, to be called treasure.
-> This book is ordered
+> I had never seen such a man, could we wonder. Now, I am not crossed again
+> before midnight, in spite of myself, though I have never been further
+> enough to show a secret, in any person, any thing I have to say, that
+> our Lords
 
 **`trained/wells.pt`**
 

@@ -1,85 +1,5 @@
 {
  "models": {
-  "checkpoints/books-6x256.pt": {
-   "file_hash": "3d3581dd3d2f70fb",
-   "params": 6843648,
-   "layers": 6,
-   "width": 256,
-   "context": 256,
-   "arch": "modern",
-   "tokenizer": "bpe 4096",
-   "trained_on": "data/downloads/books-big.txt",
-   "steps": 21420,
-   "scores": {
-    "shakespeare": {
-     "bits_per_char": 1.8445,
-     "loss_per_token": 3.4132,
-     "chars_per_token": 2.67,
-     "unknown_chars": 0,
-     "chars": 111537
-    },
-    "wells": {
-     "bits_per_char": 1.4567,
-     "loss_per_token": 3.2804,
-     "chars_per_token": 3.249,
-     "unknown_chars": 0,
-     "chars": 103189
-    },
-    "frankenstein": {
-     "bits_per_char": 1.3926,
-     "loss_per_token": 3.2856,
-     "chars_per_token": 3.404,
-     "unknown_chars": 0,
-     "chars": 41928
-    },
-    "verne": {
-     "bits_per_char": 1.3967,
-     "loss_per_token": 3.1659,
-     "chars_per_token": 3.27,
-     "unknown_chars": 0,
-     "chars": 59775
-    },
-    "jekyll": {
-     "bits_per_char": 1.4573,
-     "loss_per_token": 3.3873,
-     "chars_per_token": 3.353,
-     "unknown_chars": 0,
-     "chars": 13923
-    },
-    "pg19": {
-     "bits_per_char": 1.4553,
-     "loss_per_token": 3.269,
-     "chars_per_token": 3.241,
-     "unknown_chars": 0,
-     "chars": 2000145
-    },
-    "stories": {
-     "bits_per_char": 1.4918,
-     "loss_per_token": 3.5201,
-     "chars_per_token": 3.404,
-     "unknown_chars": 0,
-     "chars": 199851
-    }
-   },
-   "suite_hashes": {
-    "shakespeare": "3599b58898b8cb85",
-    "wells": "d29c5c9f8ed3b486",
-    "frankenstein": "63eb1dc1374894a1",
-    "verne": "0d9851c1d089efde",
-    "jekyll": "571930931a3632de",
-    "pg19": "6191c46329aa9623",
-    "stories": "4bf936d383fb26d8"
-   },
-   "samples": {
-    "Once upon a time, there was a little": " moaning in the\nshed of the stone, crossed by a balustrade in April, when he saw them.\nHe was dressed in a large, large neck-cloth arms, with a longish slown.\nHe had already ordered two trees, three o",
-    "The night was cold, and the captain": " moaning the ship\nshed, and said, \"Old England's sah!\" After all, I almost knew where to\ndraw my sword. _France_. Do you know that I am married to the world?\"\nThe Captain suffered to blame. \"Nay, I be",
-    "I had never seen such a": " place, but I had read the book I once had, not\nonly of my own, but of my own, though very little else. As I was\nfull of the most recent sectures in Europe, to be called treasure.\nThis book is ordered"
-   },
-   "leaks": "not checked: data/downloads/books-big.txt isn't here",
-   "quick": false,
-   "seconds": 107,
-   "note": "the PG-19 books model (6 layers x 256, BPE 4096), a save from step 21,420 of its 25,000-step run, copied from the training machine. Add the finished model with one more run of this script."
-  },
   "checkpoints/gpt2-chat.pt": {
    "file_hash": "a63a5291bb60c4b8",
    "params": 124439808,
@@ -920,6 +840,86 @@
    },
    "quick": false,
    "seconds": 1
+  },
+  "trained/books.pt": {
+   "file_hash": "5bdf615981212375",
+   "params": 6843648,
+   "layers": 6,
+   "width": 256,
+   "context": 256,
+   "arch": "modern",
+   "tokenizer": "bpe 4096",
+   "trained_on": "data/downloads/books-big.txt",
+   "steps": 25000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 1.8298,
+     "loss_per_token": 3.3861,
+     "chars_per_token": 2.67,
+     "unknown_chars": 0,
+     "chars": 111537
+    },
+    "wells": {
+     "bits_per_char": 1.445,
+     "loss_per_token": 3.2542,
+     "chars_per_token": 3.249,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 1.3797,
+     "loss_per_token": 3.2552,
+     "chars_per_token": 3.404,
+     "unknown_chars": 0,
+     "chars": 41928
+    },
+    "verne": {
+     "bits_per_char": 1.3833,
+     "loss_per_token": 3.1356,
+     "chars_per_token": 3.27,
+     "unknown_chars": 0,
+     "chars": 59775
+    },
+    "jekyll": {
+     "bits_per_char": 1.4453,
+     "loss_per_token": 3.3593,
+     "chars_per_token": 3.353,
+     "unknown_chars": 0,
+     "chars": 13923
+    },
+    "pg19": {
+     "bits_per_char": 1.4441,
+     "loss_per_token": 3.2439,
+     "chars_per_token": 3.241,
+     "unknown_chars": 0,
+     "chars": 2000145
+    },
+    "stories": {
+     "bits_per_char": 1.4874,
+     "loss_per_token": 3.5097,
+     "chars_per_token": 3.404,
+     "unknown_chars": 0,
+     "chars": 199851
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " moaning in his\nglance.  \"Just give you to my house,\" he called. \"See what a goddess!\nI _don't_ see any more of me.  Call at the treasure.  But let me keep\nmyself in bed.  Let's have some particular a",
+    "The night was cold, and the captain": "'s gun could not get over the\ncavalry of the boats. Then, in spite of the danger, he saw them when\nshe was out of the vessel, and in a rush along the bank the _Nannie_,\nhe called them to keep up the b",
+    "I had never seen such a": " man, could we wonder. Now, I am not crossed again\nbefore midnight, in spite of myself, though I have never been further\nenough to show a secret, in any person, any thing I have to say, that\nour Lords"
+   },
+   "leaks": "not checked: data/downloads/books-big.txt isn't here",
+   "quick": false,
+   "seconds": 83,
+   "note": "the PG-19 books model, finished: 25,000 steps on 1,702 old books (636 MB), about 8 hours on a 4-core CPU."
   },
   "trained/frankenstein.pt": {
    "file_hash": "d75f71122514547c",
