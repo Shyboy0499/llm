@@ -17,7 +17,7 @@ To turn a score into the "loss per character" train.py prints, multiply by 0.693
 | model | size | steps | context | tokenizer | shakespeare | wells | frankenstein | verne | jekyll | pg19 | stories | mean |
 | --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `checkpoints/gpt2-chat.pt` | 124.4M | 500 | 1024 | bpe 50257 | **1.621** | **1.328** | **1.305** | **1.272** | **1.374** | **1.309** | 0.821 | 1.290 |
-| `checkpoints/books-6x256.pt` | 6.8M | 5,810 | 256 | bpe 4096 | 2.074 | 1.583 | 1.507 | 1.546 | 1.565 | 1.603 | 1.660 | 1.649 |
+| `checkpoints/books-6x256.pt` | 6.8M | 21,420 | 256 | bpe 4096 | 1.845 | 1.457 | 1.393 | 1.397 | 1.457 | 1.455 | 1.492 | 1.499 |
 | `trained/wells.pt` | 831k | 3,000 | 128 | char 85 | 3.332 | 2.077 | 2.310* | 2.356* | 2.224 | 2.549* | 2.731 | 2.511 |
 | `checkpoints/shakespeare-modern-moe8.pt` | 2.4M | 3,000 | 128 | char 65 | 2.095 | 2.660* | 2.325* | 2.669* | 2.401* | 2.877* | 2.920* | 2.564 |
 | `trained/verne.pt` | 833k | 3,000 | 128 | char 91 | 3.399 | 2.400* | 2.310 | 1.946 | 2.355 | 2.746* | 2.881 | 2.577 |
@@ -43,7 +43,7 @@ characters of that text; each one was charged 6.58 bits (the JSON says how many)
 `mean`: the plain average of the seven columns, a rough "general English" score.
 A model's own book is one of the five book columns, so a book model looks best there.
 
-- `checkpoints/books-6x256.pt`: the PG-19 books model (6 layers x 256, BPE 4096), a save from step 5,810 of its 25,000-step run, copied from the training machine. Add the finished model with one more run of this script.
+- `checkpoints/books-6x256.pt`: the PG-19 books model (6 layers x 256, BPE 4096), a save from step 21,420 of its 25,000-step run, copied from the training machine. Add the finished model with one more run of this script.
 - `checkpoints/gpt2-chat.pt`: OpenAI's GPT-2 small, fine-tuned for 500 steps in lesson 7 (glued back together from trained/gpt2-chat/); a yardstick, not one of yours (see [Leaks](#leaks)).
 
 ## Adding: sums right, out of 400
@@ -68,7 +68,7 @@ Loss per token only compares models that cut text the same way. On the old books
 | model | tokenizer | characters per token | loss per token |
 | --- | --- | ---: | ---: |
 | `checkpoints/gpt2-chat.pt` | bpe 50257 | 3.816 | 3.4631 |
-| `checkpoints/books-6x256.pt` | bpe 4096 | 3.241 | 3.6005 |
+| `checkpoints/books-6x256.pt` | bpe 4096 | 3.241 | 3.269 |
 | `trained/wells.pt` | char 85 | 1.0 | 1.7634 |
 | `checkpoints/shakespeare-modern-moe8.pt` | char 65 | 1.0 | 1.9727 |
 | `trained/verne.pt` | char 91 | 1.0 | 1.9015 |

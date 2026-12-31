@@ -12,10 +12,10 @@ Each model continued each prompt for 200 characters, temperature 0.8, random see
 
 **`checkpoints/books-6x256.pt`**
 
-> Once upon a time, there was a little while, the
-> border, the captain, crossed the forehead, and raised his eyes upon the
-> man, whom he thought not to follow. _Fourth_ had been standing on
-> the right hand to be filled with contents of the h
+> Once upon a time, there was a little moaning in the
+> shed of the stone, crossed by a balustrade in April, when he saw them.
+> He was dressed in a large, large neck-cloth arms, with a longish slown.
+> He had already ordered two trees, three o
 
 **`trained/wells.pt`**
 
@@ -179,12 +179,10 @@ Each model continued each prompt for 200 characters, temperature 0.8, random see
 
 **`checkpoints/books-6x256.pt`**
 
-> The night was cold, and the captain moved the
-> goose, and the stone ran cross to the tower; but the ground was
-> loose, and the tent was placed.
->  
-> "That vessel," said the soldier, "is there a towel? You might have made us
-> said that you are
+> The night was cold, and the captain moaning the ship
+> shed, and said, "Old England's sah!" After all, I almost knew where to
+> draw my sword. _France_. Do you know that I am married to the world?"
+> The Captain suffered to blame. "Nay, I be
 
 **`trained/wells.pt`**
 
@@ -345,12 +343,10 @@ Each model continued each prompt for 200 characters, temperature 0.8, random see
 
 **`checkpoints/books-6x256.pt`**
 
-> I had never seen such a man as the
-> border of the Spaniards of the Niagari in Africa, where the
-> draughts of the _Family_ had been standing on a arms.
->  
-> One who was speaking with kindness to the reverie of the crime to
-> be over
+> I had never seen such a place, but I had read the book I once had, not
+> only of my own, but of my own, though very little else. As I was
+> full of the most recent sectures in Europe, to be called treasure.
+> This book is ordered
 
 **`trained/wells.pt`**
 

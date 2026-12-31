@@ -1,7 +1,7 @@
 {
  "models": {
   "checkpoints/books-6x256.pt": {
-   "file_hash": "951fd52290984cf6",
+   "file_hash": "3d3581dd3d2f70fb",
    "params": 6843648,
    "layers": 6,
    "width": 256,
@@ -9,53 +9,53 @@
    "arch": "modern",
    "tokenizer": "bpe 4096",
    "trained_on": "data/downloads/books-big.txt",
-   "steps": 5810,
+   "steps": 21420,
    "scores": {
     "shakespeare": {
-     "bits_per_char": 2.0744,
-     "loss_per_token": 3.8387,
+     "bits_per_char": 1.8445,
+     "loss_per_token": 3.4132,
      "chars_per_token": 2.67,
      "unknown_chars": 0,
      "chars": 111537
     },
     "wells": {
-     "bits_per_char": 1.5834,
-     "loss_per_token": 3.5658,
+     "bits_per_char": 1.4567,
+     "loss_per_token": 3.2804,
      "chars_per_token": 3.249,
      "unknown_chars": 0,
      "chars": 103189
     },
     "frankenstein": {
-     "bits_per_char": 1.5072,
-     "loss_per_token": 3.5559,
+     "bits_per_char": 1.3926,
+     "loss_per_token": 3.2856,
      "chars_per_token": 3.404,
      "unknown_chars": 0,
      "chars": 41928
     },
     "verne": {
-     "bits_per_char": 1.5463,
-     "loss_per_token": 3.505,
+     "bits_per_char": 1.3967,
+     "loss_per_token": 3.1659,
      "chars_per_token": 3.27,
      "unknown_chars": 0,
      "chars": 59775
     },
     "jekyll": {
-     "bits_per_char": 1.5651,
-     "loss_per_token": 3.6379,
+     "bits_per_char": 1.4573,
+     "loss_per_token": 3.3873,
      "chars_per_token": 3.353,
      "unknown_chars": 0,
      "chars": 13923
     },
     "pg19": {
-     "bits_per_char": 1.6029,
-     "loss_per_token": 3.6005,
+     "bits_per_char": 1.4553,
+     "loss_per_token": 3.269,
      "chars_per_token": 3.241,
      "unknown_chars": 0,
      "chars": 2000145
     },
     "stories": {
-     "bits_per_char": 1.6604,
-     "loss_per_token": 3.9178,
+     "bits_per_char": 1.4918,
+     "loss_per_token": 3.5201,
      "chars_per_token": 3.404,
      "unknown_chars": 0,
      "chars": 199851
@@ -71,14 +71,14 @@
     "stories": "4bf936d383fb26d8"
    },
    "samples": {
-    "Once upon a time, there was a little": " while, the\nborder, the captain, crossed the forehead, and raised his eyes upon the\nman, whom he thought not to follow. _Fourth_ had been standing on\nthe right hand to be filled with contents of the h",
-    "The night was cold, and the captain": " moved the\ngoose, and the stone ran cross to the tower; but the ground was\nloose, and the tent was placed.\n\n\"That vessel,\" said the soldier, \"is there a towel? You might have made us\nsaid that you are",
-    "I had never seen such a": " man as the\nborder of the Spaniards of the Niagari in Africa, where the\ndraughts of the _Family_ had been standing on a arms.\n\nOne who was speaking with kindness to the reverie of the crime to\nbe over"
+    "Once upon a time, there was a little": " moaning in the\nshed of the stone, crossed by a balustrade in April, when he saw them.\nHe was dressed in a large, large neck-cloth arms, with a longish slown.\nHe had already ordered two trees, three o",
+    "The night was cold, and the captain": " moaning the ship\nshed, and said, \"Old England's sah!\" After all, I almost knew where to\ndraw my sword. _France_. Do you know that I am married to the world?\"\nThe Captain suffered to blame. \"Nay, I be",
+    "I had never seen such a": " place, but I had read the book I once had, not\nonly of my own, but of my own, though very little else. As I was\nfull of the most recent sectures in Europe, to be called treasure.\nThis book is ordered"
    },
    "leaks": "not checked: data/downloads/books-big.txt isn't here",
    "quick": false,
-   "seconds": 278,
-   "note": "the PG-19 books model (6 layers x 256, BPE 4096), a save from step 5,810 of its 25,000-step run, copied from the training machine. Add the finished model with one more run of this script."
+   "seconds": 107,
+   "note": "the PG-19 books model (6 layers x 256, BPE 4096), a save from step 21,420 of its 25,000-step run, copied from the training machine. Add the finished model with one more run of this script."
   },
   "checkpoints/gpt2-chat.pt": {
    "file_hash": "a63a5291bb60c4b8",
