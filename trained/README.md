@@ -50,6 +50,16 @@ python chat.py --ckpt trained/python.pt --mode continue
 python chat.py --ckpt trained/stories.pt --prompt "Once upon a time, a little dragon"
 ```
 
+**The small chat model** (lesson 11): the story model, fine-tuned on 3,700
+short conversations. Ask it something, tell it your name, ask again later.
+
+```
+python chat_app.py --ckpt trained/stories-chat.pt
+```
+
+It answers, remembers what you said and stops, but at 6.8M parameters its
+facts and sums are often wrong; see lesson 11 for why.
+
 **GPT-2 that answers questions** (lesson 7): type a question, press Enter.
 
 ```

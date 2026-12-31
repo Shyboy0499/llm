@@ -192,7 +192,7 @@ def main():
              "description": f"{model.num_params() / 1e6:.1f}M parameters: the story model, fine-tuned on "
                             f"{len(train):,} short conversations so it answers, remembers and stops",
              "mode": "assistant", "template": "lesson7", "temperature": 0.7, "top_p": 0.9,
-             "repetition_penalty": 1.15, "base": str(args.base)}
+             "repetition_penalty": 1.15, "stop_at": "\n\n", "base": str(args.base)}
 
     def save(path, with_optimizer):
         save_checkpoint(path, model, tok, history=history, optimizer=opt if with_optimizer else None,

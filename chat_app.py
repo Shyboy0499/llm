@@ -158,7 +158,9 @@ class Engine:
         "about", else the default below. Small models loop and ramble without a
         repetition penalty, so assistants get a mild one unless they say otherwise;
         text writers (stories, books) stop at the first blank line, which is where
-        one story or paragraph ends and the model would start an unrelated one."""
+        one story or paragraph ends and the model would start an unrelated one.
+        A small chat model can set "stop_at" too (lesson 11): its answers never
+        hold a blank line, so one means it has drifted into a new story."""
         defaults = {"repetition_penalty": 1.15 if self.mode == "assistant" else 1.0,
                     "stop_at": None if self.mode == "assistant" else "\n\n",
                     "top_k": None, "top_p": None}
@@ -175,7 +177,8 @@ class Engine:
         ids = self.tok.encode(self.prompt(messages, system), skip_unknown=True) or [0]
         idx = torch.tensor([ids[-(self.model.cfg.block_size - 1):]], device=self.device)
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
-        stop_text = "<|" if self.mode == "assistant" and a.get("template") != "chatml" else self.option("stop_at")
+        stops = [t for t in ("<|" if self.mode == "assistant" and a.get("template") != "chatml" else None,
+                             self.option("stop_at")) if t]
         written = ""
         for token, probs in self.model.generate(idx, length, temperature, self.option("top_k") or None,  # 0 = off
                                                 top_p=self.option("top_p"),
@@ -185,8 +188,10 @@ class Engine:
                 return
             text = decoder.decode(self.tok.token_bytes(token))
             written += text
-            if stop_text and stop_text in written.lstrip():   # (a blank line before any words doesn't count)
-                yield {"final": written.lstrip().split(stop_text)[0].rstrip()}
+            body = written.lstrip()       # (a blank line before any words doesn't count)
+            hit = [body.index(t) for t in stops if t in body]
+            if hit:
+                yield {"final": body[: min(hit)].rstrip()}
                 return
             best = torch.topk(probs, ALTERNATIVES)
             yield {"t": text, "raw": self.tok.token_str(token), "p": round(probs[token].item(), 4),

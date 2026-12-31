@@ -17,6 +17,8 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **Qwen2.5-Instruct**: a real modern chat assistant (Alibaba, 2024), running offline in this repo's own model code (lesson 9)
 - **`chat_app.py`**: a chat window in your browser, offline: answers stream in, 🔍 shows how sure the model was of every token (lesson 10)
 - **`teach.py`**: teach Qwen your own stuff with LoRA, from the answers you 👍 and ✏️ in the chat window (lesson 10)
+- **`chat_sft.py`**: turn the small story model into a chat model that answers, remembers and stops (lesson 11)
+- **`scripts/chat_eval.py`**: measure what goes weird in chat: loops, drifting into stories, answers that never end (lesson 11)
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work
@@ -137,6 +139,7 @@ Then the lessons, each with its own pictures, terminal tools and a model to comp
 | [8 · Mixture of experts](docs/lessons/08-moe.md) | a router and 8 experts per block, as in DeepSeek and Kimi | `python moe_lab.py` · [interactive page](docs/explainer/moe.html) |
 | [9 · A modern chat model](docs/lessons/09-modern-chat.md) | Qwen2.5-Instruct (0.5B or 1.5B) in our code: ChatML, special tokens, RoPE base, repetition penalty | `python chat.py --ckpt checkpoints/qwen-chat.pt` |
 | [10 · Your own chatbot](docs/lessons/10-your-chatbot.md) | a chat window in the browser; LoRA: teach Qwen from your 👍 and ✏️; 400 MB of stories and a model trained on them in the cloud | `python chat_app.py` · `python teach.py` |
+| [11 · A small chat model](docs/lessons/11-small-chat-model.md) | why small models go weird in chat; settings that fix the rambling; fine-tuning the story model on 3,700 conversations | `python chat_app.py --ckpt trained/stories-chat.pt` |
 
 ## Train on anything
 
@@ -186,6 +189,7 @@ tokenizer_lab.py   watch text become tokens (lesson 2)
 kv_cache_race.py   generation with and without a KV cache (lesson 4)
 gpt2_lab.py        inside GPT-2: logit lens, facts, sampling strategies (lesson 6)
 sft.py             fine-tune GPT-2 on questions and answers (lesson 7)
+chat_sft.py        fine-tune a small model on whole conversations (lesson 11)
 moe_lab.py         which expert each token goes to (lesson 8)
 chat_app.py        the chat window: python chat_app.py, then your browser (lesson 10)
 chat_app/          its page, one HTML file
