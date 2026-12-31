@@ -17,6 +17,8 @@ checkpoints/*
 # Loss histories of the lesson 3 and lesson 5 experiments, so their figures can be redrawn
 !checkpoints/ablation-*.json
 !checkpoints/scaling-*.json
+# Lesson 10 follow-up: model size against training steps on the 10 MB stories file
+!checkpoints/stories-10mb-*.json
 
 # Downloaded models (lesson 6): large, and re-downloadable
 models/

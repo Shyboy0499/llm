@@ -90,6 +90,11 @@ def parse_args():
                    help="mixed precision: do the heavy maths in bfloat16 (much faster on modern GPUs)")
     p.add_argument("--compile", action="store_true", help="torch.compile the model: fuse operations (GPU)")
     p.add_argument("--seed", type=int, default=1337)
+    # A big model on a small text learns it by heart: its test loss falls, then rises.
+    p.add_argument("--keep-best", action="store_true",
+                   help="also save the model with the lowest test loss so far, as NAME-best.pt next to --out")
+    p.add_argument("--patience", type=int, default=0, metavar="N",
+                   help="stop early once the test loss hasn't improved for N measurements (0 = never)")
     args = p.parse_args()
     for key, value in PRESETS[args.preset].items():
         if getattr(args, key) is None:
@@ -317,6 +322,13 @@ def main():
         save_checkpoint(out_path, model, tokenizer, history, optimizer, step)
         out_path.with_suffix(".json").write_text(json.dumps(history, indent=1))
 
+    best_path = out_path.with_name(out_path.stem + "-best.pt")
+    # The best measurement so far (also after a resume, from the saved history).
+    best = history.get("best") or {}
+    if not best and history["val"]:
+        i = min(range(len(history["val"])), key=history["val"].__getitem__)
+        best = {"step": history["steps"][i], "val": history["val"][i]}
+
     if start_step == 0:
         history["samples"].append({"step": 0, "text": sample_text(model, tokenizer, device, chars_per_token)})
 
@@ -338,8 +350,18 @@ def main():
                     indented = "\n".join("      " + line for line in sample.strip().splitlines()[:6])
                     print(term.dim(f"    sample at step {step}:"))
                     print(term.paint(indented, rgb=(135, 175, 215)))
+                if not best or losses["val"] < best["val"]:
+                    best = {"step": step, "val": round(losses["val"], 4)}
+                    history["best"] = best
+                    if args.keep_best and step > start_step:
+                        save_checkpoint(best_path, model, tokenizer, history, None, step)
                 if step > start_step:
                     checkpoint(step)
+                waited = (step - best["step"]) // args.eval_interval
+                if args.patience and waited >= args.patience:
+                    print(term.accent(f"  no better test loss for {waited} measurements: stopping early "
+                                      f"(best {best['val']:.4f} at step {best['step']})"))
+                    break
             if step == args.max_iters:
                 break
 
