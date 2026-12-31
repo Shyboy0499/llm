@@ -19,7 +19,7 @@ talk to it in a terminal. This lesson builds the three things that turn it into
 python chat_app.py                                   # the chat window (Qwen, if preflight fetched it)
 python chat_app.py --ckpt checkpoints/gpt2-chat.pt   # or any other model in the repo
 python teach.py --show                               # what it would learn from your 👍 and ✏️
-python teach.py                                      # teach it (about 10 minutes) -> checkpoints/qwen-mine.pt
+python teach.py                                      # teach it (5-15 minutes) -> checkpoints/qwen-mine.pt
 python chat_app.py --ckpt checkpoints/qwen-mine.pt   # talk to what it learned
 python chat.py --ckpt trained/stories.pt             # the story model (section 7)
 ```
@@ -286,6 +286,15 @@ examples: some answers come out half right ("You're Pip!"), and unrelated
 answers aren't exactly the same as before. Check what it says, and add
 examples where it's wrong.
 
+**The bigger model.** The same lesson on Qwen2.5-1.5B (`--base
+checkpoints/qwen-chat-1.5b.pt --half`: 17 million numbers train) learned the
+name too. "What should I call you?" got "People often call me Pip.", the
+internet question got "Yes", and its France answer came back word for word as
+before. But it put the KV cache in lesson 5, "a small dictionary that stores
+the keys", and it says "Underneath I'm Qwen2.5-0.5B-Instruct", because that's
+what the file says: it was written for the small model. A bigger model isn't
+automatically better at learning from 17 examples. Check it the same way.
+
 ### Teaching it well
 
 - **Say the same thing several ways.** "What's your name?", "Who are you?",
@@ -319,8 +328,10 @@ trains 8 million numbers next to it. Two more savings make it fit a laptop:
 that made this lesson, using 3 of its 4 cores (the story model in section 7 was
 training on the rest): 6 minutes for the 56 training steps, and the rest
 writing answers, the eight questions before and after and the model's own
-answers to the eight rehearsal questions. More examples mean more steps:
-`teach.py` prints how many before it starts.
+answers to the eight rehearsal questions. Most of that was the other training
+run's doing: with nothing else running, the 1.5B model's lesson (section 5) took 4
+minutes, 2 of them training, although it's three times the size. More examples
+mean more steps: `teach.py` prints how many before it starts.
 
 ## 7 · More data: 400 MB of stories
 

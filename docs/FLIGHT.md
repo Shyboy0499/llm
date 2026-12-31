@@ -601,7 +601,7 @@ Same kind of model, same code; the difference is what they read.
 
 ### 15 · Your own chatbot
 
-⏱ 30 minutes · 🔋 to chat, 🔋🔋🔋 for the 10-15 minutes it learns · needs the pre-flight download
+⏱ 30 minutes · 🔋 to chat, 🔋🔋🔋 for the 5-15 minutes it learns · needs the pre-flight download
 
 The same Qwen as station 14, in a chat window like the big chat apps, still
 with no internet:
@@ -627,7 +627,7 @@ never uploaded):
 
 ```bash
 python teach.py --show      # what it would learn from your 👍 and ✏️
-python teach.py             # learn them (10-15 minutes), then before-and-after answers
+python teach.py             # learn them (5-15 minutes), then before-and-after answers
 python chat_app.py --ckpt checkpoints/qwen-mine.pt
 ```
 
