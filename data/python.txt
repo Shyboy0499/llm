@@ -1820,6 +1820,96 @@ if __name__ == "__main__":
     main()
 
 
+# ==== scripts/books_figure.py ====
+"""
+The books model's figure: its held-out loss as it trained, and its score on
+each test text next to the best model that was here before. Plain SVG, so it
+needs nothing beyond Python.
+
+    python scripts/eval_heldout.py --ckpt trained/wells.pt ... checkpoints/books.pt --json results.json
+    python scripts/books_figure.py --history checkpoints/books.json --results results.json --new checkpoints/books.pt
+
+Writes docs/images/books_results.svg.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BLUE, ORANGE, INK, INK2, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e7e7e7"
+NAMES = {"pg19-validation": "50 other old books", "shakespeare": "Shakespeare", "wells": "Wells",
+         "frankenstein": "Frankenstein", "verne": "Verne", "jekyll": "Jekyll and Hyde"}
+
+
+def text(x, y, s, size=13, color=INK, anchor="start", weight="normal"):
+    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
+            f'font-weight="{weight}">{s}</text>')
+
+
+def curve_panel(history: dict, x0: float, y0: float, w: float, h: float, best_before: float) -> list[str]:
+    steps, vals = history["steps"], history["val_per_char"]
+    lo, hi = 1.0, 1.8
+    out = [text(x0, y0 - 14, "Loss per character on 50 old books it never read", 14, weight="bold")]
+    sx = lambda s: x0 + w * s / max(steps)
+    sy = lambda v: y0 + h * (hi - min(max(v, lo), hi)) / (hi - lo)
+    for v in (1.0, 1.2, 1.4, 1.6, 1.8):
+        out.append(f'<line x1="{x0}" x2="{x0 + w}" y1="{sy(v):.1f}" y2="{sy(v):.1f}" stroke="{GRID}"/>')
+        out.append(text(x0 - 8, sy(v) + 4, f"{v:.1f}", 11, INK2, "end"))
+    for s in range(0, max(steps) + 1, 5000):
+        out.append(text(sx(s), y0 + h + 18, f"{s:,}", 11, INK2, "middle"))
+    out.append(text(x0 + w / 2, y0 + h + 36, "training step", 12, INK2, "middle"))
+    out.append(f'<line x1="{x0}" x2="{x0 + w}" y1="{sy(best_before):.1f}" y2="{sy(best_before):.1f}" '
+               f'stroke="{ORANGE}" stroke-dasharray="5 4" stroke-width="1.5"/>')
+    out.append(text(x0 + w - 4, sy(best_before) - 6, f"best model before: {best_before:.2f}", 11, ORANGE, "end"))
+    points = " ".join(f"{sx(s):.1f},{sy(v):.1f}" for s, v in zip(steps, vals) if s > 0)
+    out.append(f'<polyline points="{points}" fill="none" stroke="{BLUE}" stroke-width="2"/>')
+    out.append(text(sx(steps[-1]), sy(vals[-1]) + 18, f"{vals[-1]:.2f}", 12, BLUE, "end", "bold"))
+    return out
+
+
+def bars_panel(results: dict, new: str, x0: float, y0: float, w: float, h: float) -> list[str]:
+    names = [n for n in NAMES if n in results[new]]
+    out = [text(x0, y0 - 14, "Each test text: best model before vs the books model", 14, weight="bold")]
+    row = h / len(names)
+    hi = 2.0
+    for i, name in enumerate(names):
+        old = min((r[name]["loss_per_char"], path) for path, r in results.items() if path != new)
+        mine = results[new][name]["loss_per_char"]
+        y = y0 + i * row
+        out.append(text(x0, y + 14, NAMES[name], 12))
+        for j, (value, color, label) in enumerate(((old[0], ORANGE, Path(old[1]).stem), (mine, BLUE, "books"))):
+            by = y + 20 + j * 13
+            bw = (w - 150) * value / hi
+            out.append(f'<rect x="{x0}" y="{by}" width="{bw:.1f}" height="10" fill="{color}"/>')
+            out.append(text(x0 + bw + 6, by + 9, f"{value:.2f}  {label}", 11, INK2))
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--history", required=True, help="the .json train.py writes next to the checkpoint")
+    p.add_argument("--results", required=True, help="eval_heldout.py --json output")
+    p.add_argument("--new", required=True, help="which entry of --results is the books model")
+    p.add_argument("--out", default=str(ROOT / "docs" / "images" / "books_results.svg"))
+    args = p.parse_args()
+    history = json.loads(Path(args.history).read_text())
+    results = json.loads(Path(args.results).read_text())
+    best_before = min(r["pg19-validation"]["loss_per_char"] for path, r in results.items() if path != args.new)
+    parts = curve_panel(history, 60, 50, 360, 240, best_before) + bars_panel(results, args.new, 500, 50, 380, 280)
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="350" viewBox="0 0 900 350" '
+           'font-family="Helvetica, Arial, sans-serif">\n<rect width="900" height="350" fill="white"/>\n'
+           + "\n".join(parts) + "\n</svg>\n")
+    Path(args.out).write_text(svg)
+    print(f"wrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()
+
+
 # ==== scripts/convert_gpt2.py ====
 """
 LESSON 6, step 2: turn the downloaded GPT-2 into a tinygpt checkpoint.
@@ -5677,6 +5767,36 @@ class TestTrainValData(unittest.TestCase):
             self.assertEqual(history["steps"], [0, 10, 20])
 
 
+class TestResume(unittest.TestCase):
+    def run_train(self, *extra):
+        subprocess.run([sys.executable, str(ROOT / "train.py"), "--preset", "tiny", "--eval-interval", "10",
+                        "--eval-iters", "2", "--warmup", "5", *extra], check=True, capture_output=True, cwd=ROOT)
+
+    def test_learning_rate_restarts_after_a_finished_run(self):
+        import argparse
+        import train
+        args = argparse.Namespace(lr=1e-3, warmup=10, max_iters=200, schedule_start=0)
+        self.assertAlmostEqual(train.learning_rate(199, args), 1e-4, delta=2e-6)   # the end of the curve
+        args = argparse.Namespace(lr=1e-3, warmup=10, max_iters=400, schedule_start=200)
+        self.assertAlmostEqual(train.learning_rate(200, args), 1e-4)              # warms up again from low
+        self.assertAlmostEqual(train.learning_rate(209, args), 1e-3)
+        self.assertAlmostEqual(train.learning_rate(399, args), 1e-4, delta=2e-6)
+
+    def test_resume_keeps_val_data_and_weight_decay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            train, val, out = Path(tmp, "a.txt"), Path(tmp, "b.txt"), Path(tmp, "m.pt")
+            train.write_text("the cat sat on the mat. " * 300)
+            val.write_text("the mat sat on the cat. " * 50)
+            self.run_train("--data", str(train), "--val-data", str(val), "--weight-decay", "0.03",
+                           "--max-iters", "20", "--out", str(out))
+            self.run_train("--data", str(train), "--resume", "--max-iters", "30", "--out", str(out))
+            ckpt = torch.load(out, weights_only=True)
+            self.assertEqual(ckpt["history"]["val_data"], str(val))
+            self.assertEqual(ckpt["history"]["schedule_start"], 20)       # the finished run got a new curve
+            self.assertEqual(ckpt["optimizer"]["param_groups"][0]["weight_decay"], 0.03)
+            self.assertEqual(ckpt["step"], 30)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -6902,7 +7022,14 @@ class TrainedModelsTest(unittest.TestCase):
                 model, tok, ckpt = load_checkpoint(path)
                 self.assertNotIn("optimizer", ckpt)            # kept small: weights only
                 data = ckpt["history"]["data"]
-                self.assertTrue((ROOT / data).exists(), f"{path.name} learned from {data}, which is missing")
+                if data.startswith("data/downloads/"):
+                    # Big downloaded texts aren't in git (stories-big.txt, books-big.txt):
+                    # the script that makes them must be, so a fresh clone can rebuild them.
+                    maker = {"stories-big.txt": "download_stories.py", "books-big.txt": "download_books.py"}
+                    self.assertIn(Path(data).name, maker, f"{path.name}: no script makes {data}")
+                    self.assertTrue((ROOT / "scripts" / maker[Path(data).name]).exists())
+                else:
+                    self.assertTrue((ROOT / data).exists(), f"{path.name} learned from {data}, which is missing")
                 self.assertEqual(model.cfg.vocab_size, tok.vocab_size)
 
     def test_gpt2_chat_pieces_are_all_here(self):
@@ -9109,7 +9236,8 @@ def parse_args():
     p.add_argument("--batch-size", type=int)
     p.add_argument("--lr", type=float, help="peak learning rate")
     p.add_argument("--warmup", type=int, default=100, help="steps to ramp the learning rate up")
-    p.add_argument("--weight-decay", type=float, default=0.1)
+    p.add_argument("--weight-decay", type=float,
+                   help="pull weights toward zero (default 0.1; with --resume, the checkpoint's)")
     p.add_argument("--eval-interval", type=int, default=250, help="measure loss every N steps")
     p.add_argument("--eval-iters", type=int, default=40, help="batches averaged per measurement")
     p.add_argument("--sample-interval", type=int, default=500, help="print a text sample every N steps")
@@ -9157,10 +9285,15 @@ def build_tokenizer(text: str, args):
 
 
 def learning_rate(step: int, args) -> float:
-    """Warm up linearly, then glide down a cosine curve to 10% of the peak."""
+    """Warm up linearly, then glide down a cosine curve to 10% of the peak.
+    The curve starts at args.schedule_start: 0, unless --resume carries on a
+    run that had already finished its curve (then a new warm-up and curve
+    for the extra steps, instead of jumping from 10% back up mid-curve)."""
+    start = getattr(args, "schedule_start", 0)
+    step -= start
     if step < args.warmup:
         return args.lr * (step + 1) / args.warmup
-    progress = (step - args.warmup) / max(1, args.max_iters - args.warmup)
+    progress = (step - args.warmup) / max(1, args.max_iters - start - args.warmup)
     return args.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(progress, 1.0))))
 
 
@@ -9270,15 +9403,29 @@ def main():
     # Different random batches after a resume: with the same seed, every
     # stretch of a long run would replay the first stretch's batches.
     torch.manual_seed(args.seed + start_step)
+    # Where the learning-rate curve starts (see learning_rate). Carrying on a
+    # run that had already finished its curve starts a new one, with its own
+    # warm-up: otherwise the rate would jump from 10% straight back up.
+    args.schedule_start = history.get("schedule_start", 0)
+    finished = args.resume and start_step >= history.get("max_iters", float("inf"))
     if args.resume and args.max_iters <= start_step:
         args.max_iters = start_step + PRESETS[args.preset]["max_iters"]
-        print(term.dim(f"  checkpoint is at step {start_step}; training on to step {args.max_iters}"))
+        finished = True
+    if finished and args.max_iters > start_step:
+        args.schedule_start = start_step
+        print(term.dim(f"  checkpoint is at step {start_step}; training on to step {args.max_iters} "
+                       f"with a new warm-up and learning-rate curve for the extra steps"))
+    if args.resume and args.val_data is None and history.get("val_data"):
+        args.val_data = history["val_data"]           # keep testing on the file the run started with
+        print(term.dim(f"  testing on {args.val_data}, as the run did before"))
 
     history.setdefault("steps", [])
     history.setdefault("train", [])
     history.setdefault("val", [])
     history.setdefault("samples", [])
     history["data"] = args.data
+    history["max_iters"] = args.max_iters
+    history["schedule_start"] = args.schedule_start
     if args.val_data:
         history["val_data"] = args.val_data
 
@@ -9297,9 +9444,15 @@ def main():
     history["tokenizer"] = tokenizer.kind
     history["chars_per_token"] = round(chars_per_token, 4)
     history.setdefault("val_per_char", [])
+    resumed_decay = args.weight_decay
+    if args.weight_decay is None:
+        args.weight_decay = 0.1
     optimizer = make_optimizer(model, args)
     if ckpt and "optimizer" in ckpt:
-        optimizer.load_state_dict(ckpt["optimizer"])
+        optimizer.load_state_dict(ckpt["optimizer"])   # this also brings back the run's own weight decay...
+        if resumed_decay is not None:                  # ...unless --weight-decay asks for another one
+            optimizer.param_groups[0]["weight_decay"] = resumed_decay
+        args.weight_decay = optimizer.param_groups[0]["weight_decay"]
 
     print_header(model, tokenizer, args, device, len(train_data), len(val_data), start_step, chars_per_token)
     # Lesson 5: torch.compile returns a faster version of the same model
