@@ -1,0 +1,248 @@
+=== stretch 1 Thu Dec 31 06:20:05 UTC 2026 resume='' step=0
+  learning 3840 BPE merges from 20,000,000 characters...
+  done in 18.2s. first merges: ␣t he ␣a in ␣the ␣w re ␣o ␣s nd   last: sit hor ems uses orous aked lied ␣Yes
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 0->16000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step     0/16000 │ train 8.391 │ val 8.390 │ per char 2.589 │                      like choosing among 4402.9 tokens │    11s
+  step   500/16000 │ train 4.338 │ val 4.416 │ per char 1.363 │ ███████████████▍     like choosing among  82.7 tokens │   714s
+
+  stopped at step 742, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▁  8.39 -> 4.42
+  saved to checkpoints/books-6x256.pt  (1009s)
+  read 6,078,464 tokens, 6,027 per second; compute ≈ 6 × 6,843,648 params × tokens = 2.50e+14 FLOPs (247.5 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/books-6x256.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/books-6x256.pt   look inside it
+=== stretch 1 Thu Dec 31 06:39:41 UTC 2026 resume='--resume' step=742
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 742->19500, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step  1000/19500 │ train 4.032 │ val 4.071 │ per char 1.256 │ ████████████████▊    like choosing among  58.6 tokens │   304s
+  step  1500/19500 │ train 3.877 │ val 3.959 │ per char 1.222 │ █████████████████▏   like choosing among  52.4 tokens │   879s
+  step  2000/19500 │ train 3.791 │ val 3.889 │ per char 1.200 │ █████████████████▌   like choosing among  48.8 tokens │  1488s
+    sample at step 2000:
+      Costa. The translation rises out, in the middle of those two very
+      one seasons, and a small and strong adventure-table. The trenches are
+      generally 6, and 4,000. A sixth players been ready to climb about
+      the 32,000 gates in compact
+  step  2500/19500 │ train 3.723 │ val 3.804 │ per char 1.174 │ █████████████████▊   like choosing among  44.9 tokens │  2120s
+  step  3000/19500 │ train 3.704 │ val 3.785 │ per char 1.168 │ █████████████████▉   like choosing among  44.0 tokens │  2853s
+  step  3500/19500 │ train 3.667 │ val 3.761 │ per char 1.161 │ ██████████████████   like choosing among  43.0 tokens │  3595s
+  step  4000/19500 │ train 3.630 │ val 3.723 │ per char 1.149 │ ██████████████████▏  like choosing among  41.4 tokens │  4176s
+    sample at step 4000:
+      must have to tell us he strove to tell. He will not have the thing to be
+      death on his mother."
+      
+      "That is Johnny," I said at least, as I got out of his friend's
+      bridle and went to a wreck. I and I saw me in the middle of the
+      wagging. I
+  step  4500/19500 │ train 3.591 │ val 3.710 │ per char 1.145 │ ██████████████████▏  like choosing among  40.8 tokens │  4838s
+  step  5000/19500 │ train 3.573 │ val 3.673 │ per char 1.133 │ ██████████████████▎  like choosing among  39.4 tokens │  5522s
+  step  5500/19500 │ train 3.539 │ val 3.672 │ per char 1.133 │ ██████████████████▎  like choosing among  39.3 tokens │  6123s
+
+  stopped at step 5810, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▁▁▁▁▁▁▁▁▁▁  8.39 -> 3.67
+  saved to checkpoints/books-6x256.pt  (6505s)
+  read 41,517,056 tokens, 6,382 per second; compute ≈ 6 × 6,843,648 params × tokens = 1.70e+15 FLOPs (262.1 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/books-6x256.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/books-6x256.pt   look inside it
+=== stretch 2 Thu Dec 31 08:29:46 UTC 2026 resume='--resume' step=5810
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 5810->19500, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step  6000/19500 │ train 3.520 │ val 3.625 │ per char 1.118 │ ██████████████████▌  like choosing among  37.5 tokens │   294s
+    sample at step 6000:
+      of the goods of Bear, First two brothers, even By F. R. M. M.
+      Orsas, the same Secretary of London, signed "the Blessed World," a
+      blockade, Napoleonbury, and then the widow, a knitting six of the
+  step  6500/19500 │ train 3.494 │ val 3.601 │ per char 1.111 │ ██████████████████▋  like choosing among  36.6 tokens │  1067s
+  step  7000/19500 │ train 3.493 │ val 3.607 │ per char 1.113 │ ██████████████████▌  like choosing among  36.9 tokens │  1788s
+  step  7500/19500 │ train 3.482 │ val 3.591 │ per char 1.108 │ ██████████████████▋  like choosing among  36.3 tokens │  2286s
+  step  8000/19500 │ train 3.441 │ val 3.558 │ per char 1.098 │ ██████████████████▊  like choosing among  35.1 tokens │  2807s
+    sample at step 8000:
+      comprehensive portions of the _Principe_--The _Tribu_ shows
+      an imitation of wonders that the _Earp_ was the _Pylphosphorus_,
+      lay in the _Pyreneur_, with the _Eleidi_ would be by
+  step  8500/19500 │ train 3.421 │ val 3.578 │ per char 1.104 │ ██████████████████▋  like choosing among  35.8 tokens │  3338s
+
+  stopped at step 8553, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  8.39 -> 3.58
+  saved to checkpoints/books-6x256.pt  (3412s)
+  read 22,470,656 tokens, 6,586 per second; compute ≈ 6 × 6,843,648 params × tokens = 9.23e+14 FLOPs (270.4 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/books-6x256.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/books-6x256.pt   look inside it
+=== stretch 1 Thu Dec 31 09:28:59 UTC 2026 resume='--resume' step=8553
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 8553->25000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step  9000/25000 │ train 3.460 │ val 3.566 │ per char 1.100 │ ██████████████████▊  like choosing among  35.4 tokens │   465s
+  step  9500/25000 │ train 3.405 │ val 3.544 │ per char 1.094 │ ██████████████████▊  like choosing among  34.6 tokens │  1047s
+  step 10000/25000 │ train 3.440 │ val 3.535 │ per char 1.091 │ ██████████████████▉  like choosing among  34.3 tokens │  1550s
+    sample at step 10000:
+      earthens; and the colonisation around which it lay, called _The
+      Conquest_ and _Alcinia_ in the one, the better man than he had
+      ever seen."
+      
+      "After the moment, Waverley sang a song over the Player-Tyne, a
+      shell
+  step 10500/25000 │ train 3.407 │ val 3.514 │ per char 1.084 │ ██████████████████▉  like choosing among  33.6 tokens │  2043s
+  step 11000/25000 │ train 3.386 │ val 3.524 │ per char 1.087 │ ██████████████████▉  like choosing among  33.9 tokens │  2564s
+  step 11500/25000 │ train 3.365 │ val 3.484 │ per char 1.075 │ ███████████████████  like choosing among  32.6 tokens │  3159s
+  step 12000/25000 │ train 3.382 │ val 3.504 │ per char 1.081 │ ███████████████████  like choosing among  33.2 tokens │  3727s
+    sample at step 12000:
+      startling against the side of the room. The barefooted bear had never
+      been out of the jacket; but the foxes were not unlike the crumpled
+      sands. He could not see the soft leathery clay, and now he recalled the
+      blue smoke of the human being
+  step 12500/25000 │ train 3.362 │ val 3.475 │ per char 1.072 │ ███████████████████▏ like choosing among  32.3 tokens │  4269s
+  step 13000/25000 │ train 3.340 │ val 3.463 │ per char 1.069 │ ███████████████████▏ like choosing among  31.9 tokens │  4739s
+  step 13500/25000 │ train 3.328 │ val 3.459 │ per char 1.067 │ ███████████████████▏ like choosing among  31.8 tokens │  5281s
+  step 14000/25000 │ train 3.339 │ val 3.442 │ per char 1.062 │ ███████████████████▎ like choosing among  31.2 tokens │  5819s
+    sample at step 14000:
+      ashamed to the man had got to be cut off two of the outlet; but he
+      had so much as to turn out a double piece of iron into the air. All
+      it could begin to move through the wood and be seen to drop it; but it
+      was of a wooden height and the hole in the open li
+  step 14500/25000 │ train 3.319 │ val 3.438 │ per char 1.061 │ ███████████████████▎ like choosing among  31.1 tokens │  6302s
+
+  stopped at step 14699, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  8.39 -> 3.44
+  saved to checkpoints/books-6x256.pt  (6501s)
+  read 50,348,032 tokens, 7,744 per second; compute ≈ 6 × 6,843,648 params × tokens = 2.07e+15 FLOPs (318.0 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/books-6x256.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/books-6x256.pt   look inside it
+=== stretch 2 Thu Dec 31 11:19:04 UTC 2026 resume='--resume' step=14699
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 14699->25000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step 15000/25000 │ train 3.306 │ val 3.428 │ per char 1.058 │ ███████████████████▎ like choosing among  30.8 tokens │   342s
+  step 15500/25000 │ train 3.299 │ val 3.425 │ per char 1.057 │ ███████████████████▎ like choosing among  30.7 tokens │   844s
+  step 16000/25000 │ train 3.309 │ val 3.400 │ per char 1.049 │ ███████████████████▍ like choosing among  30.0 tokens │  1364s
+    sample at step 16000:
+      and despite a tyrant's triumph, and then the fragments of the
+      shirt-flared ears were hastily carried on. In obedience to the
+      arrival of the agitation we enjoyed the most tumultuousness, and the
+      sharp and silent, bursting a gro
+  step 16500/25000 │ train 3.280 │ val 3.404 │ per char 1.050 │ ███████████████████▍ like choosing among  30.1 tokens │  1881s
+  step 17000/25000 │ train 3.270 │ val 3.392 │ per char 1.047 │ ███████████████████▍ like choosing among  29.7 tokens │  2363s
+  step 17500/25000 │ train 3.251 │ val 3.377 │ per char 1.042 │ ███████████████████▌ like choosing among  29.3 tokens │  2833s
+  step 18000/25000 │ train 3.261 │ val 3.367 │ per char 1.039 │ ███████████████████▌ like choosing among  29.0 tokens │  3268s
+    sample at step 18000:
+      your life as well as you can, whether you may or not. The
+          refreshment, you may stand together, and stretch your eyes
+          forward to the depths of your unshadied, wretched life. I
+          will read your words and the first thought you shall be able
+          to put it into your eyes.
+  step 18500/25000 │ train 3.237 │ val 3.373 │ per char 1.041 │ ███████████████████▌ like choosing among  29.2 tokens │  3697s
+  step 19000/25000 │ train 3.247 │ val 3.350 │ per char 1.034 │ ███████████████████▋ like choosing among  28.5 tokens │  4132s
+  step 19500/25000 │ train 3.201 │ val 3.355 │ per char 1.035 │ ███████████████████▌ like choosing among  28.6 tokens │  4581s
+  step 20000/25000 │ train 3.202 │ val 3.382 │ per char 1.044 │ ███████████████████▌ like choosing among  29.4 tokens │  5043s
+    sample at step 20000:
+      Fishing, 202
+        EARTH, 84
+        Anton, 112
+        The Strait, 35
+        Effigy, 9
+        of Stewart, 32
+  step 20500/25000 │ train 3.207 │ val 3.326 │ per char 1.026 │ ███████████████████▋ like choosing among  27.8 tokens │  5531s
+  step 21000/25000 │ train 3.217 │ val 3.321 │ per char 1.025 │ ███████████████████▋ like choosing among  27.7 tokens │  6042s
+
+  stopped at step 21420, saving...
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  8.39 -> 3.32
+  saved to checkpoints/books-6x256.pt  (6501s)
+  read 55,058,432 tokens, 8,469 per second; compute ≈ 6 × 6,843,648 params × tokens = 2.26e+15 FLOPs (347.8 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/books-6x256.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/books-6x256.pt   look inside it
+=== stretch 3 Thu Dec 31 13:09:10 UTC 2026 resume='--resume' step=21420
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 21420->25000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step 21500/25000 │ train 3.198 │ val 3.345 │ per char 1.032 │ ███████████████████▋ like choosing among  28.4 tokens │   106s
+  step 22000/25000 │ train 3.177 │ val 3.296 │ per char 1.017 │ ███████████████████▊ like choosing among  27.0 tokens │   731s
+    sample at step 22000:
+      Derbyshire's "Faithful Side" on Slick]
+      
+        Castle, 31, 72, 89, 49, 40, 42, 50, 55, 50, 50, 40, 46,
+        107, 112, 129, 13
+  step 22500/25000 │ train 3.200 │ val 3.336 │ per char 1.029 │ ███████████████████▋ like choosing among  28.1 tokens │  1243s
+=== stretch 1 Thu Dec 31 14:53:09 UTC 2026 resume='--resume' step=22500
+tinygpt training ───────────────────────────────────────────────────────────────────────────────────
+  data      data/downloads/books-big.txt  (198,201,654 train / 617,197 validation tokens)
+  vocab     4096 BPE tokens (256 bytes + 3840 merges), 3.24 characters per token, e.g. ems uses orous aked lied ␣Yes
+  model     6 layers x 8 heads, width 256, context 256 -> 6,843,648 parameters
+  block     rmsnorm, swiglu MLP, rope positions, no biases
+  training  steps 22500->25000, batch 32, peak lr 0.001, device cpu
+  A model that guesses randomly scores loss 8.32 (= choosing among all 4096 tokens). Watch it fall.
+  Loss is per token. 'per char' divides it by the characters in a token, so it can be
+  compared with a character model (the included one reaches 1.63 per char).
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  step 23000/25000 │ train 3.174 │ val 3.309 │ per char 1.021 │ ███████████████████▊ like choosing among  27.4 tokens │   686s
+  step 23500/25000 │ train 3.191 │ val 3.304 │ per char 1.019 │ ███████████████████▊ like choosing among  27.2 tokens │  1456s
+  step 24000/25000 │ train 3.171 │ val 3.325 │ per char 1.026 │ ███████████████████▋ like choosing among  27.8 tokens │  2251s
+    sample at step 24000:
+      Union is a suitable place, but to this are the revival of the
+      importance of great strait, and to this plantation the function of the
+      dogs, and from the crow of the receding rains to the sea, to the
+      present coast and the points of the ree
+  step 24500/25000 │ train 3.155 │ val 3.296 │ per char 1.017 │ ███████████████████▊ like choosing among  27.0 tokens │  3012s
+  step 25000/25000 │ train 3.163 │ val 3.288 │ per char 1.015 │ ███████████████████▉ like choosing among  26.8 tokens │  3780s
+    sample at step 25000:
+      encountered by the Republic, in
+           Like the Brabant, the sternly expiring wall,
+           Political; and the moon of heavenly glory;
+           Cicero's prairies; and the pedestal,
+           Beloved to the high-gate
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  validation loss  █▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  8.39 -> 3.29
+  saved to checkpoints/books-6x256.pt  (3781s)
+  read 20,480,000 tokens, 5,417 per second; compute ≈ 6 × 6,843,648 params × tokens = 8.41e+14 FLOPs (222.4 GFLOP/s)
+  next:  python chat.py --ckpt checkpoints/books-6x256.pt      talk to it
+         python peek.py "ROMEO:" --ckpt checkpoints/books-6x256.pt   look inside it
+=== done Thu Dec 31 15:58:33 UTC 2026 step=25000

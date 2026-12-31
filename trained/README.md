@@ -147,6 +147,23 @@ The 400 MB isn't in the repo (`python scripts/download_stories.py` fetches it);
 `data/stories.txt` is 10 MB of the same stories. Its training log is in
 `logs/stories.log`.
 
+### More data: the book writer
+
+`books.pt` learned from 636 MB of old books: 1,702 public-domain books from
+PG-19 (DeepMind, 2019), published before 1919. The same shape as `stories.pt`
+(6,843,648 numbers to learn), 25,000 steps, about 8 hours on a 4-core CPU.
+On 50 old books it never read it scores 1.00 loss per character; the best
+model here before scored 1.76. It also beats each book model above on that
+model's own book. The whole experiment, with every score: `docs/MORE_DATA.md`.
+
+```
+python chat.py --ckpt trained/books.pt --mode continue
+```
+
+The 636 MB isn't in the repo (`python scripts/download_books.py --books 2000`
+makes it). Its training log is in `logs/books.log`, and its scores next to
+every other model in `books-heldout.json`.
+
 ### The big one: GPT-2 that answers questions
 
 `gpt2-chat/` holds GPT-2 (124 million numbers, from OpenAI) after 500 steps of

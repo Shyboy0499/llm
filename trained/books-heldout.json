@@ -1,0 +1,354 @@
+{
+ "checkpoints/shakespeare.pt": {
+  "shakespeare": {
+   "loss_per_char": 1.6005,
+   "bits_per_char": 2.309,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.9312,
+   "bits_per_char": 2.7861,
+   "unknown_chars": 600
+  },
+  "frankenstein": {
+   "loss_per_char": 1.756,
+   "bits_per_char": 2.5334,
+   "unknown_chars": 88
+  },
+  "verne": {
+   "loss_per_char": 1.9257,
+   "bits_per_char": 2.7783,
+   "unknown_chars": 579
+  },
+  "jekyll": {
+   "loss_per_char": 1.7783,
+   "bits_per_char": 2.5656,
+   "unknown_chars": 10
+  },
+  "pg19-validation": {
+   "loss_per_char": 2.0671,
+   "bits_per_char": 2.9821,
+   "unknown_chars": 16849
+  }
+ },
+ "trained/wells.pt": {
+  "shakespeare": {
+   "loss_per_char": 2.3092,
+   "bits_per_char": 3.3315,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.4397,
+   "bits_per_char": 2.077,
+   "unknown_chars": 0
+  },
+  "frankenstein": {
+   "loss_per_char": 1.6008,
+   "bits_per_char": 2.3095,
+   "unknown_chars": 1
+  },
+  "verne": {
+   "loss_per_char": 1.6322,
+   "bits_per_char": 2.3548,
+   "unknown_chars": 11
+  },
+  "jekyll": {
+   "loss_per_char": 1.5416,
+   "bits_per_char": 2.224,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 1.7634,
+   "bits_per_char": 2.5441,
+   "unknown_chars": 2368
+  }
+ },
+ "trained/frankenstein.pt": {
+  "shakespeare": {
+   "loss_per_char": 2.6384,
+   "bits_per_char": 3.8064,
+   "unknown_chars": 38
+  },
+  "wells": {
+   "loss_per_char": 1.7183,
+   "bits_per_char": 2.479,
+   "unknown_chars": 13
+  },
+  "frankenstein": {
+   "loss_per_char": 1.3549,
+   "bits_per_char": 1.9547,
+   "unknown_chars": 0
+  },
+  "verne": {
+   "loss_per_char": 1.7005,
+   "bits_per_char": 2.4533,
+   "unknown_chars": 18
+  },
+  "jekyll": {
+   "loss_per_char": 1.5211,
+   "bits_per_char": 2.1945,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 1.8476,
+   "bits_per_char": 2.6656,
+   "unknown_chars": 2203
+  }
+ },
+ "trained/verne.pt": {
+  "shakespeare": {
+   "loss_per_char": 2.3559,
+   "bits_per_char": 3.3988,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.6638,
+   "bits_per_char": 2.4004,
+   "unknown_chars": 1
+  },
+  "frankenstein": {
+   "loss_per_char": 1.601,
+   "bits_per_char": 2.3097,
+   "unknown_chars": 0
+  },
+  "verne": {
+   "loss_per_char": 1.3486,
+   "bits_per_char": 1.9456,
+   "unknown_chars": 0
+  },
+  "jekyll": {
+   "loss_per_char": 1.6324,
+   "bits_per_char": 2.3551,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 1.9015,
+   "bits_per_char": 2.7433,
+   "unknown_chars": 1621
+  }
+ },
+ "trained/jekyll.pt": {
+  "shakespeare": {
+   "loss_per_char": 2.5864,
+   "bits_per_char": 3.7314,
+   "unknown_chars": 37
+  },
+  "wells": {
+   "loss_per_char": 1.8263,
+   "bits_per_char": 2.6348,
+   "unknown_chars": 18
+  },
+  "frankenstein": {
+   "loss_per_char": 1.7137,
+   "bits_per_char": 2.4724,
+   "unknown_chars": 9
+  },
+  "verne": {
+   "loss_per_char": 1.9145,
+   "bits_per_char": 2.7621,
+   "unknown_chars": 58
+  },
+  "jekyll": {
+   "loss_per_char": 1.5017,
+   "bits_per_char": 2.1666,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 2.078,
+   "bits_per_char": 2.9979,
+   "unknown_chars": 4561
+  }
+ },
+ "checkpoints/shakespeare-modern.pt": {
+  "shakespeare": {
+   "loss_per_char": 1.4869,
+   "bits_per_char": 2.1451,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.8344,
+   "bits_per_char": 2.6464,
+   "unknown_chars": 600
+  },
+  "frankenstein": {
+   "loss_per_char": 1.6322,
+   "bits_per_char": 2.3547,
+   "unknown_chars": 88
+  },
+  "verne": {
+   "loss_per_char": 1.8476,
+   "bits_per_char": 2.6655,
+   "unknown_chars": 579
+  },
+  "jekyll": {
+   "loss_per_char": 1.6696,
+   "bits_per_char": 2.4088,
+   "unknown_chars": 10
+  },
+  "pg19-validation": {
+   "loss_per_char": 1.9884,
+   "bits_per_char": 2.8687,
+   "unknown_chars": 16849
+  }
+ },
+ "checkpoints/shakespeare-bpe.pt": {
+  "shakespeare": {
+   "loss_per_char": 1.4863,
+   "bits_per_char": 2.1443,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 2.0302,
+   "bits_per_char": 2.929,
+   "unknown_chars": 0
+  },
+  "frankenstein": {
+   "loss_per_char": 1.7524,
+   "bits_per_char": 2.5282,
+   "unknown_chars": 0
+  },
+  "verne": {
+   "loss_per_char": 2.1083,
+   "bits_per_char": 3.0416,
+   "unknown_chars": 0
+  },
+  "jekyll": {
+   "loss_per_char": 1.7319,
+   "bits_per_char": 2.4986,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 2.1891,
+   "bits_per_char": 3.1582,
+   "unknown_chars": 0
+  }
+ },
+ "trained/scaling-L.pt": {
+  "shakespeare": {
+   "loss_per_char": 1.6141,
+   "bits_per_char": 2.3286,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.9636,
+   "bits_per_char": 2.8329,
+   "unknown_chars": 600
+  },
+  "frankenstein": {
+   "loss_per_char": 1.8003,
+   "bits_per_char": 2.5973,
+   "unknown_chars": 88
+  },
+  "verne": {
+   "loss_per_char": 1.97,
+   "bits_per_char": 2.8421,
+   "unknown_chars": 579
+  },
+  "jekyll": {
+   "loss_per_char": 1.8222,
+   "bits_per_char": 2.6288,
+   "unknown_chars": 10
+  },
+  "pg19-validation": {
+   "loss_per_char": 2.1334,
+   "bits_per_char": 3.0778,
+   "unknown_chars": 16849
+  }
+ },
+ "checkpoints/books.pt": {
+  "shakespeare": {
+   "loss_per_char": 1.6513,
+   "bits_per_char": 2.3824,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.1914,
+   "bits_per_char": 1.7189,
+   "unknown_chars": 0
+  },
+  "frankenstein": {
+   "loss_per_char": 1.132,
+   "bits_per_char": 1.6332,
+   "unknown_chars": 0
+  },
+  "verne": {
+   "loss_per_char": 1.175,
+   "bits_per_char": 1.6952,
+   "unknown_chars": 0
+  },
+  "jekyll": {
+   "loss_per_char": 1.1737,
+   "bits_per_char": 1.6932,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 1.2158,
+   "bits_per_char": 1.754,
+   "unknown_chars": 0
+  }
+ },
+ "trained/books.pt": {
+  "shakespeare": {
+   "loss_per_char": 1.2683,
+   "bits_per_char": 1.8298,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 1.0016,
+   "bits_per_char": 1.445,
+   "unknown_chars": 0
+  },
+  "frankenstein": {
+   "loss_per_char": 0.9563,
+   "bits_per_char": 1.3796,
+   "unknown_chars": 0
+  },
+  "verne": {
+   "loss_per_char": 0.9588,
+   "bits_per_char": 1.3833,
+   "unknown_chars": 0
+  },
+  "jekyll": {
+   "loss_per_char": 1.0016,
+   "bits_per_char": 1.4451,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 1.001,
+   "bits_per_char": 1.4441,
+   "unknown_chars": 0
+  }
+ },
+ "trained/stories.pt": {
+  "shakespeare": {
+   "loss_per_char": 2.6741,
+   "bits_per_char": 3.8579,
+   "unknown_chars": 0
+  },
+  "wells": {
+   "loss_per_char": 2.0547,
+   "bits_per_char": 2.9643,
+   "unknown_chars": 0
+  },
+  "frankenstein": {
+   "loss_per_char": 2.0728,
+   "bits_per_char": 2.9905,
+   "unknown_chars": 0
+  },
+  "verne": {
+   "loss_per_char": 2.0972,
+   "bits_per_char": 3.0256,
+   "unknown_chars": 0
+  },
+  "jekyll": {
+   "loss_per_char": 2.0948,
+   "bits_per_char": 3.0221,
+   "unknown_chars": 0
+  },
+  "pg19-validation": {
+   "loss_per_char": 2.2504,
+   "bits_per_char": 3.2467,
+   "unknown_chars": 0
+  }
+ }
+}

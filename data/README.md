@@ -19,6 +19,7 @@ so you can try the result first, or compare it with yours.
 | `addition_padded_backwards.txt` | the padded sums, answer backwards: `347+589=6390` | 1.3 MB | padded and backwards |
 | `python.txt` | every Python file in this repo, one after another | 0.4 MB | a model that writes code-shaped text |
 | `stories.txt` | 12,523 short stories for small children, from TinyStories (lesson 10) | 10 MB | the most fluent English a small model can learn |
+| `downloads/books-big.txt` | 1,702 old books from PG-19, made by `python scripts/download_books.py --books 2000` (not in the repo) | 636 MB | the book writer: `docs/MORE_DATA.md` |
 | `teach_example.txt` | 17 questions and answers that give Qwen a new name and teach it about this course | 3 KB | `python teach.py --qa` (lesson 10) |
 
 ## The commands
@@ -285,6 +286,13 @@ share it as long as you pass it on under the same licence. It is the first
 few stories with non-English characters left out. `python scripts/download_stories.py`
 fetches the full 2.2 GB set and writes 400 MB of it to `downloads/stories-big.txt`,
 which the story model in `trained/` learned from (lesson 10).
+
+`downloads/books-big.txt` (made by `python scripts/download_books.py`, not in
+the repo) is 1,702 books from [PG-19](https://github.com/google-deepmind/pg19)
+(Jack Rae and others, DeepMind, 2019): Project Gutenberg books published
+before 1919, public domain, packaged under the Apache-2.0 licence. The script
+cleans them the same way as the books above and drops any book that shares a
+passage with the test text; `docs/MORE_DATA.md` has the details.
 
 `downloads/dolly-15k.jsonl` holds the 15,000 questions and answers that GPT-2 is
 fine-tuned on in lesson 7: [databricks-dolly-15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k)
