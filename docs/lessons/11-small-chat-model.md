@@ -139,7 +139,7 @@ the training loss keeps falling, so more steps on the same data won't help.
 |---|---|---|---|---|---|
 | story model, as the window ran it | 0% | 0% | 62% | 159 | 2.90 bits/char |
 | story model, stops at a blank line | 82% | 0% | 5% | 97 | |
-| **story chat (this lesson)** | **98%** | **0%** | **0%** | **20** | **1.10 bits/char** |
+| **story chat (this lesson)** | **100%** | **0%** | **0%** | **18** | **1.10 bits/char** |
 
 Numbers like these can't tell a sensible answer from fluent nonsense, so
 Claude also graded every answer of the 24 chats (first seed), blind: it wasn't
@@ -193,7 +193,27 @@ the same way: knowledge comes from pre-training on a lot of text, and the chat
 fine-tune shapes how it's used. So the next steps, in order of how much they
 help:
 
-1. a bigger model, pre-trained longer (section 7);
+1. a bigger model, pre-trained longer (section 7: bigger alone isn't enough);
 2. more conversations, especially for sums and facts;
 3. start from GPT-2 or Qwen, which already know things, and fine-tune them on
    these same conversations (`chat_sft.py --base checkpoints/gpt2-chat.pt --stories ""`).
+
+## 7 · Is a bigger model better?
+
+Only if it has read enough first. The 17.3M story model, trained on the 10 MB
+story file, was fine-tuned the same way from a snapshot part-way through its
+own training (8 layers, 384 wide, 2.5 times the size):
+
+| model | held-out loss after fine-tuning | ended | new story |
+|---|---|---|---|
+| 6.8M, pre-trained 4.7 h on 400 MB of stories | **1.10 bits/char** | 100% | 0% |
+| 17.3M, part-way through pre-training on 10 MB | 1.25 bits/char | 100% | 0% |
+
+The bigger model learned the chat layout just as well, but its answers fit
+the held-out conversations worse, and its training loss pulled away from the
+held-out loss twice as fast: with more parameters and the same 3,700
+conversations, it starts learning them by heart sooner. (It was stopped at
+step 800 of 1,500 for that reason.) A bigger model needs more pre-training
+text to fill it, and more conversations to fine-tune it on, before it beats
+a smaller one that has read more. That's the same lesson as the scaling
+experiment in lesson 5.
