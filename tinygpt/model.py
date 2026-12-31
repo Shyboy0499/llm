@@ -32,6 +32,10 @@ The defaults build GPT-2's design (2019). Later lessons add switches:
   lesson 9, a modern chat model's own weights: biases on q/k/v only, a
             slower RoPE, a wider SwiGLU and a repetition penalty, so
             Qwen2.5 (2024) loads into this exact code
+  lesson 11, the architecture study (docs/ARCHITECTURE_STUDY.md): QK-norm
+            (OLMo 2, Qwen3), multi-head latent attention with a tiny KV
+            cache (DeepSeek-V2/V3), and a JEPA-style side loss that predicts
+            the meaning of the next few tokens (after LLM-JEPA, 2025)
 """
 
 from __future__ import annotations
@@ -74,6 +78,14 @@ class GPTConfig:
     qkv_bias: bool = False     # a bias on the query/key/value layer even when bias=False
     rope_base: float = 10000.0  # RoPE's slowest rotation; Qwen uses 1,000,000 for long texts
     mlp_hidden: int = 0        # width of the MLP's hidden layer; 0 = the usual rule
+    # Lesson 11, the architecture study. All off by default, so every
+    # checkpoint saved before them loads and behaves exactly as before.
+    qk_norm: bool = False      # RMSNorm each query and key head before the dot product (OLMo 2, Qwen3)
+    attn: str = "mha"          # "mha" (q/k/v heads, with GQA via n_kv_head) or "mla" (latent attention)
+    mla_latent: int = 64       # MLA: numbers per token in the compressed key/value latent (what is cached)
+    mla_rope_dim: int = 16     # MLA: size of the one shared, rotated key per token (also cached)
+    jepa_weight: float = 0.0   # >0: add a JEPA side loss that predicts the next span's representation
+    jepa_span: int = 8         # how many future tokens that span covers
 
     @classmethod
     def modern(cls, **kwargs) -> "GPTConfig":
@@ -84,6 +96,16 @@ class GPTConfig:
     @property
     def kv_heads(self) -> int:
         return self.n_kv_head or self.n_head
+
+    def kv_cache_numbers_per_token(self) -> int:
+        """How many numbers the KV cache keeps for every token, summed over all
+        layers. This is what limits how long a context (or how many users) one
+        GPU can hold while generating; x2 for bytes in 16-bit floats."""
+        if self.attn == "mla":
+            per_layer = self.mla_latent + self.mla_rope_dim
+        else:
+            per_layer = 2 * self.kv_heads * (self.n_embd // self.n_head)
+        return per_layer * self.n_layer
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -200,6 +222,11 @@ class CausalSelfAttention(nn.Module):
         self.proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
         self.attn_dropout = nn.Dropout(cfg.dropout)
         self.resid_dropout = nn.Dropout(cfg.dropout)
+        # Lesson 11: QK-norm. Rescale every query and key head to a steady
+        # size before they meet, so attention scores can't drift to huge
+        # values (which makes softmax pick one token and training spike).
+        self.q_norm = RMSNorm(self.head_dim) if cfg.qk_norm else None
+        self.k_norm = RMSNorm(self.head_dim) if cfg.qk_norm else None
 
     def forward(self, x: torch.Tensor, return_attention: bool = False,
                 rope: tuple | None = None, cache: KVCache | None = None):
@@ -213,6 +240,8 @@ class CausalSelfAttention(nn.Module):
         q = q.view(B, T, nh, hd).transpose(1, 2)
         k = k.view(B, T, nkv, hd).transpose(1, 2)
         v = v.view(B, T, nkv, hd).transpose(1, 2)
+        if self.q_norm is not None:   # lesson 11: QK-norm
+            q, k = self.q_norm(q), self.k_norm(k)
         if rope is not None:   # lesson 3: rotate queries and keys by their positions
             q = apply_rope(q, *rope, start)
             k = apply_rope(k, *rope, start)
@@ -260,6 +289,89 @@ class CausalSelfAttention(nn.Module):
         out = out.transpose(1, 2).contiguous().view(B, T, C)
         out = self.resid_dropout(self.proj(out))
         return out, attention
+
+
+class LatentAttention(nn.Module):
+    """
+    LESSON 11. Multi-head latent attention (MLA), from DeepSeek-V2 and V3.
+
+    While a model writes, every layer keeps the keys and values of every
+    earlier token (the KV cache, lesson 4). For long texts that cache, not
+    the weights, is what fills a GPU. GQA (lesson 3) shrinks it by sharing
+    keys/values between heads. MLA shrinks it further in another way:
+
+        each token is squeezed into one small "latent" vector c (mla_latent
+        numbers), and only c is cached. Every head's key and value are
+        rebuilt from c with two up-projections (W_uk, W_uv).
+
+    RoPE doesn't survive that squeeze (a rotation that depends on position
+    can't be folded into W_uk), so MLA adds a second, small part to every
+    query and key that *is* rotated: one rotated key of mla_rope_dim numbers
+    per token, shared by all heads, also cached ("decoupled RoPE").
+
+    Cached per token per layer:  mla_latent + mla_rope_dim numbers
+    (normal attention: 2 x n_embd; GQA: 2 x n_kv_head x head_dim).
+
+    This version rebuilds the keys and values from the cache at every step,
+    which is the easy-to-read way. DeepSeek also folds W_uk into the query
+    ("weight absorption") so it never rebuilds them; the maths is the same.
+    """
+
+    def __init__(self, cfg: GPTConfig):
+        super().__init__()
+        assert cfg.n_embd % cfg.n_head == 0, "n_embd must be divisible by n_head"
+        assert cfg.pos == "rope", "latent attention carries positions in its rotated part: use pos='rope'"
+        assert cfg.mla_rope_dim % 2 == 0, "mla_rope_dim must be even (RoPE rotates pairs)"
+        self.n_head = cfg.n_head
+        self.head_dim = cfg.n_embd // cfg.n_head
+        self.rope_dim = cfg.mla_rope_dim
+        self.latent = cfg.mla_latent
+        nh, hd, dr, dc = self.n_head, self.head_dim, self.rope_dim, self.latent
+        self.q = nn.Linear(cfg.n_embd, nh * (hd + dr), bias=cfg.bias)   # each head: content part + rotated part
+        self.down = nn.Linear(cfg.n_embd, dc + dr, bias=cfg.bias)       # token -> latent c, plus the shared rotated key
+        self.latent_norm = RMSNorm(dc)
+        self.up_k = nn.Linear(dc, nh * hd, bias=False)                  # c -> every head's key
+        self.up_v = nn.Linear(dc, nh * hd, bias=False)                  # c -> every head's value
+        self.proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
+        self.attn_dropout = nn.Dropout(cfg.dropout)
+        self.resid_dropout = nn.Dropout(cfg.dropout)
+
+    def forward(self, x: torch.Tensor, return_attention: bool = False,
+                rope: tuple | None = None, cache: KVCache | None = None):
+        B, T, C = x.shape
+        nh, hd, dr, dc = self.n_head, self.head_dim, self.rope_dim, self.latent
+        start = cache.length if cache is not None else 0
+
+        q = self.q(x).view(B, T, nh, hd + dr).transpose(1, 2)             # [B, nh, T, hd + dr]
+        q_content, q_rot = q.split([hd, dr], dim=-1)
+        c, k_rot = self.down(x).split([dc, dr], dim=-1)
+        c = self.latent_norm(c).unsqueeze(1)                              # [B, 1, T, dc]   cached
+        k_rot = k_rot.unsqueeze(1)                                        # [B, 1, T, dr]   cached
+        q_rot = apply_rope(q_rot, *rope, start)
+        k_rot = apply_rope(k_rot, *rope, start)
+        if cache is not None:     # the cache holds only c and the rotated key: tiny
+            c, k_rot = cache.append(c, k_rot)
+        S = c.size(2)
+        k_content = self.up_k(c).view(B, S, nh, hd).transpose(1, 2)        # rebuild every head's key...
+        v = self.up_v(c).view(B, S, nh, hd).transpose(1, 2)                # ...and value from the latent
+        q = torch.cat([q_content, q_rot], dim=-1)
+        k = torch.cat([k_content, k_rot.expand(B, nh, S, dr)], dim=-1)
+        visible = torch.ones(T, S, dtype=torch.bool, device=x.device).tril(diagonal=start)
+
+        if not return_attention:
+            dropout = self.attn_dropout.p if self.training else 0.0
+            if start == 0:
+                out = F.scaled_dot_product_attention(q, k, v, is_causal=True, dropout_p=dropout)
+            else:
+                out = F.scaled_dot_product_attention(q, k, v, attn_mask=visible, dropout_p=dropout)
+            attention = None
+        else:
+            scores = (q @ k.transpose(-2, -1)) / math.sqrt(hd + dr)
+            weights = F.softmax(scores.masked_fill(~visible, float("-inf")), dim=-1)
+            attention = weights.detach()
+            out = self.attn_dropout(weights) @ v
+        out = out.transpose(1, 2).contiguous().view(B, T, C)
+        return self.resid_dropout(self.proj(out)), attention
 
 
 class MLP(nn.Module):
@@ -381,7 +493,7 @@ class Block(nn.Module):
     def __init__(self, cfg: GPTConfig):
         super().__init__()
         self.ln1 = make_norm(cfg)
-        self.attn = CausalSelfAttention(cfg)
+        self.attn = LatentAttention(cfg) if cfg.attn == "mla" else CausalSelfAttention(cfg)
         self.ln2 = make_norm(cfg)
         if cfg.moe_experts:
             self.mlp = MoE(cfg)
@@ -406,7 +518,8 @@ class GPT(nn.Module):
         if cfg.pos == "rope":
             # Lesson 3: no position table. Positions are applied inside
             # attention, by rotating queries and keys (see rope_tables).
-            cos, sin = rope_tables(cfg.n_embd // cfg.n_head, cfg.block_size, cfg.rope_base)
+            rotated = cfg.mla_rope_dim if cfg.attn == "mla" else cfg.n_embd // cfg.n_head
+            cos, sin = rope_tables(rotated, cfg.block_size, cfg.rope_base)
             self.register_buffer("rope_cos", cos, persistent=False)
             self.register_buffer("rope_sin", sin, persistent=False)
         else:
@@ -421,6 +534,11 @@ class GPT(nn.Module):
         self.lm_head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=False)
         if cfg.tie_embeddings:  # lesson 6: the same weights in and out
             self.lm_head.weight = self.tok_emb.weight
+        # Lesson 11: the JEPA side loss's predictor (see jepa_loss).
+        self.jepa_head = None
+        if cfg.jepa_weight > 0:
+            self.jepa_head = nn.Sequential(nn.Linear(cfg.n_embd, cfg.n_embd, bias=False), nn.SiLU(),
+                                           nn.Linear(cfg.n_embd, cfg.n_embd, bias=False))
 
         if not random_init:  # weights about to be loaded from a file: skip the dice rolls
             return
@@ -443,6 +561,34 @@ class GPT(nn.Module):
 
     def num_params(self) -> int:
         return sum(p.numel() for p in self.parameters())
+
+    def jepa_loss(self, h: torch.Tensor) -> torch.Tensor:
+        """
+        LESSON 11. A JEPA-style side loss (Joint-Embedding Predictive
+        Architecture, LeCun's idea; LLM-JEPA, Huang, LeCun & Balestriero 2025).
+
+        Next-token loss asks for the exact next token. JEPA asks for the
+        *meaning* of what comes next instead: from the model's final vector
+        at position t, a small predictor guesses the average final vector of
+        the next jepa_span positions (t+1 .. t+span). It is scored by cosine
+        similarity, in representation space, not in words.
+
+        The target is detached (no gradient flows into it), as in BYOL and
+        I-JEPA, so the model can't cheat by making every vector the same:
+        the targets are shaped by the next-token loss alone.
+
+        h: [B, T, C] final hidden vectors (after the last norm).
+        """
+        span = self.cfg.jepa_span
+        B, T, C = h.shape
+        if T <= span:
+            return h.new_zeros(())
+        target = h.detach()
+        sums = target.cumsum(1)                                     # running totals along the text
+        sums = torch.cat([sums.new_zeros(B, 1, C), sums], dim=1)    # sums[:, i] = total of positions < i
+        future = (sums[:, span + 1:] - sums[:, 1:T - span + 1]) / span   # mean of t+1..t+span, t = 0..T-span-1
+        guess = self.jepa_head(h[:, : T - span])
+        return (1 - F.cosine_similarity(guess, future, dim=-1)).mean()
 
     def active_params(self) -> int:
         """Parameters used for one token: with MoE, only top_k experts per block run."""
@@ -498,6 +644,11 @@ class GPT(nn.Module):
                 # Lesson 8: nudge the routers to use all their experts.
                 aux = sum(block.mlp.aux_loss for block in self.blocks) / len(self.blocks)
                 loss = loss + self.cfg.moe_aux * aux
+            if self.training and self.jepa_head is not None:
+                # Lesson 11: plus the JEPA side loss. Reported loss stays pure
+                # next-token loss in eval mode, so runs compare fairly.
+                self.last_jepa = self.jepa_loss(x)
+                loss = loss + self.cfg.jepa_weight * self.last_jepa
         return logits, loss, attention_maps
 
     @torch.no_grad()
