@@ -35,7 +35,7 @@ class TestEncodeChat(unittest.TestCase):
         ids, targets = encode_chat(self.tok, CHAT, 512)
         self.assertEqual(len(ids), len(targets))
         graded = self.tok.decode([t for t in targets if t != IGNORE])
-        self.assertEqual(graded, "Rex is a great name.\n<Your dog is called Rex.<|endoftext|>")
+        self.assertEqual(graded, "Rex is a great name.\n<|Your dog is called Rex.<|endoftext|>")
         for t, nxt in zip(ids[1:], targets[:-1]):   # targets are the next token
             self.assertIn(nxt, (t, IGNORE))
 

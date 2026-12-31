@@ -99,7 +99,7 @@ def encode_example(tok, question: str, context: str, answer: str, eot: int) -> t
 #     Your dog is called Rex.<|endoftext|>
 #
 # We train on exactly that layout, grading only the assistant's words, plus the
-# "<" that starts the next marker (or the whole <|endoftext|> at the end): that
+# "<|" that starts the next marker (or the whole <|endoftext|> at the end): that
 # is how the model learns to *stop* when its answer is done, instead of writing
 # on into a new story. The chat window stops as soon as the model writes "<|".
 # ---------------------------------------------------------------------------
@@ -113,11 +113,11 @@ def chat_pieces(messages: list[dict]) -> list[tuple[str, bool]]:
     for i, m in enumerate(messages):
         text = m["content"].strip()
         if m["role"] == "user":
-            # after an answer, the "<" of "<|user|>" was already graded with it
-            pieces.append(((USER if i == 0 else "|user|>\n") + text + ASSISTANT, False))
+            # after an answer, the "<|" of "<|user|>" was already graded with it
+            pieces.append(((USER if i == 0 else "user|>\n") + text + ASSISTANT, False))
         else:
             last = i == len(messages) - 1
-            pieces.append((text + (END if last else "\n<"), True))
+            pieces.append((text + (END if last else "\n<|"), True))
     return pieces
 
 
