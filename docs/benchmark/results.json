@@ -1,0 +1,1906 @@
+{
+ "models": {
+  "checkpoints/books-6x256.pt": {
+   "file_hash": "951fd52290984cf6",
+   "params": 6843648,
+   "layers": 6,
+   "width": 256,
+   "context": 256,
+   "arch": "modern",
+   "tokenizer": "bpe 4096",
+   "trained_on": "data/downloads/books-big.txt",
+   "steps": 5810,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.0744,
+     "loss_per_token": 3.8387,
+     "chars_per_token": 2.67,
+     "unknown_chars": 0,
+     "chars": 111537
+    },
+    "wells": {
+     "bits_per_char": 1.5834,
+     "loss_per_token": 3.5658,
+     "chars_per_token": 3.249,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 1.5072,
+     "loss_per_token": 3.5559,
+     "chars_per_token": 3.404,
+     "unknown_chars": 0,
+     "chars": 41928
+    },
+    "verne": {
+     "bits_per_char": 1.5463,
+     "loss_per_token": 3.505,
+     "chars_per_token": 3.27,
+     "unknown_chars": 0,
+     "chars": 59775
+    },
+    "jekyll": {
+     "bits_per_char": 1.5651,
+     "loss_per_token": 3.6379,
+     "chars_per_token": 3.353,
+     "unknown_chars": 0,
+     "chars": 13923
+    },
+    "pg19": {
+     "bits_per_char": 1.6029,
+     "loss_per_token": 3.6005,
+     "chars_per_token": 3.241,
+     "unknown_chars": 0,
+     "chars": 2000145
+    },
+    "stories": {
+     "bits_per_char": 1.6604,
+     "loss_per_token": 3.9178,
+     "chars_per_token": 3.404,
+     "unknown_chars": 0,
+     "chars": 199851
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " while, the\nborder, the captain, crossed the forehead, and raised his eyes upon the\nman, whom he thought not to follow. _Fourth_ had been standing on\nthe right hand to be filled with contents of the h",
+    "The night was cold, and the captain": " moved the\ngoose, and the stone ran cross to the tower; but the ground was\nloose, and the tent was placed.\n\n\"That vessel,\" said the soldier, \"is there a towel? You might have made us\nsaid that you are",
+    "I had never seen such a": " man as the\nborder of the Spaniards of the Niagari in Africa, where the\ndraughts of the _Family_ had been standing on a arms.\n\nOne who was speaking with kindness to the reverie of the crime to\nbe over"
+   },
+   "leaks": "not checked: data/downloads/books-big.txt isn't here",
+   "quick": false,
+   "seconds": 278,
+   "note": "the PG-19 books model (6 layers x 256, BPE 4096), a save from step 5,810 of its 25,000-step run, copied from the training machine. Add the finished model with one more run of this script."
+  },
+  "checkpoints/gpt2-chat.pt": {
+   "file_hash": "a63a5291bb60c4b8",
+   "params": 124439808,
+   "layers": 12,
+   "width": 768,
+   "context": 1024,
+   "arch": "gpt2",
+   "tokenizer": "bpe 50257",
+   "trained_on": "unknown",
+   "steps": 500,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 1.6206,
+     "loss_per_token": 3.4749,
+     "chars_per_token": 3.093,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 1.3281,
+     "loss_per_token": 3.5981,
+     "chars_per_token": 3.909,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 1.3048,
+     "loss_per_token": 3.7495,
+     "chars_per_token": 4.146,
+     "unknown_chars": 0,
+     "chars": 41926
+    },
+    "verne": {
+     "bits_per_char": 1.2719,
+     "loss_per_token": 3.4596,
+     "chars_per_token": 3.924,
+     "unknown_chars": 0,
+     "chars": 59775
+    },
+    "jekyll": {
+     "bits_per_char": 1.3744,
+     "loss_per_token": 3.8324,
+     "chars_per_token": 4.022,
+     "unknown_chars": 0,
+     "chars": 13923
+    },
+    "pg19": {
+     "bits_per_char": 1.3094,
+     "loss_per_token": 3.4631,
+     "chars_per_token": 3.816,
+     "unknown_chars": 0,
+     "chars": 2000145
+    },
+    "stories": {
+     "bits_per_char": 0.8212,
+     "loss_per_token": 2.2874,
+     "chars_per_token": 4.019,
+     "unknown_chars": 0,
+     "chars": 199849
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " girl who loved to dance, and a little boy who loved to focus, and a lot of times the whole world gave her a cold stare.\n\nThere are many kinds of people in the world. Some might be friends with their ",
+    "The night was cold, and the captain": "'s head throbbed. He had to weld a hole in the top of his suit, as well as steel tubes to hold it in place. He had to complete the rig, then work on getting it complete. He was soaking wet, when he fi",
+    "I had never seen such a": " well known film. \n\nI was a member of the focus group, the Director's idea is to take on the role of a neurotic, high functioning person trying to leave the inner world.  Then the directors start talk"
+   },
+   "leaks": "not checked: its training text isn't recorded",
+   "quick": false,
+   "seconds": 814,
+   "note": "OpenAI's GPT-2 small, fine-tuned for 500 steps in lesson 7 (glued back together from trained/gpt2-chat/); a yardstick, not one of yours (see [Leaks](#leaks))."
+  },
+  "checkpoints/shakespeare-bpe.pt": {
+   "file_hash": "987dab9229085477",
+   "params": 1071872,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "bpe 1024",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.1444,
+     "loss_per_token": 3.4209,
+     "chars_per_token": 2.302,
+     "unknown_chars": 0,
+     "chars": 111537
+    },
+    "wells": {
+     "bits_per_char": 2.929,
+     "loss_per_token": 4.7849,
+     "chars_per_token": 2.357,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.5283,
+     "loss_per_token": 4.3103,
+     "chars_per_token": 2.459,
+     "unknown_chars": 0,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 3.0418,
+     "loss_per_token": 4.8482,
+     "chars_per_token": 2.3,
+     "unknown_chars": 0,
+     "chars": 59775
+    },
+    "jekyll": {
+     "bits_per_char": 2.499,
+     "loss_per_token": 4.2617,
+     "chars_per_token": 2.46,
+     "unknown_chars": 0,
+     "chars": 13923
+    },
+    "pg19": {
+     "bits_per_char": 3.1582,
+     "loss_per_token": 5.0435,
+     "chars_per_token": 2.304,
+     "unknown_chars": 0,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.3465,
+     "loss_per_token": 5.4841,
+     "chars_per_token": 2.364,
+     "unknown_chars": 0,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " face\nAnd weeping: he cannot beither\nTo babyoun to be the sun, that hence\nHe is aunt, in Aufidius, loss Juliet,\nAnd yet henceform'd him like an enemy;\nI cunn'd by the other of Titusband\nAt shadow smlt",
+    "The night was cold, and the captain": "'s overn'd\nMore than the cover; baby of Mercar\nHath made it pity to bound\nIn power. Aufidius, loss Juliet,\nAnd yet henceform'd him: yet he belp'd,\nThat set the truth of Tybalt's wife, it is gone.\nAnd ",
+    "I had never seen such a": " face\nAnd we feed in the common doors,\nAn Menarnon and Shrany, is come home,\nShallan the leap of my head of York.\n\nGRUMIO:\nI'll have him yet heard me speak.\n\nMIONDEL:\nNo, you will o' the mind of yours"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 53
+  },
+  "checkpoints/shakespeare-modern-moe8.pt": {
+   "file_hash": "89fcc63662befa56",
+   "params": 2397568,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.095,
+     "loss_per_token": 1.4522,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.6602,
+     "loss_per_token": 1.828,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.3245,
+     "loss_per_token": 1.605,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.6686,
+     "loss_per_token": 1.8232,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.4007,
+     "loss_per_token": 1.662,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.8775,
+     "loss_per_token": 1.9727,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 2.9201,
+     "loss_per_token": 2.0087,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " to\nentreaten their hands of powerful age,\nAnd learn'd and be south to life,\nNo more and not excellent too such a son\nThat Edward's seat.\n\nDUKE VINCENTIO:\nI do nothing in my blood and die all.\nIf they",
+    "The night was cold, and the captain": " and stood,\nIn fearful deservest; which is the leisure,\nAnd with the told of the deed with his head\nAnd most great receiving her weeps that done\nThat art thou lips to anon myself;\nAnd when 'tis wrong ",
+    "I had never seen such a": " tower of never, I do have\nWaken; when they shall kind and be south to life,\nNo more and not excellent too such a son\nThat Edward's seat.\n\nDUKE VINCENTIO:\nI do bear your body,\nThat I know not by your "
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 199
+  },
+  "checkpoints/shakespeare-modern.pt": {
+   "file_hash": "617df6bfd1b1e73d",
+   "params": 808320,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.1452,
+     "loss_per_token": 1.4869,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.6693,
+     "loss_per_token": 1.8344,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.3637,
+     "loss_per_token": 1.6322,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.7035,
+     "loss_per_token": 1.8476,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.4119,
+     "loss_per_token": 1.6697,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.9,
+     "loss_per_token": 1.9884,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 2.9314,
+     "loss_per_token": 2.0166,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " to\nend: in the kind; and that thou dost thou weeps\nTo another out of this way and end, I would still\nhave said your king; Edward! Speak you had been a boy\nWhere any a son many hands know your leave,\n",
+    "The night was cold, and the captain": " and spoken?\nWhen I have meet your justice with eight.\n\nLord:\nTo the thing we will end, I would say\nAt thou comfort know our gentleman this drone?\nI had say you part and body, shall wkeep from your br",
+    "I had never seen such a": " good\nLord unto the pardon me of false than the girden,\nAnd with the through so please, I would still\nThe bear the recommon and penish'd in drone?\nI had say I taps that on my life and die\nI'll leave m"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 144
+  },
+  "checkpoints/shakespeare.pt": {
+   "file_hash": "b1dc972efeddd580",
+   "params": 826368,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.309,
+     "loss_per_token": 1.6005,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.8082,
+     "loss_per_token": 1.9312,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.542,
+     "loss_per_token": 1.7561,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.8152,
+     "loss_per_token": 1.9258,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.5686,
+     "loss_per_token": 1.7784,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.0125,
+     "loss_per_token": 2.0671,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.0953,
+     "loss_per_token": 2.1309,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and stould\nthreep provice save by stail the contizen of my from the told\nBe stands to the heart the king, Thou we skill of a people.\n\nProvost:\nNor shall I see, part this is blood and die all.\nI shall",
+    "The night was cold, and the captain": " and stoodness for down\nWhen inter stail the contizen of our good,\nThat is the valse of From The Lord, thou comforts,\nThy life condemn'd is done in that says that have\nis in the prayeked from bless be",
+    "I had never seen such a": " good\nLookness for procker save by stail the contizent,\nAnd his prison life, sir, set what he think\nAnd most like you have Edward's see his drong?\nI had say delipph a with dance but ake a prosplease,\n"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 119
+  },
+  "trained/ablation-rmsnorm.pt": {
+   "file_hash": "295cea93ed76d741",
+   "params": 825216,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.314,
+     "loss_per_token": 1.6039,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.8016,
+     "loss_per_token": 1.9266,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.5541,
+     "loss_per_token": 1.7645,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.83,
+     "loss_per_token": 1.9361,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.5808,
+     "loss_per_token": 1.7869,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.0284,
+     "loss_per_token": 2.0782,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.1127,
+     "loss_per_token": 2.143,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and stood,\nIn for provisons intern'd against when the arms,\nOr unto the serves of enemy not brother'd,\nTo should so not our gentleman thee, hand come I say\ndevide that on my lord, I know all be revis",
+    "The night was cold, and the captain": " and stood star, I do him,\nWhich you may the contizent another out with thee,\nI please, I would still have should son him;\nEach me the brief hands I had say devide\nThat on my lord, I know all be run a",
+    "I had never seen such a": "nd the foot?\nWhich do his party by stain the contizent,\nAnd his unto the serve of set the wordship\nWhereing his heart him and pell the brief hands I had says\nThat have is in the brayeks and they run d"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 156
+  },
+  "trained/ablation-rope.pt": {
+   "file_hash": "1e42aa33179d923b",
+   "params": 809984,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.1986,
+     "loss_per_token": 1.524,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.6631,
+     "loss_per_token": 1.83,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.3862,
+     "loss_per_token": 1.6478,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.7069,
+     "loss_per_token": 1.85,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.4477,
+     "loss_per_token": 1.6945,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.8911,
+     "loss_per_token": 1.9822,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 2.8971,
+     "loss_per_token": 1.9927,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and stould?\nWhen of all the poor world, the charity\nTo more than the bloody stands to the heart:\nWho, thou comest to him that clands of me,\nTongue what says thy hands, on my lord,\nIf he may soldier, ",
+    "The night was cold, and the captain": " and stould\nthreep the death of break against when the arms\nwith the through stands to the heart,\nWhom thou comfort know our great of our servant,\nI had said to prince it is blood and die\nI'll leave y",
+    "I had never seen such a": " good\nLoven threes down to save by justice when\nWith that such a threats of us and enough,\nOr that they move the enemies of a persons\nof me, honour'd a boy, devide thee, boy.\n\nANGELO:\nNor foul let the"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 153
+  },
+  "trained/ablation-swiglu.pt": {
+   "file_hash": "9ee3fb9dc0da5725",
+   "params": 831168,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.2444,
+     "loss_per_token": 1.5557,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.7576,
+     "loss_per_token": 1.8959,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.4789,
+     "loss_per_token": 1.7122,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.7816,
+     "loss_per_token": 1.9023,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.532,
+     "loss_per_token": 1.753,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.9646,
+     "loss_per_token": 2.0336,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.0274,
+     "loss_per_token": 2.0836,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and should\nIn followers of thy breath for the leight.\n\nLord:\nThou wilt it were a set than the hath been o'er a weary gone,\nOne many so his dranger of the business\nThat on myself can kind from your br",
+    "The night was cold, and the captain": " and should\nIn follow his party break against when the arms,\nOr unto the seems of set the which instruction\nOf great them and the grace his dranger of the business\nThat on myself can kind from your br",
+    "I had never seen such a": " good\nLook unto the part of thy breath for which\nAs I say such a thought seems and end, I would still\nThe bear from one more of men me than done\nThat a but so lap his and in blood and death's blest!\n\n"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 169
+  },
+  "trained/addition-modern.pt": {
+   "file_hash": "90009c629a663a61",
+   "params": 795008,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 362,
+    "of": 400,
+    "carry_right": 316,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 2
+  },
+  "trained/addition.pt": {
+   "file_hash": "359d09029e8d466b",
+   "params": 813056,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 2,
+    "of": 400,
+    "carry_right": 2,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 1
+  },
+  "trained/addition_backwards-modern.pt": {
+   "file_hash": "fc608549ac97b944",
+   "params": 795008,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition_backwards.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 5,
+    "of": 400,
+    "carry_right": 4,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 2
+  },
+  "trained/addition_backwards.pt": {
+   "file_hash": "0934e1c08f5661b4",
+   "params": 813056,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition_backwards.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 3,
+    "of": 400,
+    "carry_right": 3,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 1
+  },
+  "trained/addition_padded-modern.pt": {
+   "file_hash": "42cb9d469d7787e8",
+   "params": 795008,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition_padded.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 400,
+    "of": 400,
+    "carry_right": 343,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 2
+  },
+  "trained/addition_padded.pt": {
+   "file_hash": "da0b1b5e2fa6694f",
+   "params": 813056,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition_padded.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 372,
+    "of": 400,
+    "carry_right": 318,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 1
+  },
+  "trained/addition_padded_backwards-modern.pt": {
+   "file_hash": "a9ccd9dd5c53de12",
+   "params": 795008,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "modern",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition_padded_backwards.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 400,
+    "of": 400,
+    "carry_right": 343,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 2
+  },
+  "trained/addition_padded_backwards.pt": {
+   "file_hash": "48b42dfc03db1cde",
+   "params": 813056,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 13",
+   "trained_on": "data/addition_padded_backwards.txt",
+   "steps": 3000,
+   "sums": {
+    "right": 2,
+    "of": 400,
+    "carry_right": 2,
+    "carries": 343
+   },
+   "quick": false,
+   "seconds": 1
+  },
+  "trained/frankenstein.pt": {
+   "file_hash": "d75f71122514547c",
+   "params": 830208,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 80",
+   "trained_on": "data/frankenstein.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 3.8074,
+     "loss_per_token": 2.6384,
+     "chars_per_token": 1.0,
+     "unknown_chars": 38,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.4796,
+     "loss_per_token": 1.7184,
+     "chars_per_token": 1.0,
+     "unknown_chars": 13,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 1.9547,
+     "loss_per_token": 1.3549,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.4546,
+     "loss_per_token": 1.7005,
+     "chars_per_token": 1.0,
+     "unknown_chars": 18,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.1946,
+     "loss_per_token": 1.5212,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.6699,
+     "loss_per_token": 1.8476,
+     "chars_per_token": 1.0,
+     "unknown_chars": 2203,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 2.9364,
+     "loss_per_token": 2.0353,
+     "chars_per_token": 1.0,
+     "unknown_chars": 8,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " of were\nfeel kindness, the restlections of persons are of the cottagers. I will reversed\nto auth the glad when she should not could my despection, and who had\nbeen hour could no soul. We perceive mak",
+    "The night was cold, and the captain": " of the night of the most\ndeath littless of the faster to my father tranquest the feelings of unfilled\nher the secries of my joine to man, perfected Beaufore I had\nbeen the study of by the foends of f",
+    "I had never seen such a": " has destroyed it that I had been never\nformed she here of the consent more which for the countenance, he was\nat this the mind of the madnight of the rewarer which I might at the soul.\nWe perceiving f"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 113
+  },
+  "trained/jekyll-memorised.pt": {
+   "file_hash": "a6aab3927a2a1453",
+   "params": 827904,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 71",
+   "trained_on": "data/jekyll.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 6.1408,
+     "loss_per_token": 4.2564,
+     "chars_per_token": 1.0,
+     "unknown_chars": 37,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 4.7169,
+     "loss_per_token": 3.2693,
+     "chars_per_token": 1.0,
+     "unknown_chars": 18,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 4.4992,
+     "loss_per_token": 3.1183,
+     "chars_per_token": 1.0,
+     "unknown_chars": 9,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 4.9393,
+     "loss_per_token": 3.4225,
+     "chars_per_token": 1.0,
+     "unknown_chars": 58,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 3.9275,
+     "loss_per_token": 2.7223,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 5.196,
+     "loss_per_token": 3.5994,
+     "chars_per_token": 1.0,
+     "unknown_chars": 4561,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 5.3876,
+     "loss_per_token": 3.7344,
+     "chars_per_token": 1.0,
+     "unknown_chars": 2,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " of were leapiness to murder in\nhis head lnign was very possure to go forice; I opened and\nsat as the, if the were yet the but of all sicked upon the houses\nwere fresh : and only asded man words, step",
+    "The night was cold, and the captain": " it was, the must door? All you have\nno gent yeso hesasing up, but began in when t good which I still\nthe tolest phieuy, and that I stole; it somey? If amical was only into that\nhouse of my more of fo",
+    "I had never seen such a": " street street. Each came sorts of me, acce, seemed, now with\nexclosure tesseatural countary euman. \"What the fell forges,\" he said, as\nseeing an he spoke, and with a strong close of lip\nwritting, \"I "
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 113
+  },
+  "trained/jekyll.pt": {
+   "file_hash": "778084636f10f1c1",
+   "params": 827904,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 71",
+   "trained_on": "data/jekyll.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 3.7324,
+     "loss_per_token": 2.5864,
+     "chars_per_token": 1.0,
+     "unknown_chars": 37,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.6356,
+     "loss_per_token": 1.8263,
+     "chars_per_token": 1.0,
+     "unknown_chars": 18,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.4733,
+     "loss_per_token": 1.7138,
+     "chars_per_token": 1.0,
+     "unknown_chars": 9,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.7659,
+     "loss_per_token": 1.9146,
+     "chars_per_token": 1.0,
+     "unknown_chars": 58,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.1667,
+     "loss_per_token": 1.5019,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.0061,
+     "loss_per_token": 2.078,
+     "chars_per_token": 1.0,
+     "unknown_chars": 4561,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.1186,
+     "loss_per_token": 2.1616,
+     "chars_per_token": 1.0,
+     "unknown_chars": 2,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and pressent, rather,\nbut the chambered the person was bone of the tortuness; and on the besides\nstill of the house. The blood of carch observancy was neighbouring; and and there\nJekyll whom was stro",
+    "The night was cold, and the captain": " in the stand, was lowed\nup the handed letter, the lawyer, \"and I don't see seem a face of\nit, drew seem it was quaint.\"\n\nThe swept secreed with on the name of a face of a side-room, and which\nwas the",
+    "I had never seen such a": " foot\npart; and for the house possible acceive to his stealeful perhaps, inse\non those and the daylight of the business--the times carce of some of\nSir Or DR. Jekyll.\n\n\"Seep, burned and the fogs of th"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 109
+  },
+  "trained/python.pt": {
+   "file_hash": "55767846006d80d8",
+   "params": 849408,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 155",
+   "trained_on": "data/python.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 4.2072,
+     "loss_per_token": 2.9162,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 3.6919,
+     "loss_per_token": 2.5591,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 3.6309,
+     "loss_per_token": 2.5165,
+     "chars_per_token": 1.0,
+     "unknown_chars": 5,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 3.7302,
+     "loss_per_token": 2.5854,
+     "chars_per_token": 1.0,
+     "unknown_chars": 6,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 3.5621,
+     "loss_per_token": 2.469,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.6834,
+     "loss_per_token": 2.5531,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.5657,
+     "loss_per_token": 2.4716,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " one this the\n                    \"  \" + term.paint(term.dim(f\"  \u00b7 {'{attenti(precial:3d} \u00b7 {step'}\")\n                          \"                    bytes + \"\" if start not None eaches. Andswith(\"toke",
+    "The night was cold, and the captain": " one model. Every at on each in for key in the model.\n\n    and fuxerts the go(12, 46 3, 10): keybox; the last on the sums. A token and the model graded steps\")\n    print(f\"  context {enchars} {charact",
+    "I had never seen such a": " specialter it by at (light window\", \"\\n\")\n    print(term.dim(f\"  The at {p} ({out} for the token's; the model.\n     python scripts/addition_quiz.py --ckpt checkpoints/gpt2.pt, default.py --ckpt check"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 27,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 97
+  },
+  "trained/scaling-L.pt": {
+   "file_hash": "9f64f73cb3a23464",
+   "params": 2719104,
+   "layers": 6,
+   "width": 192,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 1500,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.3286,
+     "loss_per_token": 1.6141,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.8547,
+     "loss_per_token": 1.9636,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.6057,
+     "loss_per_token": 1.8003,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.8784,
+     "loss_per_token": 1.9701,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.6319,
+     "loss_per_token": 1.8223,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.1074,
+     "loss_per_token": 2.1334,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.0408,
+     "loss_per_token": 2.0929,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and\nshould thrike do him that thou that the chance\nTo amoluch out that is turn a.\n\nSICINIUS:\nAh, some, most lord; you should perquence\nThe doon trust that so think was on my lord,\nIf you am soldient ",
+    "The night was cold, and the captain": " and should\nthreep do his can other to good the gizing.\n\nNurse:\nThe take my us and end, I which it\nWhen to Talk your childer of me: meong\nAs hand thou disperect part a son danger;\nAnd the fly bless be",
+    "I had never seen such a": " takes our stard power,\nWhen is bloody to concelence that such a the told\nBe stands to the heard thou have show we received\nOf clann's these hand that I say devide\nThat on themselves king and bless be"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 340
+  },
+  "trained/scaling-M.pt": {
+   "file_hash": "04c3c117b81db923",
+   "params": 826368,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 1500,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.5027,
+     "loss_per_token": 1.7347,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.9108,
+     "loss_per_token": 2.0027,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.7273,
+     "loss_per_token": 1.8848,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.9649,
+     "loss_per_token": 2.0306,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.7591,
+     "loss_per_token": 1.9105,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.1322,
+     "loss_per_token": 2.1507,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.1833,
+     "loss_per_token": 2.1922,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " and shoulnest for down\nWhen thou when thy we will that to be on the them.\n\nPRICK:\nWill I when his much most like of them and pelace.\n\nPrist Manning had such all any and body\nThe camek chare's lead be",
+    "The night was cold, and the captain": " and should\nShre poplacies still; when thou shall mean and begge\nthe the seems of setate not brother'd,\nTo This were no more of men me this done\nTruch I same to pacce and in blood and die\nWell lead be",
+    "I had never seen such a": " the shoulnest for down\nWhen thou when thy we will the arm begge.\n\nMONTUMBOLLO:\nWhen I warwick, it\nWhile o'er a were no more of men me this.\n\nGLOUCESTER:\nI so take that on myself camek the bearler the"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 118
+  },
+  "trained/scaling-S.pt": {
+   "file_hash": "43393f345c8fdd73",
+   "params": 166592,
+   "layers": 3,
+   "width": 64,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 1500,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.6753,
+     "loss_per_token": 1.8544,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 3.0716,
+     "loss_per_token": 2.1148,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.9242,
+     "loss_per_token": 2.0215,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 3.0982,
+     "loss_per_token": 2.1239,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.906,
+     "loss_per_token": 2.0125,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.2563,
+     "loss_per_token": 2.2375,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.3123,
+     "loss_per_token": 2.2822,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " to\nTo to nut the opparder say that that the cward\nAnd and be hour bears my us vilse and not excoust\nAnd o'Ther her know our her were of is done\nWere ares.\n\nBRELINA:\nWhich man, he as king all by reard",
+    "The night was cold, and the captain": " to\nTo to nut the offely of a of;\nUnder my we wheir or and be hour bears my us\nAnd end, I which it muther be lave orn him;\nEand me the these hand cold I say dever him:\nAnd my lord as king and bleat be",
+    "I had never seen such a": " am\nTo to nut reppod; and that they daight we wheir ore\nAnd his ut bears my us valle an and sether\nWhere of cor heark him and the grasoth.\n\nKING RICHARD II:\nI lad have is is blood and die from lead!\n\n"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 31
+  },
+  "trained/scaling-XS.pt": {
+   "file_hash": "7cfa79ea3fcfa774",
+   "params": 33728,
+   "layers": 2,
+   "width": 32,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 65",
+   "trained_on": "data/shakespeare.txt",
+   "steps": 1500,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 2.8717,
+     "loss_per_token": 1.9905,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 3.1179,
+     "loss_per_token": 2.1471,
+     "chars_per_token": 1.0,
+     "unknown_chars": 600,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 3.0004,
+     "loss_per_token": 2.0745,
+     "chars_per_token": 1.0,
+     "unknown_chars": 88,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 3.1747,
+     "loss_per_token": 2.1774,
+     "chars_per_token": 1.0,
+     "unknown_chars": 579,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.9907,
+     "loss_per_token": 2.0712,
+     "chars_per_token": 1.0,
+     "unknown_chars": 10,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 3.3063,
+     "loss_per_token": 2.2725,
+     "chars_per_token": 1.0,
+     "unknown_chars": 16849,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 3.1327,
+     "loss_per_token": 2.157,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1198,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " thees our hon for pomede that that that the cweell of and be hour what my wee vidse an I which it\nWhere of come entright and the nows these hand come thou so to ance and of blown as know forself,\nThe",
+    "The night was cold, and the captain": " the should thre pop;\nTo mest of farthing not wheir on and be hour what my wee vidse an I which it\nWhere of corfoes know our her, none these hand come thou so to ance and of blaing I know forself,\nThe",
+    "I had never seen such a": "nd the our hon for pomeder saint;\nUntower the wheir of and be hour what my wee vidse an I which ithous thou con heark thy and the grason is doone?\nI had sucke to ance and of blainces kink four lert be"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 11
+  },
+  "trained/stories.pt": {
+   "file_hash": "c122c42cbdb39099",
+   "params": 6843648,
+   "layers": 6,
+   "width": 256,
+   "context": 256,
+   "arch": "modern",
+   "tokenizer": "bpe 4096",
+   "trained_on": "data/downloads/stories-big.txt",
+   "steps": 10000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 3.8579,
+     "loss_per_token": 6.4909,
+     "chars_per_token": 2.427,
+     "unknown_chars": 0,
+     "chars": 111537
+    },
+    "wells": {
+     "bits_per_char": 2.9643,
+     "loss_per_token": 6.1684,
+     "chars_per_token": 3.002,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.9906,
+     "loss_per_token": 6.2323,
+     "chars_per_token": 3.006,
+     "unknown_chars": 0,
+     "chars": 41929
+    },
+    "verne": {
+     "bits_per_char": 3.0258,
+     "loss_per_token": 6.0163,
+     "chars_per_token": 2.869,
+     "unknown_chars": 0,
+     "chars": 59775
+    },
+    "jekyll": {
+     "bits_per_char": 3.0226,
+     "loss_per_token": 6.2961,
+     "chars_per_token": 3.005,
+     "unknown_chars": 0,
+     "chars": 13923
+    },
+    "pg19": {
+     "bits_per_char": 3.2467,
+     "loss_per_token": 6.3057,
+     "chars_per_token": 2.802,
+     "unknown_chars": 0,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 0.5439,
+     "loss_per_token": 1.491,
+     "chars_per_token": 3.955,
+     "unknown_chars": 0,
+     "chars": 199849
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " boy named Tim. He loved to play outside with his friends. One day, they went to the park to play. The sun was hot, and the sky was white.\nAs they played, Tim's mom said, \"Oh no, it's time to go home!",
+    "The night was cold, and the captain": " fell on the floor. The captain felt bad for the captain. He wanted to help the captain feel better.\nA kind man saw the captain and the captain happy. He walked over to the captain and gave it a big h",
+    "I had never seen such a": " beautiful garden before?\"\nHe explained that he wanted to catch the sunrise in the sky but when he heard a voice, \"Come to the other side of the garden and see what is outside.\"\nThe little boy was sca"
+   },
+   "leaks": "not checked: data/downloads/stories-big.txt isn't here",
+   "quick": false,
+   "seconds": 352
+  },
+  "trained/verne.pt": {
+   "file_hash": "880983af5349e1a5",
+   "params": 833024,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 91",
+   "trained_on": "data/verne.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 3.3988,
+     "loss_per_token": 2.3559,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.4004,
+     "loss_per_token": 1.6638,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.3098,
+     "loss_per_token": 1.601,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 1.9457,
+     "loss_per_token": 1.3486,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.3553,
+     "loss_per_token": 1.6326,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.7464,
+     "loss_per_token": 1.9015,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1621,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 2.881,
+     "loss_per_token": 1.9969,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " of the shocker sheel the same\ncrossessed. His hand in the ocean discape more of the sea water,\nmouth, the Mountary, which you well; and I help to vary that that\nfathoms myself, can intensive the shor",
+    "The night was cold, and the captain": " of the shockeral\ncertains, and have been this man high a could in the\nshadow of the sea water, me the going of an island followed out purprection of the\n_Nautilus_; and myself, call at as it works of",
+    "I had never seen such a": " nation of Matuary, which have\nchanged the crample window, out with hand but hours are by a whole wond\nto be this fish in follows of a perplection of the air natural all\nmyself, can intensive to anima"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 161
+  },
+  "trained/wells.pt": {
+   "file_hash": "740f9057a6b76693",
+   "params": 831488,
+   "layers": 4,
+   "width": 128,
+   "context": 128,
+   "arch": "gpt2",
+   "tokenizer": "char 85",
+   "trained_on": "data/wells.txt",
+   "steps": 3000,
+   "scores": {
+    "shakespeare": {
+     "bits_per_char": 3.3315,
+     "loss_per_token": 2.3092,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 111538
+    },
+    "wells": {
+     "bits_per_char": 2.077,
+     "loss_per_token": 1.4397,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 103189
+    },
+    "frankenstein": {
+     "bits_per_char": 2.3097,
+     "loss_per_token": 1.6009,
+     "chars_per_token": 1.0,
+     "unknown_chars": 1,
+     "chars": 41930
+    },
+    "verne": {
+     "bits_per_char": 2.3556,
+     "loss_per_token": 1.6323,
+     "chars_per_token": 1.0,
+     "unknown_chars": 11,
+     "chars": 59777
+    },
+    "jekyll": {
+     "bits_per_char": 2.2242,
+     "loss_per_token": 1.5417,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 13924
+    },
+    "pg19": {
+     "bits_per_char": 2.5489,
+     "loss_per_token": 1.7634,
+     "chars_per_token": 1.0,
+     "unknown_chars": 2368,
+     "chars": 2000147
+    },
+    "stories": {
+     "bits_per_char": 2.7307,
+     "loss_per_token": 1.8928,
+     "chars_per_token": 1.0,
+     "unknown_chars": 0,
+     "chars": 199852
+    }
+   },
+   "suite_hashes": {
+    "shakespeare": "3599b58898b8cb85",
+    "wells": "d29c5c9f8ed3b486",
+    "frankenstein": "63eb1dc1374894a1",
+    "verne": "0d9851c1d089efde",
+    "jekyll": "571930931a3632de",
+    "pg19": "6191c46329aa9623",
+    "stories": "4bf936d383fb26d8"
+   },
+   "samples": {
+    "Once upon a time, there was a little": " about\nin the bed. I did not otel stream as I had food so staring on the stoor,\nworking a pather and strange worked against and they must first the nehle\ndever.\n\nThen I discided towards and on the whi",
+    "The night was cold, and the captain": " as also the door\nof the nature, and crowd the tried by his and auditing stood, with their\nand the Martians showed, and his empty bable that the day of the mouth\npassion.\n\nIt was two seemed of the whi",
+    "I had never seen such a": " convisible sple come that the ears arrives. On the head\nthe sound of the Road, wonder mind the sand strange works, and his empty\nbable that the day, he saw I was the continion of who had was a\nfuriou"
+   },
+   "leaks": {
+    "shakespeare": 0,
+    "wells": 0,
+    "frankenstein": 0,
+    "verne": 0,
+    "jekyll": 0,
+    "pg19": 0,
+    "stories": 0
+   },
+   "quick": false,
+   "seconds": 128
+  }
+ },
+ "suites": {
+  "shakespeare": {
+   "hash": "3599b58898b8cb85",
+   "chars": 111539
+  },
+  "wells": {
+   "hash": "d29c5c9f8ed3b486",
+   "chars": 103190
+  },
+  "frankenstein": {
+   "hash": "63eb1dc1374894a1",
+   "chars": 41931
+  },
+  "verne": {
+   "hash": "0d9851c1d089efde",
+   "chars": 59778
+  },
+  "jekyll": {
+   "hash": "571930931a3632de",
+   "chars": 13925
+  },
+  "pg19": {
+   "hash": "6191c46329aa9623",
+   "chars": 2000148
+  },
+  "stories": {
+   "hash": "4bf936d383fb26d8",
+   "chars": 199853
+  }
+ },
+ "unknown_char_bits": 6.585,
+ "machine": "x86_64, 4 CPUs, torch 2.16.0+cu132"
+}

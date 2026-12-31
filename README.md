@@ -17,6 +17,7 @@ laptop CPU in about 10 minutes, and makes every step visible.
 - **Qwen2.5-Instruct**: a real modern chat assistant (Alibaba, 2024), running offline in this repo's own model code (lesson 9)
 - **`chat_app.py`**: a chat window in your browser, offline: answers stream in, 🔍 shows how sure the model was of every token (lesson 10)
 - **`teach.py`**: teach Qwen your own stuff with LoRA, from the answers you 👍 and ✏️ in the chat window (lesson 10)
+- **`scripts/benchmark.py`**: score every model on the same held-out text, in bits per character, so any two runs compare fairly ([the table](docs/BENCHMARK.md))
 - **`docs/explainer/`**: interactive pages that run the trained models in your browser
 - **`docs/GUIDE.md`**: the guide, chapter by chapter, with pictures from the real model
 - **`docs/lessons/`**: the next lessons, each one a step toward how the big models work

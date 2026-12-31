@@ -236,6 +236,7 @@ It picks up at the step where it stopped. If the run had already finished,
 | `python chat.py --ckpt checkpoints/mine.pt --mode continue` | type the start of any text; it carries on |
 | `python play.py --ckpt checkpoints/mine.pt` | play the guessing game against it |
 | `python peek.py "ROMEO:" --ckpt checkpoints/mine.pt` | look inside it: tokens, attention, odds |
+| `python scripts/benchmark.py checkpoints/mine.pt` | score it on the same held-out text as every other model, and add it to [the table](BENCHMARK.md) |
 
 Training makes two files. `mine.pt` is the model itself, about 10 MB, with what
 it needs to resume. `mine.json` is its history: every loss and every sample. It

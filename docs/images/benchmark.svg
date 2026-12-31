@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="556" font-family="system-ui, sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="white"/>
+<text x="12" y="22" font-size="15" font-weight="600">Bits per character on pg19 (held-out text; lower is better)</text>
+<text x="292" y="59" text-anchor="end">checkpoints/gpt2-chat.pt</text>
+<rect x="300" y="46" width="95.8" height="18" fill="#2f6fdf"/>
+<text x="401.8" y="59">1.309</text>
+<text x="292" y="83" text-anchor="end">checkpoints/books-6x256.pt</text>
+<rect x="300" y="70" width="117.2" height="18" fill="#8aa9e6"/>
+<text x="423.2" y="83">1.603</text>
+<text x="292" y="107" text-anchor="end">trained/wells.pt</text>
+<rect x="300" y="94" width="186.4" height="18" fill="#8aa9e6"/>
+<text x="492.4" y="107">2.549</text>
+<text x="292" y="131" text-anchor="end">trained/frankenstein.pt</text>
+<rect x="300" y="118" width="195.3" height="18" fill="#8aa9e6"/>
+<text x="501.3" y="131">2.670</text>
+<text x="292" y="155" text-anchor="end">trained/verne.pt</text>
+<rect x="300" y="142" width="200.9" height="18" fill="#8aa9e6"/>
+<text x="506.9" y="155">2.746</text>
+<text x="292" y="179" text-anchor="end">checkpoints/shakespeare-modern-moe8.pt</text>
+<rect x="300" y="166" width="210.4" height="18" fill="#8aa9e6"/>
+<text x="516.4" y="179">2.877</text>
+<text x="292" y="203" text-anchor="end">trained/ablation-rope.pt</text>
+<rect x="300" y="190" width="211.4" height="18" fill="#8aa9e6"/>
+<text x="517.4" y="203">2.891</text>
+<text x="292" y="227" text-anchor="end">checkpoints/shakespeare-modern.pt</text>
+<rect x="300" y="214" width="212.1" height="18" fill="#8aa9e6"/>
+<text x="518.1" y="227">2.900</text>
+<text x="292" y="251" text-anchor="end">trained/ablation-swiglu.pt</text>
+<rect x="300" y="238" width="216.8" height="18" fill="#8aa9e6"/>
+<text x="522.8" y="251">2.965</text>
+<text x="292" y="275" text-anchor="end">trained/jekyll.pt</text>
+<rect x="300" y="262" width="219.8" height="18" fill="#8aa9e6"/>
+<text x="525.8" y="275">3.006</text>
+<text x="292" y="299" text-anchor="end">checkpoints/shakespeare.pt</text>
+<rect x="300" y="286" width="220.3" height="18" fill="#8aa9e6"/>
+<text x="526.3" y="299">3.013</text>
+<text x="292" y="323" text-anchor="end">trained/ablation-rmsnorm.pt</text>
+<rect x="300" y="310" width="221.5" height="18" fill="#8aa9e6"/>
+<text x="527.5" y="323">3.028</text>
+<text x="292" y="347" text-anchor="end">trained/scaling-L.pt</text>
+<rect x="300" y="334" width="227.3" height="18" fill="#8aa9e6"/>
+<text x="533.3" y="347">3.107</text>
+<text x="292" y="371" text-anchor="end">trained/scaling-M.pt</text>
+<rect x="300" y="358" width="229.1" height="18" fill="#8aa9e6"/>
+<text x="535.1" y="371">3.132</text>
+<text x="292" y="395" text-anchor="end">checkpoints/shakespeare-bpe.pt</text>
+<rect x="300" y="382" width="231.0" height="18" fill="#8aa9e6"/>
+<text x="537.0" y="395">3.158</text>
+<text x="292" y="419" text-anchor="end">trained/stories.pt</text>
+<rect x="300" y="406" width="237.4" height="18" fill="#8aa9e6"/>
+<text x="543.4" y="419">3.247</text>
+<text x="292" y="443" text-anchor="end">trained/scaling-S.pt</text>
+<rect x="300" y="430" width="238.1" height="18" fill="#8aa9e6"/>
+<text x="544.1" y="443">3.256</text>
+<text x="292" y="467" text-anchor="end">trained/scaling-XS.pt</text>
+<rect x="300" y="454" width="241.8" height="18" fill="#8aa9e6"/>
+<text x="547.8" y="467">3.306</text>
+<text x="292" y="491" text-anchor="end">trained/python.pt</text>
+<rect x="300" y="478" width="269.4" height="18" fill="#8aa9e6"/>
+<text x="575.4" y="491">3.683</text>
+<text x="292" y="515" text-anchor="end">trained/jekyll-memorised.pt</text>
+<rect x="300" y="502" width="380.0" height="18" fill="#8aa9e6"/>
+<text x="686.0" y="515">5.196</text>
+</svg>
