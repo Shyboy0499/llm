@@ -141,6 +141,22 @@ the training loss keeps falling, so more steps on the same data won't help.
 | story model, stops at a blank line | 82% | 0% | 5% | 97 | |
 | **story chat (this lesson)** | **98%** | **0%** | **0%** | **20** | **1.10 bits/char** |
 
+Numbers like these can't tell a sensible answer from fluent nonsense, so
+Claude also graded every answer of the 24 chats (first seed), blind: it wasn't
+told which model wrote which chat. Each answer got 0, 1 or 2 for whether it
+answers the newest message, whether what it says is true, and whether it
+fits the earlier turns; the table gives the share of the 2s possible.
+
+| model | answers the message | true | fits earlier turns |
+|---|---|---|---|
+| story model, stops at a blank line | 18% | 13% | 67% |
+| GPT-2 chat (124M), repetition penalty 1.15 | 55% | 22% | 80% |
+| **story chat (6.8M, this lesson)** | **75%** | **36%** | 78% |
+
+Eighteen times smaller than GPT-2 chat, it answers the question asked far
+more often, because it learned from conversations rather than single
+questions and answers. It is still wrong more often than right.
+
 The same three turns, same seed:
 
 > **You:** My name is Sam.
