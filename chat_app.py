@@ -93,8 +93,9 @@ def find_models() -> list[dict]:
 class Engine:
     """The loaded model, and the one lock that makes requests take turns."""
 
-    def __init__(self, ckpt: str, device: str, half: bool):
+    def __init__(self, ckpt: str, device: str, half: bool, overrides: dict | None = None):
         self.device, self.half = device, half
+        self.overrides = overrides or {}   # e.g. scripts/chat_eval.py trying other settings
         self.lock = threading.Lock()
         self.load(ckpt)
 
@@ -141,10 +142,29 @@ class Engine:
                 return chatml_text(turns, question, system)
             return conversation_text(turns, question)
         text = layout()
-        while turns and len(self.tok.encode(text, skip_unknown=True)) > self.model.cfg.block_size - 400:
+        while turns and len(self.tok.encode(text, skip_unknown=True)) > self.model.cfg.block_size - self.room():
             turns.pop(0)          # forget the oldest exchange when the window is full
             text = layout()
         return text
+
+    def room(self) -> int:
+        """Tokens kept free for the answer when the history is trimmed. GPT-2 and
+        Qwen see 1,024+ tokens, so 400 is fine; the small models see only 256,
+        and keeping 400 free there threw away the whole conversation every time."""
+        return min(400, self.model.cfg.block_size // 3)
+
+    def option(self, key: str):
+        """A generation setting: this run's override, else the checkpoint's own
+        "about", else the default below. Small models loop and ramble without a
+        repetition penalty, so assistants get a mild one unless they say otherwise;
+        text writers (stories, books) stop at the first blank line, which is where
+        one story or paragraph ends and the model would start an unrelated one."""
+        defaults = {"repetition_penalty": 1.15 if self.mode == "assistant" else 1.0,
+                    "stop_at": None if self.mode == "assistant" else "\n\n",
+                    "top_k": None, "top_p": None}
+        if key in self.overrides:
+            return self.overrides[key]
+        return self.about.get(key, defaults[key])
 
     def write(self, messages: list[dict], system: str, temperature: float, length: int):
         """Yield one dict per token: its text, how likely it was, and the runners-up.
@@ -155,18 +175,18 @@ class Engine:
         ids = self.tok.encode(self.prompt(messages, system), skip_unknown=True) or [0]
         idx = torch.tensor([ids[-(self.model.cfg.block_size - 1):]], device=self.device)
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
-        stop_text = "<|" if self.mode == "assistant" and a.get("template") != "chatml" else None
+        stop_text = "<|" if self.mode == "assistant" and a.get("template") != "chatml" else self.option("stop_at")
         written = ""
-        for token, probs in self.model.generate(idx, length, temperature, a.get("top_k") or None,  # 0 = off
-                                                top_p=a.get("top_p"),
-                                                repetition_penalty=a.get("repetition_penalty", 1.0),
+        for token, probs in self.model.generate(idx, length, temperature, self.option("top_k") or None,  # 0 = off
+                                                top_p=self.option("top_p"),
+                                                repetition_penalty=self.option("repetition_penalty"),
                                                 with_probs=True):
             if token in self.stops:
                 return
             text = decoder.decode(self.tok.token_bytes(token))
             written += text
-            if stop_text and stop_text in written:
-                yield {"final": written.split(stop_text)[0].rstrip()}
+            if stop_text and stop_text in written.lstrip():   # (a blank line before any words doesn't count)
+                yield {"final": written.lstrip().split(stop_text)[0].rstrip()}
                 return
             best = torch.topk(probs, ALTERNATIVES)
             yield {"t": text, "raw": self.tok.token_str(token), "p": round(probs[token].item(), 4),

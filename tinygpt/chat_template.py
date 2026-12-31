@@ -82,3 +82,57 @@ def encode_example(tok, question: str, context: str, answer: str, eot: int) -> t
     # targets[i] is the token that should follow ids[i]
     targets = [IGNORE] * (len(prompt) - 1) + reply
     return ids, targets
+
+
+# ---------------------------------------------------------------------------
+# Lesson 11: whole conversations, several turns, for the small models.
+#
+# The chat window lays a conversation out like this (conversation_text):
+#
+#     <|user|>
+#     Hi! My dog is called Rex.
+#     <|assistant|>
+#     Rex is a great name for a dog.
+#     <|user|>
+#     What is my dog called?
+#     <|assistant|>
+#     Your dog is called Rex.<|endoftext|>
+#
+# We train on exactly that layout, grading only the assistant's words, plus the
+# "<" that starts the next marker (or the whole <|endoftext|> at the end): that
+# is how the model learns to *stop* when its answer is done, instead of writing
+# on into a new story. The chat window stops as soon as the model writes "<|".
+# ---------------------------------------------------------------------------
+
+END = "<|endoftext|>"
+
+
+def chat_pieces(messages: list[dict]) -> list[tuple[str, bool]]:
+    """(text, graded) pieces of one conversation, in the chat window's layout."""
+    pieces = []
+    for i, m in enumerate(messages):
+        text = m["content"].strip()
+        if m["role"] == "user":
+            # after an answer, the "<" of "<|user|>" was already graded with it
+            pieces.append(((USER if i == 0 else "|user|>\n") + text + ASSISTANT, False))
+        else:
+            last = i == len(messages) - 1
+            pieces.append((text + (END if last else "\n<"), True))
+    return pieces
+
+
+def encode_chat(tok, messages: list[dict], block_size: int) -> tuple[list[int], list[int]] | None:
+    """Token ids and targets for one conversation (targets[i] follows ids[i]).
+    If it's longer than the model's window, the oldest exchanges are dropped,
+    as the chat window does. None if not even the last exchange fits."""
+    while messages:
+        ids, graded = [], []
+        for text, g in chat_pieces(messages):
+            piece = tok.encode(text)
+            ids += piece
+            graded += [g] * len(piece)
+        if len(ids) <= block_size + 1:
+            targets = [t if g else IGNORE for t, g in zip(ids[1:], graded[1:])]
+            return ids[:-1], targets
+        messages = messages[2:]
+    return None
