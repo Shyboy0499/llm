@@ -93,6 +93,13 @@ class GPTConfig:
         defaults = dict(norm="rmsnorm", mlp="swiglu", pos="rope", bias=False)
         return cls(**{**defaults, **kwargs})
 
+    @classmethod
+    def recommended(cls, **kwargs) -> "GPTConfig":
+        """Lesson 11: what the architecture study found worth keeping at this
+        size: the modern block plus QK-norm (docs/ARCHITECTURE_STUDY.md).
+        Train it with dropout 0 when the text is big enough not to repeat."""
+        return cls.modern(**{"qk_norm": True, **kwargs})
+
     @property
     def kv_heads(self) -> int:
         return self.n_kv_head or self.n_head

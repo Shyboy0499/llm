@@ -55,6 +55,7 @@ from tinygpt.data import encode_in_pieces, load_text  # noqa: E402
 OUT = ROOT / "checkpoints" / "ablation"
 DOC = ROOT / "docs" / "ARCHITECTURE_STUDY.md"
 RESULTS = ROOT / "docs" / "architecture_study" / "results.json"
+CHART = ROOT / "docs" / "images" / "architecture_study.svg"
 
 # The shared size. 4 blocks, width 256, 8 heads of 32, context 256, BPE 4096:
 # about 5.2M parameters, big enough to show differences, small enough that a
@@ -93,6 +94,9 @@ VARIANTS = {
     "modern+dropout": ("dropout 0.1 (the repo's default) instead of 0", {**MODERN, "dropout": 0.1}, {}),
     "modern-lr2x":   ("learning rate 2e-3 instead of 1e-3", MODERN, {"lr": 2e-3}),
     "modern-lr0.5x": ("learning rate 5e-4 instead of 1e-3", MODERN, {"lr": 5e-4}),
+    # 5. The combination the first two seeds pointed to: QK-norm, which is
+    # meant to make a higher learning rate safe, with that higher rate.
+    "modern+qknorm-lr2x": ("QK-norm and learning rate 2e-3 together", {**MODERN, "qk_norm": True}, {"lr": 2e-3}),
 }
 DEFAULT_SEEDS = [1, 2]
 PROMPTS = ["The old man looked", "It was a dark", "\"I do not know,\" said", "In the morning we"]
@@ -116,6 +120,8 @@ def parse_args(argv=None):
     p.add_argument("--out", default=str(OUT), help="folder for runs, caches and checkpoints")
     p.add_argument("--list", action="store_true", help="print the variants and stop")
     p.add_argument("--table", action="store_true", help="only rewrite the results table")
+    p.add_argument("--speed", action="store_true",
+                   help="re-time generation for every finished run, one at a time on a quiet machine")
     p.add_argument("--size", help="override the shared size, e.g. n_layer=2,n_embd=64 (for quick tests)")
     return p.parse_args(argv)
 
@@ -322,6 +328,30 @@ def run(job):
     return result
 
 
+@torch.no_grad()
+def time_generation(args):
+    """Generation speed measured during the study shares the CPU with three other
+    runs, so it is noisy. This times every finished model again, one at a time,
+    on one thread: 240 new tokens with the KV cache, best of 3."""
+    torch.set_num_threads(1)
+    out = Path(args.out)
+    for path in sorted((out / "results").glob("*.json")):
+        result = json.loads(path.read_text())
+        ckpt = torch.load(out / "runs" / f"{result['variant']}-s{result['seed']}-final.pt", weights_only=False)
+        model = GPT(GPTConfig(**ckpt["config"]), random_init=False)
+        model.load_state_dict(ckpt["model"])
+        model.eval()
+        prompt = torch.zeros(1, 8, dtype=torch.long)
+        best = 0.0
+        for _ in range(3):
+            t0 = time.time()
+            n = len(list(model.generate(prompt, 240, temperature=0)))
+            best = max(best, n / (time.time() - t0))
+        result["gen_tokens_per_s_quiet"] = best
+        path.write_text(json.dumps(result, indent=1))
+        print(f"  {result['variant']:<18} seed {result['seed']}: {best:.0f} tokens/s", flush=True)
+
+
 # ---------------------------------------------------------------- results
 
 def collect(out: Path) -> dict[str, list[dict]]:
@@ -357,7 +387,7 @@ def summarise(runs: dict[str, list[dict]]) -> list[dict]:
             "params": rs[0]["params"], "active_params": rs[0]["active_params"],
             "kv_cache_per_token": rs[0]["kv_cache_per_token"],
             "seconds_per_step": statistics.mean(r["seconds_per_step"] for r in rs),
-            "gen_tokens_per_s": statistics.mean(r["gen_tokens_per_s"] for r in rs),
+            "gen_tokens_per_s": statistics.mean(r.get("gen_tokens_per_s_quiet", r["gen_tokens_per_s"]) for r in rs),
             "repeat_4gram": statistics.mean(r["repeat_4gram"] for r in rs),
         })
     return rows
@@ -375,6 +405,41 @@ def verdict(row) -> str:
     return "no clear change"
 
 
+def write_chart(rows, path: Path):
+    """A bar per variant: its change in bits per character against its reference,
+    the line through it spanning the seeds. Left of zero (green) is better."""
+    rows = [r for r in rows if r["diff"] is not None]
+    if not rows:
+        return
+    width, left, bar_h, gap = 760, 170, 16, 8
+    lo = min(min(r["diff_min"] for r in rows), -0.02)
+    hi = max(max(r["diff_max"] for r in rows), 0.02)
+    scale = (width - left - 70) / (hi - lo)
+    x = lambda v: left + (v - lo) * scale  # noqa: E731
+    height = 40 + len(rows) * (bar_h + gap) + 30
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+             f'font-family="sans-serif" font-size="12">',
+             f'<rect width="{width}" height="{height}" fill="white"/>',
+             f'<text x="{left}" y="20" font-weight="bold">Change in bits per character vs the reference '
+             f'(lower is better)</text>']
+    for i, r in enumerate(rows):
+        y = 34 + i * (bar_h + gap)
+        colour = {"better": "#2e8b57", "worse": "#c0392b"}.get(verdict(r), "#999999")
+        x0, x1 = sorted((x(0), x(r["diff"])))
+        parts.append(f'<text x="{left - 8}" y="{y + 12}" text-anchor="end">{r["variant"]}</text>')
+        parts.append(f'<rect x="{x0:.1f}" y="{y}" width="{max(1, x1 - x0):.1f}" height="{bar_h}" fill="{colour}"/>')
+        parts.append(f'<line x1="{x(r["diff_min"]):.1f}" x2="{x(r["diff_max"]):.1f}" y1="{y + bar_h / 2}" '
+                     f'y2="{y + bar_h / 2}" stroke="black" stroke-width="1.5"/>')
+        parts.append(f'<text x="{max(x1, x(r["diff_max"])) + 6:.1f}" y="{y + 12}">{r["diff"]:+.3f}</text>')
+    axis_y = 34 + len(rows) * (bar_h + gap)
+    parts.append(f'<line x1="{x(0):.1f}" x2="{x(0):.1f}" y1="28" y2="{axis_y}" stroke="black"/>')
+    for tick in (lo, 0.0, hi):
+        parts.append(f'<text x="{x(tick):.1f}" y="{axis_y + 16}" text-anchor="middle">{tick:+.2f}</text>')
+    parts.append("</svg>")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(parts) + "\n")
+
+
 def write_table(out: Path):
     rows = summarise(collect(out))
     RESULTS.parent.mkdir(parents=True, exist_ok=True)
@@ -389,6 +454,7 @@ def write_table(out: Path):
                      f"{params} | {r['kv_cache_per_token']:,} | {r['seconds_per_step']:.2f} | "
                      f"{r['gen_tokens_per_s']:.0f} | {r['repeat_4gram']:.1%} |")
     table = "\n".join(lines)
+    write_chart(rows, CHART)
     if DOC.exists():
         text = DOC.read_text()
         text = re.sub(r"<!-- table -->.*<!-- /table -->", lambda _: f"<!-- table -->\n{table}\n<!-- /table -->",
@@ -404,7 +470,9 @@ def main(argv=None):
         for name, (about, model_kw, train_kw) in VARIANTS.items():
             print(f"  {name:<18} {about}")
         return
-    if args.table:
+    if args.table or args.speed:
+        if args.speed:
+            time_generation(args)
         write_table(Path(args.out))
         return
     unknown = set(args.variants or []) - set(VARIANTS)

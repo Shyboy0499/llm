@@ -133,6 +133,26 @@ class TestJepa(unittest.TestCase):
         self.assertEqual(model_for("jepa").jepa_loss(torch.randn(1, 4, 32)).item(), 0.0)
 
 
+class TestTrainFlags(unittest.TestCase):
+    def test_recommended_arch_and_new_flags(self):
+        sys.path.insert(0, str(ROOT))
+        import train
+        tok = BPETokenizer.train("hello world " * 50, 260)
+        argv = sys.argv
+        try:
+            sys.argv = ["train.py", "--arch", "recommended", "--preset", "tiny"]
+            cfg = train.build_config(tok, train.parse_args())
+            self.assertTrue(cfg.qk_norm and cfg.norm == "rmsnorm" and cfg.pos == "rope")
+            sys.argv = ["train.py", "--arch", "modern", "--attn", "mla", "--mla-latent", "16",
+                        "--jepa-weight", "0.2", "--preset", "tiny"]
+            args = train.parse_args()
+            cfg = train.build_config(tok, args)
+            self.assertEqual((cfg.attn, cfg.mla_latent, cfg.jepa_weight, cfg.qk_norm), ("mla", 16, 0.2, False))
+            self.assertTrue(args.out.endswith("shakespeare-modern.pt"))
+        finally:
+            sys.argv = argv
+
+
 class TestAblationScript(unittest.TestCase):
     def test_repeat_rate(self):
         self.assertEqual(ablate.repeat_rate("the cat sat on the mat today"), 0.0)
@@ -172,17 +192,18 @@ class TestAblationScript(unittest.TestCase):
                     "--vocab-size", "300", "--size", "n_layer=1,n_embd=32,n_head=4,block_size=32",
                     "--steps", "20", "--warmup", "5", "--batch-size", "4", "--jobs", "1",
                     "--variants", "modern", "modern+mla64", "--seeds", "1"]
-            old_doc, old_results = ablate.DOC, ablate.RESULTS
-            ablate.DOC, ablate.RESULTS = tmp / "doc.md", tmp / "results.json"
+            old = ablate.DOC, ablate.RESULTS, ablate.CHART
+            ablate.DOC, ablate.RESULTS, ablate.CHART = tmp / "doc.md", tmp / "results.json", tmp / "chart.svg"
             (tmp / "doc.md").write_text("x\n<!-- table -->\n<!-- /table -->\ny\n")
             try:
                 ablate.main(argv)
             finally:
-                ablate.DOC, ablate.RESULTS = old_doc, old_results
+                ablate.DOC, ablate.RESULTS, ablate.CHART = old
             result = json.loads((tmp / "results" / "modern-s1.json").read_text())
             self.assertEqual(result["curve"][-1]["step"], 20)
             self.assertGreater(result["bits_per_char"], 0)
             self.assertIn("modern+mla64", (tmp / "doc.md").read_text())
+            self.assertIn("<svg", (tmp / "chart.svg").read_text())
             self.assertIsInstance(BPETokenizer.from_dict(json.loads((tmp / "tokenizer-300.json").read_text())),
                                   BPETokenizer)
 

@@ -53,8 +53,15 @@ def parse_args():
     p.add_argument("--vocab-size", type=int, default=1024, help="BPE vocabulary size (256 bytes + merges)")
     p.add_argument("--bpe-chars", type=int, default=20_000_000,
                    help="learn the BPE merges from at most this many characters (a big text's start is enough)")
-    p.add_argument("--arch", choices=["gpt2", "modern"], default="gpt2",
-                   help="GPT-2's block, or the modern one: RMSNorm, SwiGLU, RoPE, no biases (lesson 3)")
+    p.add_argument("--arch", choices=["gpt2", "modern", "recommended"], default="gpt2",
+                   help="GPT-2's block, the modern one: RMSNorm, SwiGLU, RoPE, no biases (lesson 3), "
+                        "or the modern one with QK-norm, the pick of the architecture study (lesson 11)")
+    p.add_argument("--qk-norm", action="store_true", help="lesson 11: normalise queries and keys")
+    p.add_argument("--attn", choices=["mha", "mla"], default="mha",
+                   help="lesson 11: normal attention, or multi-head latent attention (needs --pos rope)")
+    p.add_argument("--mla-latent", type=int, default=64, help="lesson 11: size of MLA's cached latent")
+    p.add_argument("--jepa-weight", type=float, default=0.0,
+                   help="lesson 11: weight of the JEPA side loss (0 = off)")
     p.add_argument("--norm", choices=["layernorm", "rmsnorm"], help="override one part of --arch")
     p.add_argument("--mlp", choices=["gelu", "swiglu"], help="override one part of --arch")
     p.add_argument("--pos", choices=["learned", "rope"], help="override one part of --arch")
@@ -92,15 +99,21 @@ def parse_args():
         if getattr(args, key) is None:
             setattr(args, key, value)
     if args.out is None:
-        suffix = ("-bpe" if args.tokenizer == "bpe" else "") + ("-modern" if args.arch == "modern" else "") \
+        suffix = ("-bpe" if args.tokenizer == "bpe" else "") + {"modern": "-modern", "recommended": "-recommended"}.get(args.arch, "") \
                  + (f"-moe{args.moe}" if args.moe else "")
         args.out = f"checkpoints/shakespeare{suffix}.pt"
     return args
 
 
 def build_config(tokenizer, args) -> GPTConfig:
-    make = GPTConfig.modern if args.arch == "modern" else GPTConfig
+    make = {"modern": GPTConfig.modern, "recommended": GPTConfig.recommended}.get(args.arch, GPTConfig)
     parts = {k: getattr(args, k) for k in ("norm", "mlp", "pos") if getattr(args, k)}
+    if args.qk_norm:
+        parts["qk_norm"] = True
+    if args.attn == "mla":
+        parts.update(attn="mla", mla_latent=args.mla_latent)
+    if args.jepa_weight:
+        parts["jepa_weight"] = args.jepa_weight
     return make(vocab_size=tokenizer.vocab_size, block_size=args.block_size, n_layer=args.n_layer,
                 n_head=args.n_head, n_embd=args.n_embd, dropout=args.dropout,
                 n_kv_head=args.n_kv_head, moe_experts=args.moe, moe_top_k=args.moe_top_k,
