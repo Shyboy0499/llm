@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="502" font-family="sans-serif" font-size="12">
+<rect width="760" height="502" fill="white"/>
+<text x="170" y="20" font-weight="bold">Change in bits per character vs the reference (lower is better)</text>
+<text x="162" y="46" text-anchor="end">gpt2+rmsnorm</text>
+<rect x="562.8" y="34" width="1.1" height="16" fill="#999999"/>
+<line x1="560.3" x2="567.5" y1="42.0" y2="42.0" stroke="black" stroke-width="1.5"/>
+<text x="573.5" y="46">+0.000</text>
+<text x="162" y="70" text-anchor="end">gpt2+swiglu</text>
+<rect x="436.7" y="58" width="126.1" height="16" fill="#2e8b57"/>
+<line x1="428.4" x2="445.0" y1="66.0" y2="66.0" stroke="black" stroke-width="1.5"/>
+<text x="568.8" y="70">-0.037</text>
+<text x="162" y="94" text-anchor="end">gpt2+rope</text>
+<rect x="173.3" y="82" width="389.5" height="16" fill="#2e8b57"/>
+<line x1="170.0" x2="176.5" y1="90.0" y2="90.0" stroke="black" stroke-width="1.5"/>
+<text x="568.8" y="94">-0.115</text>
+<text x="162" y="118" text-anchor="end">modern+qknorm</text>
+<rect x="530.3" y="106" width="32.5" height="16" fill="#999999"/>
+<line x1="497.2" x2="559.1" y1="114.0" y2="114.0" stroke="black" stroke-width="1.5"/>
+<text x="568.8" y="118">-0.010</text>
+<text x="162" y="142" text-anchor="end">modern+tied</text>
+<rect x="562.8" y="130" width="8.3" height="16" fill="#999999"/>
+<line x1="565.4" x2="576.8" y1="138.0" y2="138.0" stroke="black" stroke-width="1.5"/>
+<text x="582.8" y="142">+0.002</text>
+<text x="162" y="166" text-anchor="end">modern+gqa2</text>
+<rect x="562.8" y="154" width="29.3" height="16" fill="#c0392b"/>
+<line x1="591.6" x2="592.6" y1="162.0" y2="162.0" stroke="black" stroke-width="1.5"/>
+<text x="598.6" y="166">+0.009</text>
+<text x="162" y="190" text-anchor="end">modern+mqa</text>
+<rect x="562.8" y="178" width="65.6" height="16" fill="#c0392b"/>
+<line x1="608.1" x2="648.5" y1="186.0" y2="186.0" stroke="black" stroke-width="1.5"/>
+<text x="654.5" y="190">+0.019</text>
+<text x="162" y="214" text-anchor="end">modern+mla64</text>
+<rect x="562.8" y="202" width="106.9" height="16" fill="#c0392b"/>
+<line x1="649.3" x2="690.0" y1="210.0" y2="210.0" stroke="black" stroke-width="1.5"/>
+<text x="696.0" y="214">+0.032</text>
+<text x="162" y="238" text-anchor="end">modern+mla128</text>
+<rect x="562.8" y="226" width="90.7" height="16" fill="#c0392b"/>
+<line x1="626.8" x2="680.2" y1="234.0" y2="234.0" stroke="black" stroke-width="1.5"/>
+<text x="686.2" y="238">+0.027</text>
+<text x="162" y="262" text-anchor="end">modern+moe4</text>
+<rect x="526.5" y="250" width="36.2" height="16" fill="#999999"/>
+<line x1="496.2" x2="556.9" y1="258.0" y2="258.0" stroke="black" stroke-width="1.5"/>
+<text x="568.8" y="262">-0.011</text>
+<text x="162" y="286" text-anchor="end">modern+jepa</text>
+<rect x="562.8" y="274" width="16.6" height="16" fill="#999999"/>
+<line x1="562.4" x2="596.4" y1="282.0" y2="282.0" stroke="black" stroke-width="1.5"/>
+<text x="602.4" y="286">+0.005</text>
+<text x="162" y="310" text-anchor="end">modern+jepa-0.1</text>
+<rect x="562.8" y="298" width="5.3" height="16" fill="#999999"/>
+<line x1="564.3" x2="571.9" y1="306.0" y2="306.0" stroke="black" stroke-width="1.5"/>
+<text x="577.9" y="310">+0.002</text>
+<text x="162" y="334" text-anchor="end">modern-deep</text>
+<rect x="562.8" y="322" width="16.9" height="16" fill="#999999"/>
+<line x1="555.1" x2="604.3" y1="330.0" y2="330.0" stroke="black" stroke-width="1.5"/>
+<text x="610.3" y="334">+0.005</text>
+<text x="162" y="358" text-anchor="end">modern-wide</text>
+<rect x="562.8" y="346" width="66.7" height="16" fill="#c0392b"/>
+<line x1="603.2" x2="655.8" y1="354.0" y2="354.0" stroke="black" stroke-width="1.5"/>
+<text x="661.8" y="358">+0.020</text>
+<text x="162" y="382" text-anchor="end">modern+dropout</text>
+<rect x="562.8" y="370" width="118.1" height="16" fill="#c0392b"/>
+<line x1="678.1" x2="683.5" y1="378.0" y2="378.0" stroke="black" stroke-width="1.5"/>
+<text x="689.5" y="382">+0.035</text>
+<text x="162" y="406" text-anchor="end">modern-lr2x</text>
+<rect x="541.9" y="394" width="20.8" height="16" fill="#999999"/>
+<line x1="514.7" x2="569.1" y1="402.0" y2="402.0" stroke="black" stroke-width="1.5"/>
+<text x="575.1" y="406">-0.006</text>
+<text x="162" y="430" text-anchor="end">modern-lr0.5x</text>
+<rect x="562.8" y="418" width="105.0" height="16" fill="#c0392b"/>
+<line x1="666.8" x2="668.8" y1="426.0" y2="426.0" stroke="black" stroke-width="1.5"/>
+<text x="674.8" y="430">+0.031</text>
+<text x="162" y="454" text-anchor="end">modern+qknorm-lr2x</text>
+<rect x="512.9" y="442" width="49.9" height="16" fill="#2e8b57"/>
+<line x1="489.6" x2="540.3" y1="450.0" y2="450.0" stroke="black" stroke-width="1.5"/>
+<text x="568.8" y="454">-0.015</text>
+<line x1="562.8" x2="562.8" y1="28" y2="466" stroke="black"/>
+<text x="170.0" y="482" text-anchor="middle">-0.12</text>
+<text x="562.8" y="482" text-anchor="middle">+0.00</text>
+<text x="690.0" y="482" text-anchor="middle">+0.04</text>
+</svg>

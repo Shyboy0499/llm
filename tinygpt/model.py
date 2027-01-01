@@ -97,7 +97,8 @@ class GPTConfig:
     def recommended(cls, **kwargs) -> "GPTConfig":
         """Lesson 11: what the architecture study found worth keeping at this
         size: the modern block plus QK-norm (docs/ARCHITECTURE_STUDY.md).
-        Train it with dropout 0 when the text is big enough not to repeat."""
+        It did best with a doubled learning rate (2e-3) and, on a text big
+        enough not to repeat, dropout 0."""
         return cls.modern(**{"qk_norm": True, **kwargs})
 
     @property
